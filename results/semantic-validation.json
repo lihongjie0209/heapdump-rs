@@ -1,0 +1,160 @@
+{
+  "duckdb": {
+    "status": "pass",
+    "objects": 12,
+    "edges": 14,
+    "checks": [
+      "unsigned 64-bit addresses",
+      "UTF-8, quotes, newline round trip",
+      "duplicate references with distinct slots",
+      "duplicate GC root reasons",
+      "multiple roots",
+      "strong/weak filtering",
+      "cycles and unreachable objects",
+      "shared subgraphs retained-size removal oracle",
+      "computed dominators and retained-size persistence",
+      "transaction rollback",
+      "close and read-only reopen"
+    ],
+    "analysis_rows": [
+      [
+        0,
+        -1,
+        288
+      ],
+      [
+        1,
+        0,
+        104
+      ],
+      [
+        2,
+        0,
+        24
+      ],
+      [
+        3,
+        -1,
+        32
+      ],
+      [
+        4,
+        1,
+        88
+      ],
+      [
+        5,
+        4,
+        48
+      ],
+      [
+        8,
+        0,
+        152
+      ],
+      [
+        9,
+        8,
+        80
+      ],
+      [
+        10,
+        -1,
+        88
+      ]
+    ],
+    "top_retained": [
+      [
+        0,
+        288
+      ],
+      [
+        8,
+        152
+      ],
+      [
+        1,
+        104
+      ]
+    ]
+  },
+  "ladybug": {
+    "status": "pass",
+    "objects": 12,
+    "edges": 14,
+    "checks": [
+      "unsigned 64-bit addresses",
+      "UTF-8, quotes, newline round trip",
+      "duplicate references with distinct slots",
+      "duplicate GC root reasons",
+      "multiple roots",
+      "strong/weak filtering",
+      "cycles and unreachable objects",
+      "shared subgraphs retained-size removal oracle",
+      "computed dominators and retained-size persistence",
+      "transaction rollback",
+      "close and read-only reopen"
+    ],
+    "analysis_rows": [
+      [
+        0,
+        -1,
+        288
+      ],
+      [
+        1,
+        0,
+        104
+      ],
+      [
+        2,
+        0,
+        24
+      ],
+      [
+        3,
+        -1,
+        32
+      ],
+      [
+        4,
+        1,
+        88
+      ],
+      [
+        5,
+        4,
+        48
+      ],
+      [
+        8,
+        0,
+        152
+      ],
+      [
+        9,
+        8,
+        80
+      ],
+      [
+        10,
+        -1,
+        88
+      ]
+    ],
+    "top_retained": [
+      [
+        0,
+        288
+      ],
+      [
+        8,
+        152
+      ],
+      [
+        1,
+        104
+      ]
+    ]
+  }
+}

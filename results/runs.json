@@ -1,0 +1,26 @@
+[
+  {
+    "n": 3000000,
+    "engine": "duckdb",
+    "phase": "import",
+    "exit_code": 0
+  },
+  {
+    "n": 3000000,
+    "engine": "duckdb",
+    "phase": "query",
+    "exit_code": 0
+  },
+  {
+    "n": 3000000,
+    "engine": "ladybug",
+    "phase": "import",
+    "exit_code": 0
+  },
+  {
+    "n": 3000000,
+    "engine": "ladybug",
+    "phase": "query",
+    "exit_code": 0
+  }
+]

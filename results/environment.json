@@ -1,0 +1,16 @@
+{
+  "timestamp": "2026-12-06T00:44:15+0800",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+  "cpu_count": 18,
+  "memory_total": 16597159936,
+  "memory_available": 7676375040,
+  "threads": 4,
+  "engine_memory_setting_bytes": 1073741824,
+  "versions": {
+    "duckdb": "2.0.1",
+    "real_ladybug": "0.15.3",
+    "psutil": "7.2.2"
+  },
+  "method": "isolated processes, sequential engines, fresh-process reopen, OS cache not flushed, five repetitions except heavy queries"
+}

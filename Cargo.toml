@@ -1,0 +1,21 @@
+[workspace]
+members = ["crates/heap-model", "crates/heap-parser", "crates/heap-analyzer", "crates/heap-store", "crates/heap-server"]
+resolver = "2"
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+heap-model = { path = "crates/heap-model" }
+heap-parser = { path = "crates/heap-parser" }
+heap-analyzer = { path = "crates/heap-analyzer" }
+heap-store = { path = "crates/heap-store" }
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
