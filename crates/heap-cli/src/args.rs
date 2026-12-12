@@ -81,6 +81,11 @@ pub struct ImportArgs {
         help = "Rebuild atomically, preserving the old database if processing fails"
     )]
     pub force: bool,
+    #[arg(
+        long,
+        help = "Experimental: overlap initial hashing and parsing for new-sized large inputs"
+    )]
+    pub parallel_import: bool,
 }
 
 #[derive(Debug, Args)]

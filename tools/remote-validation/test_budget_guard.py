@@ -47,8 +47,8 @@ class BudgetGuardTests(unittest.TestCase):
 
     def test_explicit_one_and_two_gib_import_budgets_keep_runtime_floor(self):
         for budget in [0.5, 1, 2]:
-            self.assertFalse(host_guard.budget_allows((80+budget)*GIB-1, 80, budget, True))
-            self.assertTrue(host_guard.budget_allows((80+budget)*GIB, 80, budget, True))
+            self.assertFalse(host_guard.budget_allows(int((80+budget)*GIB)-1, 80, budget, True))
+            self.assertTrue(host_guard.budget_allows(int((80+budget)*GIB), 80, budget, True))
             self.assertTrue(host_guard.budget_allows(80*GIB, 80, budget, False))
             self.assertFalse(host_guard.budget_allows(80*GIB-1, 80, budget, False))
 

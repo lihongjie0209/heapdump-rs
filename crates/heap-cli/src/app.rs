@@ -303,12 +303,16 @@ fn import(
     if !quiet {
         eprintln!("Hashing {}", source.display());
     }
-    let source_size = fs::metadata(&source)?.len();
-    let fresh_large = source_size >= 64 * 1024 * 1024
-        && !LockedCatalog::open(directory)?
-            .entries()
-            .iter()
-            .any(|entry| entry.source_size == source_size);
+    let fresh_large = if args.parallel_import {
+        let source_size = fs::metadata(&source)?.len();
+        source_size >= 64 * 1024 * 1024
+            && !LockedCatalog::open(directory)?
+                .entries()
+                .iter()
+                .any(|entry| entry.source_size == source_size)
+    } else {
+        false
+    };
     let (hash, size, prepared) = if fresh_large {
         let (hash, size, dump) = prepare_fresh_import(&source, cancelled)?;
         (hash, size, Some(dump))
@@ -699,6 +703,24 @@ mod tests {
                 check_source_stamp(&source, &stamp).err().unwrap().code,
                 "CONFLICT"
             );
+        }
+    }
+    #[test]
+    fn parallel_import_requires_explicit_opt_in() {
+        use clap::Parser;
+        for (arguments, expected) in [
+            (vec!["heapdump", "import", "dump.hprof"], false),
+            (
+                vec!["heapdump", "import", "dump.hprof", "--parallel-import"],
+                true,
+            ),
+        ] {
+            let cli = Cli::try_parse_from(arguments).unwrap();
+            if let Command::Import(args) = cli.command {
+                assert_eq!(args.parallel_import, expected);
+            } else {
+                panic!("expected import command");
+            }
         }
     }
 }

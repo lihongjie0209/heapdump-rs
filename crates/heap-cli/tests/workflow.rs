@@ -570,3 +570,82 @@ fn typed_instance_fields_and_stored_statics_keep_legacy_query_values_without_sou
         serde_json::json!([{"value":{"type":"float64","value":"inf"}}])
     );
 }
+
+#[test]
+fn experimental_parallel_import_matches_serial_bytes_and_reopens_without_source() {
+    use std::io::{Read, Seek, SeekFrom, Write};
+    let dir = TempDir::new().unwrap();
+    let source = dir.path().join("large.hprof");
+    let count = 64_u32 * 1024 * 1024;
+    let mut file = fs::File::create(&source).unwrap();
+    file.write_all(b"JAVA PROFILE 1.0.2\0").unwrap();
+    file.write_all(&4_u32.to_be_bytes()).unwrap();
+    file.write_all(&0_u64.to_be_bytes()).unwrap();
+    file.write_all(&[0x1c]).unwrap();
+    file.write_all(&0_u32.to_be_bytes()).unwrap();
+    file.write_all(&(count + 14).to_be_bytes()).unwrap();
+    file.write_all(&[0x23]).unwrap();
+    file.write_all(&1_u32.to_be_bytes()).unwrap();
+    file.write_all(&0_u32.to_be_bytes()).unwrap();
+    file.write_all(&count.to_be_bytes()).unwrap();
+    file.write_all(&[8]).unwrap();
+    file.seek(SeekFrom::Current(i64::from(count))).unwrap();
+    file.write_all(&[0x2c, 0, 0, 0, 0, 0, 0, 0, 0]).unwrap();
+    drop(file);
+    let serial = dir.path().join("serial.heap");
+    let parallel = dir.path().join("parallel.heap");
+    for (index, output) in [&serial, &parallel].into_iter().enumerate() {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_heapdump"));
+        command
+            .arg("--catalog-dir")
+            .arg(dir.path().join(format!("catalog-{index}")))
+            .args(["--format", "json", "--quiet", "import"])
+            .arg(&source)
+            .arg("--output")
+            .arg(output);
+        if index == 1 {
+            command.arg("--parallel-import");
+        }
+        let response = command.output().unwrap();
+        assert!(
+            response.status.success(),
+            "{}",
+            String::from_utf8_lossy(&response.stderr)
+        );
+        let value: Value = serde_json::from_slice(&response.stdout).unwrap();
+        assert_eq!(value["data"]["reused"], false);
+    }
+    assert_eq!(
+        fs::metadata(&serial).unwrap().len(),
+        fs::metadata(&parallel).unwrap().len()
+    );
+    let mut left = fs::File::open(&serial).unwrap();
+    let mut right = fs::File::open(&parallel).unwrap();
+    let mut a = vec![0; 65536];
+    let mut b = vec![0; 65536];
+    loop {
+        let count = left.read(&mut a).unwrap();
+        if count == 0 {
+            break;
+        }
+        right.read_exact(&mut b[..count]).unwrap();
+        assert_eq!(a[..count], b[..count]);
+    }
+    fs::remove_file(source).unwrap();
+    let response = Command::new(env!("CARGO_BIN_EXE_heapdump"))
+        .arg("--catalog-dir")
+        .arg(dir.path().join("empty-catalog"))
+        .args(["--format", "json", "--quiet", "summary"])
+        .arg(&parallel)
+        .env("PATH", "/nonexistent")
+        .env("JAVA_HOME", "/nonexistent")
+        .output()
+        .unwrap();
+    assert!(
+        response.status.success(),
+        "{}",
+        String::from_utf8_lossy(&response.stderr)
+    );
+    let value: Value = serde_json::from_slice(&response.stdout).unwrap();
+    assert_eq!(value["data"]["object_count"], "1");
+}
