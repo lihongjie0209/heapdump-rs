@@ -46,12 +46,14 @@ crates/heap-cli 是入口及目录/进程/输出；heap-parser 只解码格式�
 
 | 编号 | 角色 | 所有权 | 验收 | 状态 |
 | --- | --- | --- | --- | --- |
-| P-01 | parser Agent | crates/heap-parser、tools/parser、docs/PARSER_SUPPORT.md、docs/REFERENCES.md | 标准 HPROF、损坏输入、真实 dump、Java 参考来源 | 待派发 |
-| A-01 | analyzer Agent | crates/heap-analyzer、tools/analyzer、docs/ANALYZER.md | idom/retained/path、删除可达性独立 oracle、大链不栈溢出 | 待派发 |
-| S-01 | store Agent | crates/heap-store、tools/store、docs/STORAGE.md | 真 DuckDB、静态链接、结构化索引、payload、重开/无源查询 | 待派发 |
-| L-01 | 独立 HERDR query Agent | crates/heap-query 前端、docs/QUERY.md | MAT 源码/现有 Rust 评估；OQL/SQL→共享IR；无 Java/存储依赖 | 准备派发 |
-| C-01 | 协调者 | heap-cli、heap-model、Cargo/lock、catalog、docs/CLI.md、CI | import/list/query 闭环、幂等/原子/退出码/JSON | 实施中 |
-| Q-01 | 协调者，后续可委派 | 集成、真实 Java/MAT 对照、基准与发布 | 通过测试再合并；性能不达标明确记录 | 待执行 |
+| P-01 | parser Agent | crates/heap-parser、tools/parser、docs/PARSER_SUPPORT.md、docs/REFERENCES.md | 标准 HPROF、损坏输入、真实 dump、Java 参考来源 | 已集成；真实 JDK 差分通过，支持边界见 PARSER_SUPPORT.md |
+| A-01 | analyzer Agent | crates/heap-analyzer、tools/analyzer、docs/ANALYZER.md | idom/retained/path、删除可达性独立 oracle、大链不栈溢出 | 已集成；当前执行性能归因，尚未优化 |
+| S-01 | store Agent | crates/heap-store、tools/store、docs/STORAGE.md | 真 DuckDB、静态链接、结构化索引、payload、重开/无源查询 | 已集成；新增字段链待组合回归 |
+| L-01 | 独立 HERDR query Agent | crates/heap-query 前端、docs/QUERY.md | MAT 源码/现有 Rust 评估；OQL/SQL→共享IR；无 Java/存储依赖 | 已集成基础子集；新增语法及字段链待组合回归 |
+| C-01 | 协调者 | heap-cli、heap-model、Cargo/lock、catalog、docs/CLI.md、CI | import/list/query 闭环、幂等/原子/退出码/JSON | 基线已验证；后续变更等待性能采样结束后统一测试 |
+| Q-01 | 独立 validation Agent；协调者审批 | tools/validation、docs/COMPARISON_REPORT.md | 通过测试再合并；性能不达标明确记录 | 三规模独立报告已集成；百万对象导入时间、内存和磁盘均落后 MAT，性能验收未通过 |
+
+冻结验证基线为源码 `e2f079e`、二进制 SHA-256 `ba8aef13b2046f27c8644d3a73b8fa5aa11d4e59da980d3720971578189c8fe7`。后续修复和功能变更不能追记为该基线的测试结果。完整测量见 [COMPARISON_REPORT.md](COMPARISON_REPORT.md)；查询协议后续安排见 [QUERY_EVOLUTION.md](QUERY_EVOLUTION.md)。当前先用阶段计时、CPU 采样和诊断对照实验确定性能 Top 3，再逐项优化、逐项复测；不能仅凭总耗时归咎于数据库或语言。
 
 每个子 Agent 先实现冻结边界，周期汇报阶段/阻塞，完成提交后等待审批；不得悄悄停止。新计划取代旧前后端分工。
 

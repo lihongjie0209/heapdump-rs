@@ -795,19 +795,46 @@ fn to_string_requires_complete_decoded_values_for_the_whole_source() {
 fn oql_like_requires_full_match_and_not_a_substring() {
     let (_dir, _source, path) = create();
     let db = Database::open(&path).unwrap();
-    let mut query = class_query(vec![Projection { expression: Expr::Wildcard, alias: None }]);
-    query.source = Source::Objects { ids: vec!["1".into()] };
-    let predicate = |pattern:&str| Expr::Binary {
-        left: Box::new(Expr::Property { path: vec!["@class".into(), "name".into()] }),
-        op: BinaryOp::RegexMatch,
-        right: Box::new(Expr::Literal { value: Literal::String(pattern.into()) }),
+    let mut query = class_query(vec![Projection {
+        expression: Expr::Wildcard,
+        alias: None,
+    }]);
+    query.source = Source::Objects {
+        ids: vec!["1".into()],
     };
-    query.filter=Some(predicate("Node"));
-    assert_eq!(db.execute_ir(&query,&json!({})).unwrap()["items"],json!([]));
-    query.filter=Some(predicate("example\\.Node"));
-    assert_eq!(db.execute_ir(&query,&json!({})).unwrap()["items"].as_array().unwrap().len(),1);
-    query.filter=Some(Expr::Unary { op:heap_query::UnaryOp::Not, expression:Box::new(predicate("Node")) });
-    assert_eq!(db.execute_ir(&query,&json!({})).unwrap()["items"].as_array().unwrap().len(),1);
+    let predicate = |pattern: &str| Expr::Binary {
+        left: Box::new(Expr::Property {
+            path: vec!["@class".into(), "name".into()],
+        }),
+        op: BinaryOp::RegexMatch,
+        right: Box::new(Expr::Literal {
+            value: Literal::String(pattern.into()),
+        }),
+    };
+    query.filter = Some(predicate("Node"));
+    assert_eq!(
+        db.execute_ir(&query, &json!({})).unwrap()["items"],
+        json!([])
+    );
+    query.filter = Some(predicate("example\\.Node"));
+    assert_eq!(
+        db.execute_ir(&query, &json!({})).unwrap()["items"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    query.filter = Some(Expr::Unary {
+        op: heap_query::UnaryOp::Not,
+        expression: Box::new(predicate("Node")),
+    });
+    assert_eq!(
+        db.execute_ir(&query, &json!({})).unwrap()["items"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
 }
 
 fn chain(parts: &[&str]) -> Expr {
