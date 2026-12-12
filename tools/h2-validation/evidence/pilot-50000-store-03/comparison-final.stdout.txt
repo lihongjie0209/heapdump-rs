@@ -1,0 +1,68 @@
+{
+  "created4": {
+    "pass": true,
+    "rows": 4,
+    "native_sha256": "9abdce9bd683f8d22ecfc170070a515cca04f09bab2ec6962fade0897125bb60",
+    "mat_sha256": "9abdce9bd683f8d22ecfc170070a515cca04f09bab2ec6962fade0897125bb60",
+    "first_rows": [
+      [
+        12971631664,
+        1700000025003
+      ],
+      [
+        12971636008,
+        1700000025002
+      ],
+      [
+        12971640352,
+        1700000025001
+      ],
+      [
+        12971644696,
+        1700000025000
+      ]
+    ]
+  },
+  "extrema": {
+    "pass": true,
+    "rows": 3,
+    "native_sha256": "f1473a9be19cccc563f8eb4698c89082db57cecd4a718ed38a248970464d5964",
+    "mat_sha256": "f1473a9be19cccc563f8eb4698c89082db57cecd4a718ed38a248970464d5964",
+    "first_rows": [
+      [
+        12885684032,
+        9223372036854775807
+      ],
+      [
+        12885684056,
+        -9223372036854775808
+      ],
+      [
+        12888746600,
+        -9223372036854775808
+      ]
+    ]
+  },
+  "java-null": {
+    "pass": true,
+    "rows": 50968,
+    "native_sha256": "d9b27ff4dd4e8e36d3b4b277617868a9f9d7dac7e805a5e55e136fb266bc9ed3",
+    "mat_sha256": "d9b27ff4dd4e8e36d3b4b277617868a9f9d7dac7e805a5e55e136fb266bc9ed3",
+    "first_rows": [
+      [
+        12885043416
+      ],
+      [
+        12885361920
+      ],
+      [
+        12885362120
+      ],
+      [
+        12885362232
+      ]
+    ]
+  }
+}
+H2 ordinary classes: 136
+{'org.h2.value.ValueBigint': 100202, 'org.h2.value.ValueVarchar': 100186, 'org.h2.value.ValueNull': 1, 'org.h2.result.DefaultRow': 50007}

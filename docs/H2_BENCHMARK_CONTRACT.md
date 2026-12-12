@@ -1,7 +1,7 @@
 # H2 heap benchmark: capture, functional gate and query contract
 
-Status: prepared against H2 2.3.232 generator source; pilot heap expectations are
-not yet frozen. This is a controlled mature database workload with generated data,
+Status: H2 2.3.232 / 50k basic functional pilot passed; the exact 50k source
+is frozen below. 250k and full-size analysis have not been run by this gate. This is a controlled mature database workload with generated data,
 not a production incident dump. It does not equate relational row counts with
 heap object counts. Functional verification precedes timing and full-size approval.
 
@@ -160,3 +160,23 @@ and uncertainty are required before claiming a speed ratio. A one-shot functiona
 pilot's command times are diagnostics, not a performance benchmark or a claim
 that a larger dump will scale linearly. Full-size generation is not a public
 production-dump provenance claim.
+
+## Frozen 50k basic pilot result
+
+The 242407538-byte source has SHA-256
+`a7be7684844866b2c4265163ef1b2d0200280bc7c5a3dbb9852e7ced86c2245b`.
+Native executable SHA-256 is
+`5b1d2d2905f1e38cdcd46e28bda90f6a35fa77672478c20eed1d05cb6468da7a`.
+The ordinary H2 histogram maps agree exactly across 136 classes. Selected counts
+are ValueBigint 100202, ValueVarchar 100186, ValueNull 1 and DefaultRow 50007.
+Created-millis range projection has four exact address/value rows. Long extrema
+have three objects (one MAX and two MIN), all exact. The nullable Java `type`
+field yields 50968 addresses, exactly equal after exhausting native's 51 pages;
+this is unrelated to the SQL count of 782 null payload rows. Numeric results
+remain identical after moving the native source pathname.
+
+These expectations apply only to this source SHA. Complete 4096-character
+payload digests, selected array/ref content and cross-tool path/dominator policy
+matching remain untested/incomparable at this stage. Evidence and harness failure
+disclosures are in `tools/h2-validation/REPORT.md`. One functional pilot does not
+establish a performance ratio or full-size scaling guarantee.

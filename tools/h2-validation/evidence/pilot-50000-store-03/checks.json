@@ -1,0 +1,399 @@
+[
+  {
+    "name": "memory_guard",
+    "pass": true,
+    "detail": null
+  },
+  {
+    "name": "disk_guard",
+    "pass": true,
+    "detail": null
+  },
+  {
+    "name": "source_identity",
+    "pass": true,
+    "detail": null
+  },
+  {
+    "name": "jdbc_row_oracle",
+    "pass": true,
+    "detail": null
+  },
+  {
+    "name": "live_capture",
+    "pass": true,
+    "detail": null
+  },
+  {
+    "name": "native-import_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-histogram_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native_hist_not_truncated",
+    "pass": true,
+    "detail": null
+  },
+  {
+    "name": "native_no_h2_loader_collisions",
+    "pass": true,
+    "detail": null
+  },
+  {
+    "name": "mat-first-histogram_one_report",
+    "pass": true,
+    "detail": [
+      "/root/heapdump-rs-validation/20261212/h2-validation/pilot-50000-store-03/mat/heap_Query"
+    ]
+  },
+  {
+    "name": "mat-first-histogram_text_pages",
+    "pass": true,
+    "detail": null
+  },
+  {
+    "name": "mat_fresh_analysis",
+    "pass": true,
+    "detail": null
+  },
+  {
+    "name": "h2_histogram_exact",
+    "pass": true,
+    "detail": {
+      "native_classes": 136,
+      "mat_classes": 136,
+      "differences": {}
+    }
+  },
+  {
+    "name": "native-created4-page0_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "created4_native_not_truncated",
+    "pass": true,
+    "detail": null
+  },
+  {
+    "name": "mat-created4_one_report",
+    "pass": true,
+    "detail": [
+      "/root/heapdump-rs-validation/20261212/h2-validation/pilot-50000-store-03/mat/heap_Query"
+    ]
+  },
+  {
+    "name": "mat-created4_text_pages",
+    "pass": true,
+    "detail": null
+  },
+  {
+    "name": "native-extrema-page0_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "extrema_native_not_truncated",
+    "pass": true,
+    "detail": null
+  },
+  {
+    "name": "mat-extrema_one_report",
+    "pass": true,
+    "detail": [
+      "/root/heapdump-rs-validation/20261212/h2-validation/pilot-50000-store-03/mat/heap_Query"
+    ]
+  },
+  {
+    "name": "mat-extrema_text_pages",
+    "pass": true,
+    "detail": null
+  },
+  {
+    "name": "native-java-null-page0_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page1_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page2_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page3_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page4_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page5_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page6_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page7_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page8_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page9_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page10_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page11_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page12_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page13_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page14_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page15_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page16_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page17_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page18_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page19_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page20_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page21_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page22_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page23_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page24_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page25_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page26_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page27_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page28_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page29_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page30_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page31_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page32_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page33_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page34_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page35_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page36_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page37_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page38_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page39_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page40_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page41_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page42_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page43_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page44_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page45_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page46_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page47_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page48_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page49_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "native-java-null-page50_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "java-null_native_not_truncated",
+    "pass": true,
+    "detail": null
+  },
+  {
+    "name": "mat-java-null_one_report",
+    "pass": true,
+    "detail": [
+      "/root/heapdump-rs-validation/20261212/h2-validation/pilot-50000-store-03/mat/heap_Query"
+    ]
+  },
+  {
+    "name": "mat-java-null_text_pages",
+    "pass": true,
+    "detail": null
+  },
+  {
+    "name": "native-source-hidden-created4-page0_success",
+    "pass": true,
+    "detail": "success"
+  },
+  {
+    "name": "source_independent_numeric",
+    "pass": true,
+    "detail": null
+  }
+]

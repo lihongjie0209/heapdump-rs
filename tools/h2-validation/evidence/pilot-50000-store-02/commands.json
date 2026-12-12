@@ -1,0 +1,56 @@
+[
+  {
+    "tag": "native-import",
+    "argv": [
+      "/usr/bin/time",
+      "-v",
+      "-o",
+      "/root/heapdump-rs-validation/20261212/h2-validation/pilot-50000-store-02/native-import.time.txt",
+      "taskset",
+      "-c",
+      "0,1",
+      "/root/heapdump-rs-validation/20261212/bin/heapdump-fe26294",
+      "--catalog-dir",
+      "/root/heapdump-rs-validation/20261212/h2-validation/pilot-50000-store-02/catalog",
+      "--quiet",
+      "--format",
+      "json",
+      "import",
+      "/root/heapdump-rs-validation/20261212/h2-validation/pilot-50000-store-02/native-input.hprof",
+      "--output",
+      "/root/heapdump-rs-validation/20261212/h2-validation/pilot-50000-store-02/heap.native",
+      "--name",
+      "h2-50000"
+    ],
+    "exit": 0,
+    "timeout": false,
+    "diagnostic_elapsed_seconds": 1.568067572079599
+  },
+  {
+    "tag": "native-histogram",
+    "argv": [
+      "/usr/bin/time",
+      "-v",
+      "-o",
+      "/root/heapdump-rs-validation/20261212/h2-validation/pilot-50000-store-02/native-histogram.time.txt",
+      "taskset",
+      "-c",
+      "0,1",
+      "/root/heapdump-rs-validation/20261212/bin/heapdump-fe26294",
+      "--catalog-dir",
+      "/root/heapdump-rs-validation/20261212/h2-validation/pilot-50000-store-02/catalog",
+      "--quiet",
+      "--format",
+      "json",
+      "histogram",
+      "/root/heapdump-rs-validation/20261212/h2-validation/pilot-50000-store-02/heap.native",
+      "--search",
+      "org.h2.",
+      "--limit",
+      "10000"
+    ],
+    "exit": 2,
+    "timeout": false,
+    "diagnostic_elapsed_seconds": 0.003596113994717598
+  }
+]
