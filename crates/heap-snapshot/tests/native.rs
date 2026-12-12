@@ -1399,6 +1399,15 @@ fn opaque_object_handles_preserve_exact_fields_pages_and_snapshot_binding() {
     for snapshot in 0..2 {
         let view = file.snapshot(snapshot).unwrap();
         let handle = view.object_handle(2).unwrap();
+        let all = handle.field_values(0, 10).unwrap();
+        for (ordinal, expected) in all.iter().enumerate() {
+            assert_eq!(
+                serde_json::to_value(handle.field_value(ordinal as u64).unwrap()).unwrap(),
+                serde_json::to_value(Some(&expected.value)).unwrap()
+            );
+        }
+        assert!(handle.field_value(all.len() as u64).unwrap().is_none());
+        assert!(handle.field_value(all.len() as u64 + 1).is_err());
         for (start, limit) in [(0, 0), (0, 1), (1, 2), (4, 5)] {
             assert_eq!(
                 serde_json::to_value(handle.field_values(start, limit).unwrap()).unwrap(),
@@ -1441,6 +1450,7 @@ fn object_handles_keep_raw_tag_address_class_length_bounds_and_type_guards() {
         let file = SnapshotFile::open(&f.destination).unwrap();
         let view = file.snapshot(0).unwrap();
         let handle = view.object_handle(2).unwrap();
+        assert!(handle.field_value(0).is_err());
         assert_eq!(
             handle.field_values(0, 10).unwrap_err().to_string(),
             view.field_values(2, 0, 10).unwrap_err().to_string()

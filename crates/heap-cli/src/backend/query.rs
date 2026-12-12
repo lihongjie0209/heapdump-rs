@@ -66,7 +66,7 @@ struct NativeSource<'a> {
     snapshot: usize,
     weak: bool,
     analysis: OnceCell<DenseAnalysis>,
-    fields: RefCell<Option<(u64, Vec<FieldValue>)>>,
+    fields: RefCell<Option<(u64, usize, Scalar)>>,
     object_handle: RefCell<Option<(u32, ObjectHandle<'a>)>>,
     cancelled: Arc<AtomicBool>,
 }
@@ -174,34 +174,71 @@ impl NativeSource<'_> {
         name: &str,
         dense_hint: Option<u32>,
     ) -> std::result::Result<Scalar, ExecutionError> {
-        if self
-            .fields
-            .borrow()
-            .as_ref()
-            .is_none_or(|(cached, _)| *cached != address)
-        {
-            let dense = if let Some(id) = dense_hint {
-                if self.object_fact(id)?.address != address {
-                    return Err(invalid(
-                        "source object identity does not match its dense index",
-                    ));
-                }
-                id
-            } else {
-                self.view
-                    .find_object(address)
-                    .map_err(source_error)?
-                    .ok_or_else(|| invalid(format!("unresolved reference {address}")))?
-            };
-            let values = self.all_fields(dense)?;
-            *self.fields.borrow_mut() = Some((address, values));
+        self.check_cancelled()?;
+        let dense = if let Some(id) = dense_hint {
+            id
+        } else {
+            self.view
+                .find_object(address)
+                .map_err(source_error)?
+                .ok_or_else(|| invalid(format!("unresolved reference {address}")))?
+        };
+        let object = self.object_fact(dense)?;
+        if object.address != address {
+            return Err(invalid(
+                "source object identity does not match its dense index",
+            ));
         }
-        let fields = self.fields.borrow();
-        let value = fields
-            .as_ref()
-            .and_then(|(_, fields)| fields.iter().find(|f| f.name == name))
+        let (count, ordinal) = match object.kind {
+            heap_model::compact::ObjectKind::Class => {
+                self.view.metadata().classes.get(&address).map(|class| {
+                    (
+                        class.static_fields.len(),
+                        class
+                            .static_fields
+                            .iter()
+                            .position(|field| field.name == name),
+                    )
+                })
+            }
+            heap_model::compact::ObjectKind::Instance => object
+                .class_address
+                .and_then(|class| self.view.metadata().layouts.get(&class))
+                .map(|layout| {
+                    (
+                        layout.len(),
+                        layout.iter().position(|field| field.name == name),
+                    )
+                }),
+            _ => None,
+        }
+        .unwrap_or((0, None));
+        if count > 65536 {
+            return Err(ExecutionError::new(
+                ExecutionErrorKind::Budget,
+                "object field layout exceeds query materialization budget",
+            ));
+        }
+        let ordinal = ordinal
             .ok_or_else(|| invalid(format!("field {name} is missing on object {address}")))?;
-        scalar(&value.value)
+        if let Some((cached_address, cached_ordinal, value)) = self.fields.borrow().as_ref()
+            && *cached_address == address
+            && *cached_ordinal == ordinal
+        {
+            return Ok(value.clone());
+        }
+        let cached = self.object_handle.borrow();
+        let (_, handle) = cached
+            .as_ref()
+            .filter(|(id, _)| *id == dense)
+            .ok_or_else(|| source_error("object metadata cache missing"))?;
+        let value = handle
+            .field_value(ordinal as u64)
+            .map_err(source_error)?
+            .ok_or_else(|| source_error("field layout ordinal missing"))?;
+        let value = scalar(&value)?;
+        *self.fields.borrow_mut() = Some((address, ordinal, value.clone()));
+        Ok(value)
     }
     fn metadata_property(
         &self,

@@ -41,6 +41,18 @@ impl ObjectHandle<'_> {
     pub fn field_values(&self, start: u64, limit: usize) -> Result<Vec<FieldValue>> {
         self.view.fields_from_fact(&self.fact, start, limit)
     }
+    /// Read one layout ordinal without materializing names or unrelated values.
+    /// The record identity and complete field layout remain validated.
+    pub fn field_value(&self, ordinal: u64) -> Result<Option<HeapValue>> {
+        let mut source = self.view.field_source(&self.fact)?;
+        Ok(heap_parser::compact::read_field(
+            &mut source,
+            self.view.file.header(),
+            self.view.metadata(),
+            &self.fact,
+            ordinal,
+        )?)
+    }
 }
 impl SnapshotFile {
     pub fn open(path: &Path) -> Result<Self> {
@@ -584,15 +596,7 @@ impl<'a> SnapshotView<'a> {
         limit: usize,
     ) -> Result<Vec<FieldValue>> {
         page_limit(limit)?;
-        let mut source = SectionReader {
-            file: self.file,
-            section: &self.file.directory.raw,
-            read_end: object
-                .payload_offset
-                .checked_add(object.payload_len)
-                .ok_or_else(|| invalid("payload end overflow"))?,
-            pos: 0,
-        };
+        let mut source = self.field_source(object)?;
         Ok(heap_parser::compact::read_fields(
             &mut source,
             self.file.header(),
@@ -601,6 +605,17 @@ impl<'a> SnapshotView<'a> {
             start,
             limit,
         )?)
+    }
+    fn field_source(&self, object: &ObjectFact) -> Result<SectionReader<'a>> {
+        Ok(SectionReader {
+            file: self.file,
+            section: &self.file.directory.raw,
+            read_end: object
+                .payload_offset
+                .checked_add(object.payload_len)
+                .ok_or_else(|| invalid("payload end overflow"))?,
+            pos: 0,
+        })
     }
     pub fn array_values(&self, id: u32, start: u64, limit: usize) -> Result<Vec<HeapValue>> {
         page_limit(limit)?;
