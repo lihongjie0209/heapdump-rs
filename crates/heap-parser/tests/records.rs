@@ -1284,3 +1284,98 @@ fn compact_random_symbol_reads_preserve_scan_offsets_across_snapshots_and_far_me
         assert_eq!(actual, expected);
     }
 }
+
+#[test]
+fn native_storage_scan_defers_only_target_diagnostic_with_identical_facts() {
+    use heap_model::compact::EdgeStrength;
+    use heap_parser::compact::{scan_file_for_native_storage_with_control, scan_file_with_control};
+    for width in [4, 8] {
+        for missing in [false, true] {
+            let mut f = Fixture::new(width);
+            f.string(101, "referent");
+            // A framed unknown record establishes warning order before class resolution.
+            f.record(0x77, &[1]);
+            let mut heap = f.class(10, "java/lang/ref/Reference", 0, &[(101, 2)], &[]);
+            heap.extend(f.instance(99, 10, &f.id(if missing { 9999 } else { 1000 })));
+            heap.extend(f.instance(1000, 10, &f.id(99)));
+            heap.extend(f.root(8, 99));
+            f.record(0xc, &heap);
+            // Both independent snapshots must carry their own completion position.
+            f.record(0xc, &heap);
+            let file = f.write();
+            let full = scan_file_with_control(file.path(), &|| false).unwrap();
+            let deferred =
+                scan_file_for_native_storage_with_control(file.path(), &|| false).unwrap();
+            assert_eq!(full.snapshots.len(), 2);
+            assert_eq!(deferred.snapshots.len(), 2);
+            assert_eq!(
+                serde_json::to_value(&full.header).unwrap(),
+                serde_json::to_value(&deferred.header).unwrap()
+            );
+            for (normal, mut native) in full.snapshots.iter().zip(deferred.snapshots) {
+                assert_eq!(normal.deferred_reference_warning, None);
+                assert_eq!(normal.objects, native.objects);
+                assert_eq!(normal.edges, native.edges);
+                assert!(
+                    native
+                        .edges
+                        .iter()
+                        .any(|edge| edge.strength == EdgeStrength::Weak)
+                );
+                let position = native.deferred_reference_warning.unwrap();
+                assert_eq!(position, native.metadata.warnings.len());
+                assert_eq!(
+                    native
+                        .metadata
+                        .warnings
+                        .iter()
+                        .filter(|w| w.contains("not present"))
+                        .count(),
+                    0
+                );
+                let count = native
+                    .edges
+                    .iter()
+                    .filter(|edge| {
+                        native
+                            .objects
+                            .binary_search_by_key(&edge.target, |object| object.address)
+                            .is_err()
+                    })
+                    .count();
+                assert_eq!(count, usize::from(missing));
+                if count > 0 {
+                    native.metadata.warnings.insert(
+                        position,
+                        format!("{count} references target objects not present in this snapshot"),
+                    );
+                }
+                assert_eq!(
+                    serde_json::to_value(&normal.metadata).unwrap(),
+                    serde_json::to_value(&native.metadata).unwrap()
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn native_storage_scan_preserves_bad_input_and_cancellation() {
+    use heap_parser::compact::scan_file_for_native_storage_with_control;
+    let mut fixture = populated(8);
+    let file = fixture.write();
+    assert!(matches!(
+        scan_file_for_native_storage_with_control(file.path(), &|| true),
+        Err(ParseError::Cancelled)
+    ));
+    let calls = std::cell::Cell::new(0usize);
+    assert!(matches!(
+        scan_file_for_native_storage_with_control(file.path(), &|| {
+            calls.set(calls.get() + 1);
+            calls.get() >= 5
+        }),
+        Err(ParseError::Cancelled)
+    ));
+    fixture.data.truncate(fixture.data.len() - 1);
+    assert!(scan_file_for_native_storage_with_control(fixture.write().path(), &|| false).is_err());
+}

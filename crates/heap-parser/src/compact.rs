@@ -56,6 +56,28 @@ pub fn scan_file_with_control(
     path: &Path,
     cancelled: &dyn Fn() -> bool,
 ) -> Result<CompactDump, ParseError> {
+    scan_file_internal(path, cancelled, false)
+}
+
+/// Scan for a native writer that completes reference-target diagnostics while mapping IDs.
+///
+/// Each snapshot carries `deferred_reference_warning = Some(insertion_position)`.
+/// The writer must check every edge target and insert the usual dangling-reference
+/// warning at that position before publication. Use [`scan_file_with_control`] for
+/// standalone facts with diagnostics already complete. All format validation and
+/// object/edge extraction are identical in both modes.
+pub fn scan_file_for_native_storage_with_control(
+    path: &Path,
+    cancelled: &dyn Fn() -> bool,
+) -> Result<CompactDump, ParseError> {
+    scan_file_internal(path, cancelled, true)
+}
+
+fn scan_file_internal(
+    path: &Path,
+    cancelled: &dyn Fn() -> bool,
+    defer_reference_warning: bool,
+) -> Result<CompactDump, ParseError> {
     check_cancel(cancelled)?;
     let mut source = Reader::new(File::open(path)?)?;
     // File::open provides an independent OS file offset. File::try_clone would
@@ -202,6 +224,7 @@ pub fn scan_file_with_control(
             &metadata,
             raw,
             cancelled,
+            defer_reference_warning,
         )?);
     }
     Ok(CompactDump {
@@ -500,6 +523,7 @@ fn resolve_snapshot(
     meta: &Metadata,
     mut raw: RawSnapshot,
     cancelled: &dyn Fn() -> bool,
+    defer_reference_warning: bool,
 ) -> Result<CompactSnapshot, ParseError> {
     let mut metadata = SnapshotMetadata {
         roots: raw.roots,
@@ -744,20 +768,26 @@ fn resolve_snapshot(
     {
         return Err(invalid(0, "duplicate object identifier"));
     }
-    let dangling = raw
-        .edges
-        .iter()
-        .filter(|edge| {
-            raw.objects
-                .binary_search_by_key(&edge.target, |object| object.address)
-                .is_err()
-        })
-        .count();
-    if dangling > 0 {
-        metadata.warnings.push(format!(
-            "{dangling} references target objects not present in this snapshot"
-        ));
-    }
+    let deferred_reference_warning = if defer_reference_warning {
+        // Native address mapping already visits each edge and can finish this diagnostic.
+        Some(metadata.warnings.len())
+    } else {
+        let dangling = raw
+            .edges
+            .iter()
+            .filter(|edge| {
+                raw.objects
+                    .binary_search_by_key(&edge.target, |object| object.address)
+                    .is_err()
+            })
+            .count();
+        if dangling > 0 {
+            metadata.warnings.push(format!(
+                "{dangling} references target objects not present in this snapshot"
+            ));
+        }
+        None
+    };
     for (&id, &(method, signature, file, class_serial, line_number)) in &meta.frames {
         metadata.frames.insert(
             id,
@@ -802,7 +832,7 @@ fn resolve_snapshot(
         metadata,
         objects: raw.objects,
         edges: raw.edges,
-        deferred_reference_warning: None,
+        deferred_reference_warning,
     })
 }
 

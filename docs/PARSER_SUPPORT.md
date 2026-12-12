@@ -63,3 +63,23 @@ Import scanning keeps its 1MiB buffer. The private buffer for compact field/arra
 ### P1 dedicated symbol reader
 
 Compact import opens one additional independent source file and keeps an 8KiB symbol reader for metadata-name resolution. Class/field/layout/frame/thread symbol lookups no longer seek through the 1MiB scan/instance reader. `File::open` is used rather than `File::try_clone`, so both buffered readers have independent OS file offsets. UTF8/MUTF8 validation, record/instance scans, cancellation, ordering and warning behavior are retained. The regression includes forward-resolved symbols separated by more than 1MiB, split/multiple snapshots, non-ASCII metadata, fields, edges and frame/thread metadata compared with the existing rich-parser oracle. Timing and read-sample improvements require the coordinator's separate P1 A/B and are not claimed from unit tests.
+
+### Native writer target-diagnostic completion
+
+`compact::scan_file_with_control` keeps its complete standalone diagnostics and
+returns `deferred_reference_warning=None`. The explicit
+`compact::scan_file_for_native_storage_with_control` entrypoint skips only the
+final per-edge binary-search target-membership pass; object/edge extraction,
+ordering, format checks and cancellation paths remain the same. Every snapshot
+returns `Some(warnings_insertion_position)` even if it has no dangling targets.
+The native writer must finish target counting while assigning dense IDs, insert
+its diagnostic at that original position when count>0, and clear the runtime
+marker before publication. A caller must not treat deferred facts as having
+completed that diagnostic or silently discard the marker. No source-file or
+on-disk-format change is introduced by this parser entrypoint.
+
+Differential fixtures cover 4/8-byte IDs, known/missing weak targets, independent
+snapshots, original warning ordering, equal object/edge facts and all metadata
+after diagnostic completion, plus bad input and immediate/mid-scan cancellation.
+The change removes duplicated work; no performance gain is claimed until a
+separate frozen-candidate measurement.
