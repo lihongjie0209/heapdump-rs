@@ -944,3 +944,141 @@ fn compact_split_snapshots_root_context_and_weak_policy_match_legacy() {
         EdgeStrength::Weak
     );
 }
+
+#[test]
+fn compact_validates_all_header_variants_utf8_roots_and_unframed_unknown_tags() {
+    for version in ["1.0.1", "1.0.2", "1.0.3"] {
+        let mut f = populated(4);
+        f.data[13..18].copy_from_slice(version.as_bytes());
+        f.record(0x77, &[1, 2, 3]);
+        let dump =
+            heap_parser::compact::scan_file_with_control(f.write().path(), &|| false).unwrap();
+        assert!(
+            dump.snapshots[0]
+                .metadata
+                .warnings
+                .iter()
+                .any(|w| w.contains("0x77"))
+        );
+    }
+    let mut f = Fixture::new(8);
+    let mut p = f.id(101);
+    p.extend([0x61, 0xc0, 0x80, 0xed, 0xa0, 0xbe, 0xed, 0xb6, 0x80]);
+    f.record(1, &p);
+    let mut heap = f.class(10, "example/Node", 0, &[(101, 10)], &[]);
+    heap.extend(f.instance(99, 10, &42u32.to_be_bytes()));
+    f.record(0xc, &heap);
+    let dump = heap_parser::compact::scan_file_with_control(f.write().path(), &|| false).unwrap();
+    assert_eq!(dump.snapshots[0].metadata.layouts[&10][0].name, "a\0🦀");
+    let mut bad = Fixture::new(8);
+    bad.record(0xc, &[0x42]);
+    assert!(matches!(
+        heap_parser::compact::scan_file_with_control(bad.write().path(), &|| false),
+        Err(ParseError::UnsupportedHeapTag { tag: 0x42, .. })
+    ));
+    let mut bad = Fixture::new(8);
+    bad.record(0x1c, &[]);
+    assert!(heap_parser::compact::scan_file_with_control(bad.write().path(), &|| false).is_err());
+    let mut bad = Fixture::new(8);
+    bad.record(0x2c, &[]);
+    assert!(heap_parser::compact::scan_file_with_control(bad.write().path(), &|| false).is_err());
+}
+
+#[test]
+fn compact_metadata_preserves_stack_frames_traces_and_explicit_thread_names() {
+    let mut f = Fixture::new(4);
+    for (id, s) in [
+        (101, "run"),
+        (102, "()V"),
+        (103, "Thread.java"),
+        (104, "worker-中文"),
+    ] {
+        f.string(id, s);
+    }
+    let mut p = f.id(55);
+    for id in [101, 102, 103] {
+        p.extend(f.id(id));
+    }
+    p.extend(1u32.to_be_bytes());
+    p.extend((-3i32).to_be_bytes());
+    f.record(4, &p);
+    let mut p = 9u32.to_be_bytes().to_vec();
+    p.extend(7u32.to_be_bytes());
+    p.extend(1u32.to_be_bytes());
+    p.extend(f.id(55));
+    f.record(5, &p);
+    let mut p = 7u32.to_be_bytes().to_vec();
+    p.extend(f.id(99));
+    p.extend(9u32.to_be_bytes());
+    p.extend(f.id(104));
+    p.extend(f.id(0));
+    p.extend(f.id(0));
+    f.record(0xa, &p);
+    f.record(0xb, &7u32.to_be_bytes());
+    let mut heap = f.class(10, "java/lang/Object", 0, &[], &[]);
+    heap.extend(f.instance(99, 10, &[]));
+    heap.extend(f.root(8, 99));
+    f.record(0xc, &heap);
+    let file = f.write();
+    let oracle = parse_file(file.path()).unwrap();
+    let dump = heap_parser::compact::scan_file_with_control(file.path(), &|| false).unwrap();
+    assert_eq!(
+        serde_json::to_value(&dump.snapshots[0].metadata.frames).unwrap(),
+        serde_json::to_value(&oracle.snapshots[0].frames).unwrap()
+    );
+    assert_eq!(
+        serde_json::to_value(&dump.snapshots[0].metadata.threads).unwrap(),
+        serde_json::to_value(&oracle.snapshots[0].threads).unwrap()
+    );
+    assert_eq!(
+        dump.snapshots[0].metadata.stack_traces,
+        oracle.snapshots[0].stack_traces
+    );
+}
+
+#[test]
+fn compact_metadata_class_edges_and_invalid_instance_values_are_validated() {
+    use heap_model::compact::ReferenceSite;
+    let mut f = Fixture::new(8);
+    let mut class = f.class(10, "example/Node", 0, &[], &[]);
+    for index in 1..6 {
+        let offset = 1 + 8 + 4 + index * 8;
+        class[offset..offset + 8].copy_from_slice(&99u64.to_be_bytes());
+    }
+    let cp = 1 + 7 * 8 + 8;
+    class[cp..cp + 2].copy_from_slice(&1u16.to_be_bytes());
+    let mut value = 7u16.to_be_bytes().to_vec();
+    value.push(2);
+    value.extend(f.id(99));
+    class.splice(cp + 2..cp + 2, value);
+    class.extend(f.instance(99, 10, &[]));
+    f.record(0xc, &class);
+    let dump = heap_parser::compact::scan_file_with_control(f.write().path(), &|| false).unwrap();
+    let sites: Vec<_> = dump.snapshots[0]
+        .edges
+        .iter()
+        .filter(|e| e.source == 10 && e.target == 99)
+        .map(|e| e.site)
+        .collect();
+    for site in [
+        ReferenceSite::ClassLoader,
+        ReferenceSite::Signers,
+        ReferenceSite::ProtectionDomain,
+        ReferenceSite::Reserved(0),
+        ReferenceSite::Reserved(1),
+        ReferenceSite::ConstantPool(7),
+    ] {
+        assert!(sites.contains(&site));
+    }
+    let mut bad = Fixture::new(8);
+    bad.string(101, "flag");
+    let mut heap = bad.class(10, "example/Node", 0, &[(101, 4)], &[]);
+    heap.extend(bad.instance(99, 10, &[2]));
+    bad.record(0xc, &heap);
+    assert!(heap_parser::compact::scan_file_with_control(bad.write().path(), &|| false).is_err());
+    let mut bad = Fixture::new(8);
+    let mut heap = bad.class(10, "example/Cycle", 10, &[], &[]);
+    heap.extend(bad.instance(99, 10, &[]));
+    bad.record(0xc, &heap);
+    assert!(heap_parser::compact::scan_file_with_control(bad.write().path(), &|| false).is_err());
+}

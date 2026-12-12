@@ -693,6 +693,13 @@ fn resolve_snapshot(
                                 EdgeStrength::Strong
                             },
                         );
+                    } else if field.type_tag == 4 {
+                        if source.u8()? > 1 {
+                            return Err(invalid(
+                                source.pos() - 1,
+                                "boolean value is neither 0 nor 1",
+                            ));
+                        }
                     } else {
                         source.skip(type_width(field.type_tag, header.id_size)?)?;
                     }
