@@ -1,5 +1,9 @@
 # CLI 跨进程 QA（2026-12-12）
 
+## 修复后复验
+
+协调者在 `e2f079e` 修复下述三个问题，独立验证 Agent 对冻结 release 二进制 `ba8aef13b2046f27c8644d3a73b8fa5aa11d4e59da980d3720971578189c8fe7` 重跑，9 项均通过。证据及环境见 [COMPARISON_REPORT.md](COMPARISON_REPORT.md)。发布/删除使用备份或隔离文件补偿普通 I/O 失败；这不等于实现了断电或进程崩溃后的跨文件事务恢复。以下保留原始失败观察。
+
 审查对象：父工作区 /root/code/heapdump-rs 的 `target/static/debug/heapdump`；源树审查时 HEAD 为 0838209dcbdbc92653b7ce9b9248322b6670d2d1。未修改 CLI/Store 源码。实验仅写 /tmp 独立目录。
 
 复跑：
