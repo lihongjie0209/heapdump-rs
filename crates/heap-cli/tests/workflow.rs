@@ -463,3 +463,110 @@ fn opaque_object_context_preserves_wildcards_columns_and_reference_function_fall
         }
     }
 }
+
+#[test]
+fn typed_instance_fields_and_stored_statics_keep_legacy_query_values_without_source() {
+    let h = Harness::new();
+    let definitions = [
+        (2u64, "reference", 2u8),
+        (3, "flag", 4),
+        (4, "character", 5),
+        (5, "tiny", 8),
+        (6, "small", 9),
+        (7, "integer", 10),
+        (8, "minimum", 11),
+        (9, "maximum", 11),
+        (10, "single", 6),
+        (11, "double_value", 7),
+    ];
+    let mut bytes = b"JAVA PROFILE 1.0.2\0".to_vec();
+    bytes.extend(8u32.to_be_bytes());
+    bytes.extend(0u64.to_be_bytes());
+    for (id, text) in [(1, "example.Typed"), (12, "static_value")]
+        .into_iter()
+        .chain(definitions.iter().map(|(id, name, _)| (*id, *name)))
+    {
+        let mut payload = id.to_be_bytes().to_vec();
+        payload.extend(text.as_bytes());
+        record(&mut bytes, 1, &payload);
+    }
+    let mut load = 1u32.to_be_bytes().to_vec();
+    load.extend(100u64.to_be_bytes());
+    load.extend(0u32.to_be_bytes());
+    load.extend(1u64.to_be_bytes());
+    record(&mut bytes, 2, &load);
+    let mut heap = vec![0xff];
+    heap.extend(NODE.to_be_bytes());
+    heap.push(0x20);
+    heap.extend(100u64.to_be_bytes());
+    heap.extend(0u32.to_be_bytes());
+    for _ in 0..6 {
+        heap.extend(0u64.to_be_bytes());
+    }
+    heap.extend(64u32.to_be_bytes());
+    heap.extend(0u16.to_be_bytes());
+    heap.extend(1u16.to_be_bytes());
+    heap.extend(12u64.to_be_bytes());
+    heap.push(7);
+    heap.extend(f64::INFINITY.to_bits().to_be_bytes());
+    heap.extend((definitions.len() as u16).to_be_bytes());
+    for (name, _, tag) in definitions {
+        heap.extend(name.to_be_bytes());
+        heap.push(tag);
+    }
+    let mut values = u64::MAX.to_be_bytes().to_vec();
+    values.push(1);
+    values.extend(0xd800u16.to_be_bytes());
+    values.push(128);
+    values.extend(i16::MIN.to_be_bytes());
+    values.extend(i32::MIN.to_be_bytes());
+    values.extend(i64::MIN.to_be_bytes());
+    values.extend(i64::MAX.to_be_bytes());
+    values.extend((-0.0f32).to_bits().to_be_bytes());
+    values.extend(0xfff8000000005678u64.to_be_bytes());
+    heap.push(0x21);
+    heap.extend(NODE.to_be_bytes());
+    heap.extend(0u32.to_be_bytes());
+    heap.extend(100u64.to_be_bytes());
+    heap.extend((values.len() as u32).to_be_bytes());
+    heap.extend(values);
+    record(&mut bytes, 0x1c, &heap);
+    record(&mut bytes, 0x2c, &[]);
+    fs::write(&h.source, bytes).unwrap();
+    h.import();
+    fs::remove_file(&h.source).unwrap();
+    let result=h.ok(&["query","prod","--oql","SELECT n.reference AS ref, n.flag AS flag, n.character AS character, n.tiny AS tiny, n.small AS small, n.integer AS integer, n.minimum AS minimum, n.maximum AS maximum, n.single AS single, n.double_value AS double_value FROM example.Typed n"]);
+    let row = &result["items"][0];
+    assert_eq!(row["ref"], u64::MAX.to_string());
+    assert_eq!(row["flag"], true);
+    assert_eq!(row["character"], "55296");
+    assert_eq!(row["tiny"], "-128");
+    assert_eq!(row["small"], "-32768");
+    assert_eq!(row["integer"], i32::MIN.to_string());
+    assert_eq!(row["minimum"], i64::MIN.to_string());
+    assert_eq!(row["maximum"], i64::MAX.to_string());
+    assert_eq!(
+        row["single"].as_f64().unwrap().to_bits(),
+        (-0.0f64).to_bits()
+    );
+    assert_eq!(
+        row["double_value"],
+        serde_json::json!({"type":"float64","value":"NaN"})
+    );
+    let fields = h.ok(&["fields", "prod", "--id", &NODE.to_string()]);
+    let legacy = fields["items"].as_array().unwrap();
+    assert_eq!(legacy[0]["value"]["value"], row["ref"]);
+    assert_eq!(legacy[2]["value"]["value"], row["character"]);
+    assert_eq!(legacy[8]["value"]["value"], "-0");
+    assert_eq!(legacy[9]["value"]["value"], "NaN");
+    let stored = h.ok(&[
+        "query",
+        "prod",
+        "--oql",
+        "SELECT c.static_value AS value FROM OBJECTS 0x64 c",
+    ]);
+    assert_eq!(
+        stored["items"],
+        serde_json::json!([{"value":{"type":"float64","value":"inf"}}])
+    );
+}

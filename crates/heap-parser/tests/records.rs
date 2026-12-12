@@ -1663,3 +1663,341 @@ fn compact_single_field_rejects_invalid_prefix_tail_layout_and_short_tail_payloa
         );
     }
 }
+
+#[test]
+fn typed_single_field_matches_old_full_page_for_all_machine_types_and_float_bits() {
+    use heap_parser::compact::{
+        FieldScalar, read_field_scalar, read_fields, scan_file_with_control,
+    };
+    for width in [4, 8] {
+        let mut fixture = Fixture::new(width);
+        let reference = if width == 8 {
+            u64::MAX
+        } else {
+            u64::from(u32::MAX)
+        };
+        let mut cases = vec![
+            (2, fixture.id(reference), FieldScalar::Reference(reference)),
+            (2, fixture.id(0), FieldScalar::Reference(0)),
+            (4, vec![0], FieldScalar::Boolean(false)),
+            (4, vec![1], FieldScalar::Boolean(true)),
+            (
+                5,
+                0xd800u16.to_be_bytes().to_vec(),
+                FieldScalar::Char(0xd800),
+            ),
+            (
+                5,
+                u16::MAX.to_be_bytes().to_vec(),
+                FieldScalar::Char(u16::MAX),
+            ),
+            (8, vec![128], FieldScalar::Byte(i8::MIN)),
+            (8, vec![127], FieldScalar::Byte(i8::MAX)),
+            (
+                9,
+                i16::MIN.to_be_bytes().to_vec(),
+                FieldScalar::Short(i16::MIN),
+            ),
+            (
+                9,
+                i16::MAX.to_be_bytes().to_vec(),
+                FieldScalar::Short(i16::MAX),
+            ),
+            (
+                10,
+                i32::MIN.to_be_bytes().to_vec(),
+                FieldScalar::Int(i32::MIN),
+            ),
+            (
+                10,
+                i32::MAX.to_be_bytes().to_vec(),
+                FieldScalar::Int(i32::MAX),
+            ),
+            (
+                11,
+                i64::MIN.to_be_bytes().to_vec(),
+                FieldScalar::Long(i64::MIN),
+            ),
+            (
+                11,
+                i64::MAX.to_be_bytes().to_vec(),
+                FieldScalar::Long(i64::MAX),
+            ),
+        ];
+        for bits in [
+            0u32, 0x80000000, 1, 0x7f7fffff, 0x7f800000, 0xff800000, 0x7fc01234, 0xffc05678,
+        ] {
+            cases.push((
+                6,
+                bits.to_be_bytes().to_vec(),
+                FieldScalar::Float(f32::from_bits(bits)),
+            ));
+        }
+        for bits in [
+            0u64,
+            0x8000000000000000,
+            1,
+            0x7fefffffffffffff,
+            0x7ff0000000000000,
+            0xfff0000000000000,
+            0x7ff8000000001234,
+            0xfff8000000005678,
+        ] {
+            cases.push((
+                7,
+                bits.to_be_bytes().to_vec(),
+                FieldScalar::Double(f64::from_bits(bits)),
+            ));
+        }
+        for ordinal in 0..cases.len() {
+            fixture.string(100 + ordinal as u64, &format!("f{ordinal}"));
+        }
+        let fields: Vec<_> = cases
+            .iter()
+            .enumerate()
+            .map(|(i, (tag, _, _))| (100 + i as u64, *tag))
+            .collect();
+        let mut heap = fixture.class(10, "example/Typed", 0, &fields, &[]);
+        let payload: Vec<_> = cases
+            .iter()
+            .flat_map(|(_, bytes, _)| bytes.iter().copied())
+            .collect();
+        heap.extend(fixture.instance(99, 10, &payload));
+        fixture.record(0xc, &heap);
+        let file = fixture.write();
+        let dump = scan_file_with_control(file.path(), &|| false).unwrap();
+        let snapshot = &dump.snapshots[0];
+        let object = snapshot
+            .objects
+            .iter()
+            .find(|f| f.address == 99)
+            .unwrap()
+            .to_fact();
+        let all = read_fields(
+            &mut std::io::Cursor::new(&fixture.data),
+            &dump.header,
+            &snapshot.metadata,
+            &object,
+            0,
+            100,
+        )
+        .unwrap();
+        assert_eq!(all.len(), cases.len());
+        for (ordinal, (_, _, expected)) in cases.iter().enumerate() {
+            let value = read_field_scalar(
+                &mut std::io::Cursor::new(&fixture.data),
+                &dump.header,
+                &snapshot.metadata,
+                &object,
+                ordinal as u64,
+            )
+            .unwrap()
+            .unwrap();
+            match (&value, expected) {
+                (FieldScalar::Float(a), FieldScalar::Float(b)) => {
+                    assert_eq!(a.to_bits(), b.to_bits())
+                }
+                (FieldScalar::Double(a), FieldScalar::Double(b)) => {
+                    assert_eq!(a.to_bits(), b.to_bits())
+                }
+                _ => assert_eq!(&value, expected),
+            }
+            assert_eq!(value.into_heap_value(), all[ordinal].value);
+        }
+        assert!(
+            read_field_scalar(
+                &mut std::io::Cursor::new(&fixture.data),
+                &dump.header,
+                &snapshot.metadata,
+                &object,
+                cases.len() as u64
+            )
+            .unwrap()
+            .is_none()
+        );
+        assert!(
+            read_field_scalar(
+                &mut std::io::Cursor::new(&fixture.data),
+                &dump.header,
+                &snapshot.metadata,
+                &object,
+                cases.len() as u64 + 1
+            )
+            .is_err()
+        );
+    }
+}
+
+#[test]
+fn typed_static_fields_keep_stored_metadata_and_non_instance_objects_return_none() {
+    use heap_model::HeapValue;
+    use heap_parser::compact::{
+        FieldScalar, read_field_scalar, read_fields, scan_file_with_control,
+    };
+    let fixture = populated(8);
+    let dump = scan_file_with_control(fixture.write().path(), &|| false).unwrap();
+    let snapshot = &dump.snapshots[0];
+    for fact in &snapshot.objects {
+        let fact = fact.to_fact();
+        let all = read_fields(
+            &mut std::io::Cursor::new(&fixture.data),
+            &dump.header,
+            &snapshot.metadata,
+            &fact,
+            0,
+            100,
+        )
+        .unwrap();
+        for (ordinal, expected) in all.iter().enumerate() {
+            let value = read_field_scalar(
+                &mut std::io::Cursor::new(&fixture.data),
+                &dump.header,
+                &snapshot.metadata,
+                &fact,
+                ordinal as u64,
+            )
+            .unwrap()
+            .unwrap();
+            if fact.kind == heap_model::compact::ObjectKind::Class {
+                assert!(matches!(value, FieldScalar::Stored(_)));
+            }
+            assert_eq!(value.into_heap_value(), expected.value);
+        }
+    }
+    let fact = snapshot
+        .objects
+        .iter()
+        .find(|f| f.address == 30)
+        .unwrap()
+        .to_fact();
+    let mut metadata = snapshot.metadata.clone();
+    let arbitrary = HeapValue {
+        type_name: "unknown-stored-type".into(),
+        value: "unchanged".into(),
+    };
+    metadata.classes.get_mut(&30).unwrap().static_fields[0].value = arbitrary.clone();
+    assert_eq!(
+        read_field_scalar(
+            &mut std::io::Cursor::new(&fixture.data),
+            &dump.header,
+            &metadata,
+            &fact,
+            0
+        )
+        .unwrap(),
+        Some(FieldScalar::Stored(arbitrary))
+    );
+    for address in [2000, 3000] {
+        let fact = snapshot
+            .objects
+            .iter()
+            .find(|f| f.address == address)
+            .unwrap()
+            .to_fact();
+        assert!(
+            read_field_scalar(
+                &mut std::io::Cursor::new(&fixture.data),
+                &dump.header,
+                &snapshot.metadata,
+                &fact,
+                u64::MAX
+            )
+            .unwrap()
+            .is_none()
+        );
+    }
+}
+
+#[test]
+fn typed_field_preserves_header_layout_payload_and_selected_boolean_errors() {
+    use heap_parser::compact::{
+        FieldScalar, read_field_scalar, read_fields, scan_file_with_control,
+    };
+    let fixture = populated(8);
+    let dump = scan_file_with_control(fixture.write().path(), &|| false).unwrap();
+    let snapshot = &dump.snapshots[0];
+    let object = snapshot
+        .objects
+        .iter()
+        .find(|f| f.address == 1000)
+        .unwrap()
+        .to_fact();
+    for change in 0..10 {
+        let mut data = fixture.data.clone();
+        let mut fact = object.clone();
+        let mut metadata = snapshot.metadata.clone();
+        match change {
+            0 => data[fact.record_offset as usize] = 0x22,
+            1 => fact.address += 1,
+            2 => fact.class_address = Some(999),
+            3 => fact.payload_offset += 1,
+            4 => fact.payload_len += 1,
+            5 => metadata.layouts.get_mut(&30).unwrap()[0].type_tag = 0x42,
+            6 => metadata.layouts.get_mut(&30).unwrap()[2].type_tag = 0x42,
+            7 => {
+                fact.payload_len = 8;
+                let offset = fact.payload_offset as usize - 4;
+                data[offset..offset + 4].copy_from_slice(&8u32.to_be_bytes());
+            }
+            8 => {
+                fact.payload_len = u64::MAX;
+            }
+            _ => {
+                fact.payload_offset = u64::MAX;
+            }
+        }
+        let typed = read_field_scalar(
+            &mut std::io::Cursor::new(&data),
+            &dump.header,
+            &metadata,
+            &fact,
+            0,
+        )
+        .unwrap_err();
+        let old = read_fields(
+            &mut std::io::Cursor::new(&data),
+            &dump.header,
+            &metadata,
+            &fact,
+            0,
+            100,
+        )
+        .unwrap_err();
+        assert_eq!(typed.to_string(), old.to_string(), "case{change}");
+    }
+    let mut metadata = snapshot.metadata.clone();
+    metadata.layouts.get_mut(&30).unwrap()[2].type_tag = 4;
+    let mut data = fixture.data.clone();
+    data[(object.payload_offset + 16) as usize] = 2;
+    // Only the chosen value is decoded; unrelated boolean contents are not a
+    // stronger validation policy than the previous ordinal read API.
+    assert_eq!(
+        read_field_scalar(
+            &mut std::io::Cursor::new(&data),
+            &dump.header,
+            &metadata,
+            &object,
+            0
+        )
+        .unwrap(),
+        Some(FieldScalar::Reference(1001))
+    );
+    let typed = read_field_scalar(
+        &mut std::io::Cursor::new(&data),
+        &dump.header,
+        &metadata,
+        &object,
+        2,
+    )
+    .unwrap_err();
+    let old = read_fields(
+        &mut std::io::Cursor::new(&data),
+        &dump.header,
+        &metadata,
+        &object,
+        0,
+        100,
+    )
+    .unwrap_err();
+    assert_eq!(typed.to_string(), old.to_string());
+}

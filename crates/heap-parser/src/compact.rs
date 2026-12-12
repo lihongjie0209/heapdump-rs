@@ -888,7 +888,45 @@ pub fn read_fields<R: Read + Seek>(
     Ok(values)
 }
 
-/// Read one typed field by flattened layout ordinal without cloning field names.
+/// One directly decoded field value. Instance fields retain their HPROF machine
+/// type; represented-class static fields retain their existing metadata value.
+#[derive(Debug, Clone, PartialEq)]
+pub enum FieldScalar {
+    Reference(u64),
+    Boolean(bool),
+    Char(u16),
+    Byte(i8),
+    Short(i16),
+    Int(i32),
+    Long(i64),
+    Float(f32),
+    Double(f64),
+    Stored(HeapValue),
+}
+impl FieldScalar {
+    /// Preserve the legacy HeapValue type names and decimal/string formatting.
+    /// Char values remain numeric UTF-16 code units, not Unicode replacement text.
+    pub fn into_heap_value(self) -> HeapValue {
+        let (type_name, value) = match self {
+            Self::Reference(value) => ("object", value.to_string()),
+            Self::Boolean(value) => ("boolean", value.to_string()),
+            Self::Char(value) => ("char", value.to_string()),
+            Self::Byte(value) => ("byte", value.to_string()),
+            Self::Short(value) => ("short", value.to_string()),
+            Self::Int(value) => ("int", value.to_string()),
+            Self::Long(value) => ("long", value.to_string()),
+            Self::Float(value) => ("float", value.to_string()),
+            Self::Double(value) => ("double", value.to_string()),
+            Self::Stored(value) => return value,
+        };
+        HeapValue {
+            type_name: type_name.into(),
+            value,
+        }
+    }
+}
+
+/// Read one field as its legacy HeapValue representation without cloning names.
 ///
 /// Class ordinals address represented-class static fields. Instance ordinals use
 /// derived-to-base layout order, retaining hidden fields as separate ordinals.
@@ -903,13 +941,33 @@ pub fn read_field<R: Read + Seek>(
     object: &ObjectFact,
     ordinal: u64,
 ) -> Result<Option<HeapValue>, ParseError> {
+    Ok(
+        read_field_scalar(source, header, metadata, object, ordinal)?
+            .map(FieldScalar::into_heap_value),
+    )
+}
+
+/// Read one machine-typed field by flattened layout ordinal. Validation is the
+/// same as read_field, including the complete instance layout after the target.
+/// Class fields use Stored, preserving metadata types and unsupported-value errors.
+pub fn read_field_scalar<R: Read + Seek>(
+    source: &mut R,
+    header: &Header,
+    metadata: &SnapshotMetadata,
+    object: &ObjectFact,
+    ordinal: u64,
+) -> Result<Option<FieldScalar>, ParseError> {
     if !matches!(object.kind, ObjectKind::Instance | ObjectKind::Class) {
         return Ok(None);
     }
     let mut source = Reader::with_capacity(lazy_capacity(object)?, source)?;
     let (fields, ordinal) = validated_fields(&mut source, header, metadata, object, ordinal)?;
     let layout = match fields {
-        ValidatedFields::Static(fields) => return Ok(fields.get(ordinal).map(|f| f.value.clone())),
+        ValidatedFields::Static(fields) => {
+            return Ok(fields
+                .get(ordinal)
+                .map(|field| FieldScalar::Stored(field.value.clone())));
+        }
         ValidatedFields::Instance(layout) => layout,
     };
     let mut end = source.pos();
@@ -927,7 +985,35 @@ pub fn read_field<R: Read + Seek>(
         return Ok(None);
     };
     source.seek(target)?;
-    read_value(&mut source, field.type_tag, header.id_size).map(Some)
+    read_field_machine(&mut source, field.type_tag, header.id_size).map(Some)
+}
+
+fn read_field_machine<R: Read + Seek>(
+    source: &mut Reader<R>,
+    tag: u8,
+    id_size: u32,
+) -> Result<FieldScalar, ParseError> {
+    Ok(match tag {
+        2 => FieldScalar::Reference(source.id(id_size)?),
+        4 => FieldScalar::Boolean(match source.u8()? {
+            0 => false,
+            1 => true,
+            _ => {
+                return Err(invalid(
+                    source.pos() - 1,
+                    "boolean value is neither 0 nor 1",
+                ));
+            }
+        }),
+        5 => FieldScalar::Char(source.u16()?),
+        6 => FieldScalar::Float(f32::from_bits(source.u32()?)),
+        7 => FieldScalar::Double(f64::from_bits(source.u64()?)),
+        8 => FieldScalar::Byte(source.u8()? as i8),
+        9 => FieldScalar::Short(source.u16()? as i16),
+        10 => FieldScalar::Int(source.u32()? as i32),
+        11 => FieldScalar::Long(source.u64()? as i64),
+        _ => return Err(invalid(0, format!("unknown value type {tag}"))),
+    })
 }
 
 enum ValidatedFields<'a> {

@@ -10,6 +10,7 @@ use heap_model::{
     FieldValue, HeapValue,
     compact::{DenseAnalysis, EdgeStrength, ObjectFact},
 };
+use heap_parser::compact::FieldScalar;
 use heap_query::Source;
 use heap_query_exec::{
     ExecutionError, ExecutionErrorKind, QueryContext, QueryRow, QuerySource, RowStream, Scalar,
@@ -250,10 +251,10 @@ impl NativeSource<'_> {
             .filter(|(id, _)| *id == dense)
             .ok_or_else(|| source_error("object metadata cache missing"))?;
         let value = handle
-            .field_value(ordinal as u64)
+            .field_scalar(ordinal as u64)
             .map_err(source_error)?
             .ok_or_else(|| source_error("field layout ordinal missing"))?;
-        let value = scalar(&value)?;
+        let value = field_scalar(value)?;
         *self.fields.borrow_mut() = Some((address, ordinal, value.clone()));
         Ok(value)
     }
@@ -880,6 +881,24 @@ pub(super) fn display(view: &SnapshotView<'_>, id: u32) -> Result<Option<String>
     }
 }
 
+fn field_scalar(value: FieldScalar) -> std::result::Result<Scalar, ExecutionError> {
+    Ok(match value {
+        FieldScalar::Reference(value) => Scalar::Reference(value),
+        FieldScalar::Boolean(value) => Scalar::Boolean(value),
+        FieldScalar::Char(value) => Scalar::Text(value.to_string()),
+        FieldScalar::Byte(value) => Scalar::Signed(i64::from(value)),
+        FieldScalar::Short(value) => Scalar::Signed(i64::from(value)),
+        FieldScalar::Int(value) => Scalar::Signed(i64::from(value)),
+        FieldScalar::Long(value) => Scalar::Signed(value),
+        // The legacy string roundtrip canonicalized NaN payload/sign. Keep that
+        // query-level behavior while preserving raw bits in the parser API.
+        FieldScalar::Float(value) => Scalar::Float32(if value.is_nan() { f32::NAN } else { value }),
+        FieldScalar::Double(value) => {
+            Scalar::Float64(if value.is_nan() { f64::NAN } else { value })
+        }
+        FieldScalar::Stored(value) => return scalar(&value),
+    })
+}
 fn scalar(value: &HeapValue) -> std::result::Result<Scalar, ExecutionError> {
     let parsed = match value.type_name.as_str() {
         "object" => Scalar::Reference(value.value.parse().map_err(source_error)?),
@@ -934,5 +953,78 @@ mod context_tests {
                 ExecutionErrorKind::InvalidQuery
             );
         }
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod typed_field_tests {
+    use super::*;
+
+    #[test]
+    fn direct_field_mapping_preserves_all_legacy_scalar_and_ieee_policies() {
+        let mut values = vec![
+            FieldScalar::Reference(0),
+            FieldScalar::Reference(u64::MAX),
+            FieldScalar::Boolean(false),
+            FieldScalar::Boolean(true),
+            FieldScalar::Char(0),
+            FieldScalar::Char(0xd800),
+            FieldScalar::Char(u16::MAX),
+            FieldScalar::Byte(i8::MIN),
+            FieldScalar::Byte(i8::MAX),
+            FieldScalar::Short(i16::MIN),
+            FieldScalar::Short(i16::MAX),
+            FieldScalar::Int(i32::MIN),
+            FieldScalar::Int(i32::MAX),
+            FieldScalar::Long(i64::MIN),
+            FieldScalar::Long(i64::MAX),
+        ];
+        for bits in [
+            0u32, 0x80000000, 1, 0x7f7fffff, 0x7f800000, 0xff800000, 0x7fc01234, 0xffc05678,
+        ] {
+            values.push(FieldScalar::Float(f32::from_bits(bits)));
+        }
+        for bits in [
+            0u64,
+            0x8000000000000000,
+            1,
+            0x7fefffffffffffff,
+            0x7ff0000000000000,
+            0xfff0000000000000,
+            0x7ff8000000001234,
+            0xfff8000000005678,
+        ] {
+            values.push(FieldScalar::Double(f64::from_bits(bits)));
+        }
+        for typed in values {
+            let old = scalar(&typed.clone().into_heap_value()).unwrap();
+            let value = field_scalar(typed).unwrap();
+            match (value, old) {
+                (Scalar::Float32(a), Scalar::Float32(b)) => assert_eq!(a.to_bits(), b.to_bits()),
+                (Scalar::Float64(a), Scalar::Float64(b)) => assert_eq!(a.to_bits(), b.to_bits()),
+                (a, b) => assert_eq!(a, b),
+            }
+        }
+        let unknown = HeapValue {
+            type_name: "unknown-static-type".into(),
+            value: "unchanged".into(),
+        };
+        assert_eq!(
+            field_scalar(FieldScalar::Stored(unknown.clone())),
+            scalar(&unknown)
+        );
+        assert_eq!(
+            field_scalar(FieldScalar::Stored(unknown)).unwrap_err().kind,
+            ExecutionErrorKind::Unsupported
+        );
+        let stored = HeapValue {
+            type_name: "long".into(),
+            value: i64::MIN.to_string(),
+        };
+        assert_eq!(
+            field_scalar(FieldScalar::Stored(stored)).unwrap(),
+            Scalar::Signed(i64::MIN)
+        );
     }
 }

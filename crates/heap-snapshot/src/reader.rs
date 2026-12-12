@@ -53,6 +53,18 @@ impl ObjectHandle<'_> {
             ordinal,
         )?)
     }
+    /// Read one field directly as a machine value while retaining the same
+    /// file/snapshot binding and raw-record/layout validation as field_value.
+    pub fn field_scalar(&self, ordinal: u64) -> Result<Option<heap_parser::compact::FieldScalar>> {
+        let mut source = self.view.field_source(&self.fact)?;
+        Ok(heap_parser::compact::read_field_scalar(
+            &mut source,
+            self.view.file.header(),
+            self.view.metadata(),
+            &self.fact,
+            ordinal,
+        )?)
+    }
 }
 impl SnapshotFile {
     pub fn open(path: &Path) -> Result<Self> {
