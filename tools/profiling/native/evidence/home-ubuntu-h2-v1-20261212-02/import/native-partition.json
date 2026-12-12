@@ -1,0 +1,26 @@
+{
+  "sample_counts": {
+    "all_samples": 3575,
+    "user_leaf": 2343,
+    "kernel_read": 245,
+    "kernel_other_syscall": 63,
+    "kernel_user_fault": 444,
+    "kernel_other": 10,
+    "kernel_write": 460,
+    "kernel_fsync": 10
+  },
+  "exclusive_period_ns": {
+    "user_leaf": 47816325909,
+    "kernel_read": 4999999935,
+    "kernel_other_syscall": 1285714269,
+    "kernel_user_fault": 9061224372,
+    "kernel_other": 204081630,
+    "kernel_write": 9387754980,
+    "kernel_fsync": 204081630
+  },
+  "native_period_ns": 72959182725,
+  "native_tgids": [
+    32005
+  ],
+  "method": "Full CPU native TGIDs only. Derived user includes user-leaf samples, not kernel samples with frames deleted. Exclusive CPU periods are not wall-time shares. Non-sample blocks include lost-event notices; inspect perf header/stderr separately."
+}

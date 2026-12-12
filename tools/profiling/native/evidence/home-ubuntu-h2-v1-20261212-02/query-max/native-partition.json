@@ -1,0 +1,21 @@
+{
+  "sample_counts": {
+    "all_samples": 742,
+    "user_leaf": 607,
+    "kernel_read": 99,
+    "kernel_other_syscall": 33,
+    "kernel_other": 2,
+    "excluded_helper_samples": 1
+  },
+  "exclusive_period_ns": {
+    "user_leaf": 6131313070,
+    "kernel_read": 999999990,
+    "kernel_other_syscall": 333333330,
+    "kernel_other": 20202020
+  },
+  "native_period_ns": 7484848410,
+  "native_tgids": [
+    33905
+  ],
+  "method": "Full CPU native TGIDs only. Derived user includes user-leaf samples, not kernel samples with frames deleted. Exclusive CPU periods are not wall-time shares. Non-sample blocks include lost-event notices; inspect perf header/stderr separately."
+}

@@ -1,0 +1,56 @@
+{
+  "run_token": "307e2606a35b437f89e5f918bf1e733e",
+  "authorization_window": "root-h2-profile-v1-20261212-02",
+  "phase": "complete",
+  "active_owner": null,
+  "complete": true,
+  "binary": "/root/heapdump-rs-validation/20261212/bin/heapdump-fe26294",
+  "binary_sha256_expected": "5b1d2d2905f1e38cdcd46e28bda90f6a35fa77672478c20eed1d05cb6468da7a",
+  "source": "/root/heapdump-rs-validation/20261212/large-generation/full-2120000/heap.hprof",
+  "source_sha256_expected": "b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597",
+  "source_commit": "fe262941c83b7c7ddc2764d321804d9950d40312",
+  "source_bytes_expected": 9974245298,
+  "label": "H2 controlled database workload; V1 frozen; diagnostic only",
+  "updated_unix": 1797075692.9469779,
+  "last_resources": {
+    "host_lease": {
+      "window": "root-h2-profile-v1-20261212-02",
+      "status": "ok",
+      "free_bytes": 316203159552,
+      "threshold": 171798691840,
+      "observed_utc": "2026-12-12T11:41:26Z",
+      "received_monotonic": 1334.545468462,
+      "boot_id": "c31028fd-0d37-436a-9381-a954d232263e"
+    },
+    "guest_disk_free_bytes": 703620071424,
+    "available_bytes": 48429969408,
+    "swap_used_bytes": 0
+  },
+  "query": "SELECT v.@objectAddress AS address, v.value AS value FROM org.h2.value.ValueBigint v WHERE v.value = 9223372036854775807L",
+  "golden_sha256": "ce5d4a2a6ddb1a29dfadf6f0b52969d167099399502b7467033491e94dc4cbd5",
+  "private_input_strategy": "same-filesystem hardlink; SHA-warmed; no cold-cache control",
+  "private_input": "/root/heapdump-rs-validation/20261212/profiling/h2-fe26294-20261212-02/input.hprof",
+  "private_input_inode": 4001981,
+  "counter_scope": "perf stat measures time/env/native descendants; full trace also has wrappers, exclude via native TGID",
+  "private_input_unlinked_after_import": true,
+  "raw_total_bytes": 107021204,
+  "import_complete": true,
+  "query_complete": true,
+  "native_processes": [
+    {
+      "pid": 32005,
+      "pgid": 32001,
+      "start_ticks": 124772,
+      "VmHWM_bytes": 6232104960,
+      "VmRSS_bytes": 18825216
+    },
+    {
+      "pid": 33905,
+      "pgid": 33842,
+      "start_ticks": 132403,
+      "VmHWM_bytes": 11259904,
+      "VmRSS_bytes": 10227712
+    }
+  ],
+  "note": "CPU window can be released now; export is separate. No analysis speedup claim."
+}

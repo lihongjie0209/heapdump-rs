@@ -1,0 +1,121 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 742  of event 'cpu-clock'
+# Event count (approx.): 7494949420
+#
+# Overhead  Command          Shared Object      Symbol                                                                                                                                                                                                       
+# ........  ...............  .................  .............................................................................................................................................................................................................
+#
+    17.25%  heapdump-fe2629  heapdump-fe26294   [.] _ZN13heap_snapshot6reader12SnapshotFile7read_at17h4f9bb46e147f97dfE.llvm.8840413562064147648
+     8.09%  heapdump-fe2629  [kernel.kallsyms]  [k] _copy_to_iter
+     4.58%  heapdump-fe2629  libc.so.6          [.] _int_free
+     3.77%  heapdump-fe2629  libc.so.6          [.] __memmove_avx_unaligned_erms
+     3.77%  heapdump-fe2629  libc.so.6          [.] malloc
+     3.64%  heapdump-fe2629  heapdump-fe26294   [.] heap_query_exec::execute::Engine<S>::eval
+     3.23%  heapdump-fe2629  heapdump-fe26294   [.] heap_snapshot::format::decode_object
+     2.83%  heapdump-fe2629  heapdump-fe26294   [.] heap_snapshot::reader::SnapshotView::object
+     2.83%  heapdump-fe2629  heapdump-fe26294   [.] num_bigint::biguint::convert::<impl num_traits::Num for num_bigint::biguint::BigUint>::from_str_radix
+     2.56%  heapdump-fe2629  heapdump-fe26294   [.] <heap_cli::backend::query::NativeSource as heap_query_exec::api::QuerySource>::property
+     2.29%  heapdump-fe2629  libc.so.6          [.] cfree@GLIBC_2.2.5
+     2.02%  heapdump-fe2629  heapdump-fe26294   [.] heap_snapshot::format::Section::at
+     1.75%  heapdump-fe2629  [kernel.kallsyms]  [k] do_syscall_64
+     1.75%  heapdump-fe2629  heapdump-fe26294   [.] heap_parser::compact::read_fields
+     1.75%  heapdump-fe2629  libc.so.6          [.] __memcmp_avx2_movbe
+     1.48%  heapdump-fe2629  heapdump-fe26294   [.] alloc::collections::btree::append::<impl alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Owned,K,V,alloc::collections::btree::node::marker::LeafOrInternal>>::bulk_push
+     1.48%  heapdump-fe2629  heapdump-fe26294   [.] num_bigint::biguint::convert::from_radix_digits_be
+     1.48%  heapdump-fe2629  libc.so.6          [.] __memset_avx2_unaligned_erms
+     1.08%  heapdump-fe2629  heapdump-fe26294   [.] <core::iter::adapters::filter_map::FilterMap<I,F> as core::iter::traits::iterator::Iterator>::next
+     1.08%  heapdump-fe2629  heapdump-fe26294   [.] heap_query_exec::execute::execute
+     0.94%  heapdump-fe2629  heapdump-fe26294   [.] _RNvMsf_NtNtNtCs27Vx93FoQ6z_4core3fmt3num3impy4__fmt
+     0.94%  heapdump-fe2629  heapdump-fe26294   [.] _ZN10num_bigint7biguint8division11div_rem_cow17ha8cf2239a169bdefE.llvm.10546039588704725287
+     0.94%  heapdump-fe2629  heapdump-fe26294   [.] _ZN5alloc11collections5btree3map25IntoIter$LT$K$C$V$C$A$GT$10dying_next17hfd60daa148990c82E.llvm.3671948870463017672
+     0.94%  heapdump-fe2629  heapdump-fe26294   [.] heap_cli::backend::query::NativeSource::all_fields
+     0.94%  heapdump-fe2629  heapdump-fe26294   [.] heap_cli::backend::query::NativeSource::object_row
+     0.81%  heapdump-fe2629  heapdump-fe26294   [.] <alloc::collections::btree::map::IntoIter<K,V,A> as core::ops::drop::Drop>::drop
+     0.81%  heapdump-fe2629  heapdump-fe26294   [.] alloc::collections::btree::map::BTreeMap<K,V,A>::get
+     0.81%  heapdump-fe2629  heapdump-fe26294   [.] heap_query_exec::execute::size
+     0.81%  heapdump-fe2629  heapdump-fe26294   [.] heap_query_exec::numeric::compare
+     0.81%  heapdump-fe2629  heapdump-fe26294   [.] heap_snapshot::reader::SnapshotView::field_values
+     0.81%  heapdump-fe2629  heapdump-fe26294   [.] num_bigint::bigint::division::<impl core::ops::arith::Div for num_bigint::bigint::BigInt>::div
+     0.67%  heapdump-fe2629  [kernel.kallsyms]  [k] fdget_pos
+     0.67%  heapdump-fe2629  [kernel.kallsyms]  [k] filemap_read
+     0.67%  heapdump-fe2629  heapdump-fe26294   [.] <alloc::collections::btree::dedup_sorted_iter::DedupSortedIter<K,V,I> as core::iter::traits::iterator::Iterator>::next
+     0.67%  heapdump-fe2629  heapdump-fe26294   [.] _RNvCsGIExRX8pES_7___rustc12___rust_alloc
+     0.67%  heapdump-fe2629  libc.so.6          [.] _int_free_merge_chunk
+     0.54%  heapdump-fe2629  [kernel.kallsyms]  [k] copy_page_to_iter
+     0.54%  heapdump-fe2629  [kernel.kallsyms]  [k] ext4_file_read_iter
+     0.54%  heapdump-fe2629  [kernel.kallsyms]  [k] perf_syscall_enter
+     0.54%  heapdump-fe2629  [kernel.kallsyms]  [k] touch_atime
+     0.54%  heapdump-fe2629  heapdump-fe26294   [.] _RNvCsGIExRX8pES_7___rustc35___rust_no_alloc_shim_is_unstable_v2
+     0.54%  heapdump-fe2629  heapdump-fe26294   [.] _RNvXs4_NtCsgW8esjfipvk_5alloc6stringNtB5_6StringNtNtCs27Vx93FoQ6z_4core5clone5Clone5clone
+     0.54%  heapdump-fe2629  heapdump-fe26294   [.] _ZN5alloc11collections9vec_deque21VecDeque$LT$T$C$A$GT$9wrap_copy17h72157d434497335bE.llvm.4174691787429283294
+     0.54%  heapdump-fe2629  heapdump-fe26294   [.] heap_query_exec::numeric::exact
+     0.40%  heapdump-fe2629  [kernel.kallsyms]  [k] filemap_get_read_batch
+     0.40%  heapdump-fe2629  [kernel.kallsyms]  [k] ksys_lseek
+     0.40%  heapdump-fe2629  [kernel.kallsyms]  [k] x64_sys_call
+     0.40%  heapdump-fe2629  heapdump-fe26294   [.] <num_rational::Ratio<T> as core::cmp::Ord>::cmp
+     0.40%  heapdump-fe2629  heapdump-fe26294   [.] <std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read
+     0.40%  heapdump-fe2629  heapdump-fe26294   [.] _$LT$alloc..collections..btree..map..BTreeMap$LT$K$C$V$GT$$u20$as$u20$core..convert..From$LT$$u5b$$LP$K$C$V$RP$$u3b$$u20$N$u5d$$GT$$GT$::from::h9409c52dae1d761f
+     0.40%  heapdump-fe2629  heapdump-fe26294   [.] _RNvCsGIExRX8pES_7___rustc14___rust_dealloc
+     0.40%  heapdump-fe2629  heapdump-fe26294   [.] heap_parser::reader::Reader<R>::id
+     0.40%  heapdump-fe2629  heapdump-fe26294   [.] heap_parser::reader::Reader<R>::u64
+     0.40%  heapdump-fe2629  heapdump-fe26294   [.] num_bigint::bigint::convert::<impl num_traits::Num for num_bigint::bigint::BigInt>::from_str_radix
+     0.40%  heapdump-fe2629  heapdump-fe26294   [.] std::io::buffered::bufreader::BufReader<R>::seek_relative
+     0.40%  heapdump-fe2629  heapdump-fe26294   [.] std::io::default_read_exact
+     0.27%  heapdump-fe2629  [kernel.kallsyms]  [k] __xas_next
+     0.27%  heapdump-fe2629  [kernel.kallsyms]  [k] mutex_unlock
+     0.27%  heapdump-fe2629  [kernel.kallsyms]  [k] perf_trace_buf_update
+     0.27%  heapdump-fe2629  [kernel.kallsyms]  [k] rw_verify_area
+     0.27%  heapdump-fe2629  [kernel.kallsyms]  [k] vfs_read
+     0.27%  heapdump-fe2629  heapdump-fe26294   [.] <alloc::collections::btree::map::BTreeMap<K,V,A> as core::ops::drop::Drop>::drop
+     0.27%  heapdump-fe2629  heapdump-fe26294   [.] _RNvCsGIExRX8pES_7___rustc11___rdl_alloc
+     0.27%  heapdump-fe2629  heapdump-fe26294   [.] _ZN10num_bigint9big_digit9BigDigits9normalize17h9f466273a1e97823E.llvm.11593301304376487564
+     0.27%  heapdump-fe2629  heapdump-fe26294   [.] _ZN5alloc7raw_vec20RawVecInner$LT$A$GT$11finish_grow17h17be0cc45c6ca20fE.llvm.12407624569206890981
+     0.27%  heapdump-fe2629  heapdump-fe26294   [.] alloc::vec::Vec<T,A>::push_mut
+     0.27%  heapdump-fe2629  heapdump-fe26294   [.] heap_parser::compact::lazy_capacity
+     0.27%  heapdump-fe2629  heapdump-fe26294   [.] heap_parser::reader::Reader<R>::seek
+     0.27%  heapdump-fe2629  heapdump-fe26294   [.] heap_parser::reader::Reader<R>::set_limit
+     0.27%  heapdump-fe2629  heapdump-fe26294   [.] heap_parser::reader::Reader<R>::u32
+     0.27%  heapdump-fe2629  heapdump-fe26294   [.] heap_parser::type_name
+     0.27%  heapdump-fe2629  heapdump-fe26294   [.] heap_query_exec::api::QueryContext::check_cancelled
+     0.27%  heapdump-fe2629  heapdump-fe26294   [.] num_rational::Ratio<T>::trunc
+     0.27%  heapdump-fe2629  libc.so.6          [.] read
+     0.27%  heapdump-fe2629  libm.so.6          [.] __log2_fma
+     0.13%  heapdump-fe2629  [kernel.kallsyms]  [k] __f_unlock_pos
+     0.13%  heapdump-fe2629  [kernel.kallsyms]  [k] __fsnotify_parent
+     0.13%  heapdump-fe2629  [kernel.kallsyms]  [k] _raw_spin_unlock_irq
+     0.13%  heapdump-fe2629  [kernel.kallsyms]  [k] current_time
+     0.13%  heapdump-fe2629  [kernel.kallsyms]  [k] ext4_llseek
+     0.13%  heapdump-fe2629  [kernel.kallsyms]  [k] fput
+     0.13%  heapdump-fe2629  [kernel.kallsyms]  [k] generic_file_read_iter
+     0.13%  heapdump-fe2629  [kernel.kallsyms]  [k] ksys_read
+     0.13%  heapdump-fe2629  [kernel.kallsyms]  [k] ktime_get_coarse_real_ts64_mg
+     0.13%  heapdump-fe2629  [kernel.kallsyms]  [k] make_vfsgid
+     0.13%  heapdump-fe2629  [kernel.kallsyms]  [k] perf_swevent_get_recursion_context
+     0.13%  heapdump-fe2629  [kernel.kallsyms]  [k] perf_tp_event
+     0.13%  heapdump-fe2629  [kernel.kallsyms]  [k] perf_trace_buf_alloc
+     0.13%  heapdump-fe2629  [kernel.kallsyms]  [k] syscall_trace_enter
+     0.13%  heapdump-fe2629  [kernel.kallsyms]  [k] workingset_activation
+     0.13%  heapdump-fe2629  [kernel.kallsyms]  [k] xas_load
+     0.13%  heapdump-fe2629  heapdump-fe26294   [.] <heap_snapshot::reader::SectionReader as std::io::Read>::read
+     0.13%  heapdump-fe2629  heapdump-fe26294   [.] _RNvCsGIExRX8pES_7___rustc13___rdl_dealloc
+     0.13%  heapdump-fe2629  heapdump-fe26294   [.] _RNvNtNtCs27Vx93FoQ6z_4core3str8converts9from_utf8
+     0.13%  heapdump-fe2629  heapdump-fe26294   [.] _RNvXsc_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io4Seek4seek
+     0.13%  heapdump-fe2629  heapdump-fe26294   [.] _ZN118_$LT$$u5b$core..mem..maybe_uninit..MaybeUninit$LT$T$GT$$u5d$$u20$as$u20$core..array..iter..iter_inner..PartialDrop$GT$12partial_drop17h516c83d1c4e4b2c9E.llvm.303363165636855097
+     0.13%  heapdump-fe2629  heapdump-fe26294   [.] alloc::raw_vec::RawVec<T,A>::grow_one
+     0.13%  heapdump-fe2629  heapdump-fe26294   [.] core::ptr::drop_in_place<heap_query_exec::api::Scalar>
+     0.13%  heapdump-fe2629  heapdump-fe26294   [.] heap_parser::read_value
+     0.13%  heapdump-fe2629  heapdump-fe26294   [.] heap_query_exec::execute::boolean
+     0.13%  heapdump-fe2629  heapdump-fe26294   [.] heap_query_exec::numeric::rational
+     0.13%  heapdump-fe2629  heapdump-fe26294   [.] std::io::default_read_exact
+     0.13%  heapdump-fe2629  libc.so.6          [.] _int_malloc
+     0.13%  heapdump-fe2629  libc.so.6          [.] llseek@GLIBC_2.2.5
+     0.13%  perf             [kernel.kallsyms]  [k] set_pte_range
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#
