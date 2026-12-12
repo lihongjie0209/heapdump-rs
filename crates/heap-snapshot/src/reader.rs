@@ -189,21 +189,41 @@ impl SnapshotFile {
         Ok(SnapshotView { file: self, index })
     }
     pub(crate) fn read_at(&self, offset: u64, len: usize) -> Result<Vec<u8>> {
+        self.read_end(offset, len)?;
+        let mut output = Vec::with_capacity(len);
+        self.copy_at(offset, len, |bytes| output.extend_from_slice(bytes))?;
+        Ok(output)
+    }
+    fn read_at_into(&self, offset: u64, output: &mut [u8]) -> Result<()> {
+        let mut written = 0;
+        self.copy_at(offset, output.len(), |bytes| {
+            output[written..written + bytes.len()].copy_from_slice(bytes);
+            written += bytes.len();
+        })
+    }
+    fn read_end(&self, offset: u64, len: usize) -> Result<u64> {
         let end = offset
             .checked_add(len as u64)
             .ok_or_else(|| invalid("read overflow"))?;
         if end > self.len {
             return Err(invalid("read outside snapshot"));
         }
+        Ok(end)
+    }
+    // Share validation and LRU behavior without allocating an intermediate Vec
+    // for callers that already own their destination buffer.
+    fn copy_at(&self, offset: u64, len: usize, mut copy: impl FnMut(&[u8])) -> Result<()> {
+        let end = self.read_end(offset, len)?;
         let mut io = self
             .io
             .lock()
             .map_err(|_| invalid("snapshot reader poisoned"))?;
-        let mut output = Vec::with_capacity(len);
         let mut pos = offset;
         while pos < end {
             let page = pos / PAGE * PAGE;
-            let index = io.pages.iter().position(|(p, _)| *p == page);
+            // Small record reads alternate between a few recent metadata/raw
+            // pages. The back is MRU; searching from the front scans stale pages.
+            let index = io.pages.iter().rposition(|(p, _)| *p == page);
             let entry = if let Some(index) = index {
                 io.pages
                     .remove(index)
@@ -216,14 +236,14 @@ impl SnapshotFile {
             };
             let start = (pos - page) as usize;
             let count = (end - pos).min(entry.1.len() as u64 - start as u64) as usize;
-            output.extend_from_slice(&entry.1[start..start + count]);
+            copy(&entry.1[start..start + count]);
             pos += count as u64;
             io.pages.push_back(entry);
             if io.pages.len() > CACHE_PAGES {
                 io.pages.pop_front();
             }
         }
-        Ok(output)
+        Ok(())
     }
 }
 impl<'a> SnapshotView<'a> {
@@ -305,11 +325,10 @@ impl<'a> SnapshotView<'a> {
         })
     }
     pub fn object(&self, id: u32) -> Result<ObjectFact> {
-        decode_object(
-            &self
-                .file
-                .read_at(self.dir().objects.at(u64::from(id))?, OBJECT_SIZE as usize)?,
-        )
+        let mut bytes = [0; OBJECT_SIZE as usize];
+        self.file
+            .read_at_into(self.dir().objects.at(u64::from(id))?, &mut bytes)?;
+        decode_object(&bytes)
     }
     pub fn objects(&self, start: usize, limit: usize) -> Result<Vec<ObjectFact>> {
         page_limit(limit)?;
@@ -713,8 +732,9 @@ impl Read for SectionReader<'_> {
             .offset
             .checked_add(self.pos)
             .ok_or_else(|| io::Error::other("source offset overflow"))?;
-        let bytes = self.file.read_at(offset, count).map_err(io::Error::other)?;
-        buf[..count].copy_from_slice(&bytes);
+        self.file
+            .read_at_into(offset, &mut buf[..count])
+            .map_err(io::Error::other)?;
         self.pos += count as u64;
         Ok(count)
     }
@@ -734,5 +754,85 @@ impl Seek for SectionReader<'_> {
         }
         self.pos = pos as u64;
         Ok(self.pos)
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod buffer_tests {
+    use super::*;
+    use std::io::Write;
+
+    #[test]
+    fn caller_buffers_preserve_cross_page_evicted_tail_and_invalid_read_behavior() {
+        let path = std::env::temp_dir().join(format!("heap-reader-buffer-{}", std::process::id()));
+        let bytes: Vec<u8> = (0..PAGE as usize * (CACHE_PAGES + 2) + 17)
+            .map(|i| (i ^ (i >> 8) ^ (i >> 16)) as u8)
+            .collect();
+        let mut file = File::options()
+            .read(true)
+            .write(true)
+            .create_new(true)
+            .open(&path)
+            .unwrap();
+        file.write_all(&bytes).unwrap();
+        let snapshot = SnapshotFile {
+            io: Mutex::new(CachedFile {
+                file,
+                pages: VecDeque::new(),
+            }),
+            len: bytes.len() as u64,
+            directory: Directory {
+                metadata: SnapshotFileMetadata {
+                    schema_version: VERSION,
+                    source_name: "buffer-test".into(),
+                    source_sha256: String::new(),
+                    source_size: bytes.len() as u64,
+                    snapshot_count: 0,
+                },
+                header: Header {
+                    version: "JAVA PROFILE 1.0.2".into(),
+                    id_size: 8,
+                    timestamp_ms: 0,
+                },
+                raw: Section {
+                    offset: 0,
+                    count: bytes.len() as u64,
+                    width: 1,
+                },
+                snapshots: Vec::new(),
+            },
+        };
+        for start in [
+            0,
+            PAGE as usize - 3,
+            PAGE as usize * 2 - 31,
+            bytes.len() - 64,
+        ] {
+            let mut output = [0; 64];
+            snapshot.read_at_into(start as u64, &mut output).unwrap();
+            assert_eq!(output.as_slice(), &bytes[start..start + 64]);
+        }
+        for page in 0..CACHE_PAGES + 2 {
+            let at = page * PAGE as usize;
+            let mut output = [0; 1];
+            snapshot.read_at_into(at as u64, &mut output).unwrap();
+            assert_eq!(output[0], bytes[at]);
+        }
+        let mut output = [0; 64];
+        snapshot.read_at_into(0, &mut output).unwrap();
+        assert_eq!(output.as_slice(), &bytes[..64]);
+        snapshot.read_at_into(bytes.len() as u64, &mut []).unwrap();
+        let mut sentinel = [123; 64];
+        assert!(
+            snapshot
+                .read_at_into(bytes.len() as u64 - 1, &mut sentinel)
+                .is_err()
+        );
+        assert!(snapshot.read_at_into(u64::MAX, &mut sentinel).is_err());
+        assert!(snapshot.read_at(u64::MAX, usize::MAX).is_err());
+        assert_eq!(sentinel, [123; 64]);
+        drop(snapshot);
+        std::fs::remove_file(path).unwrap();
     }
 }
