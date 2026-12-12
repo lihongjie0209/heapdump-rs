@@ -241,18 +241,7 @@ impl SnapshotFile {
                     .remove(index)
                     .ok_or_else(|| invalid("page cache inconsistency"))?
             } else {
-                // Reuse the evicted page's allocation. Full-page replacement
-                // overwrites every byte, so it needs no fresh allocation/zeroing.
-                // A failed read never installs a partly overwritten cache entry.
-                let mut bytes = if io.pages.len() == CACHE_PAGES {
-                    io.pages
-                        .pop_front()
-                        .ok_or_else(|| invalid("page cache inconsistency"))?
-                        .1
-                } else {
-                    Vec::new()
-                };
-                bytes.resize(PAGE.min(self.len - page) as usize, 0);
+                let mut bytes = vec![0; PAGE.min(self.len - page) as usize];
                 io.file.seek(SeekFrom::Start(page))?;
                 io.file.read_exact(&mut bytes)?;
                 (page, bytes)
@@ -786,11 +775,9 @@ mod buffer_tests {
     use super::*;
     use std::io::Write;
 
-    fn fixture(suffix: &str) -> (std::path::PathBuf, Vec<u8>, SnapshotFile) {
-        let path = std::env::temp_dir().join(format!(
-            "heap-reader-buffer-{suffix}-{}",
-            std::process::id()
-        ));
+    #[test]
+    fn caller_buffers_preserve_cross_page_evicted_tail_and_invalid_read_behavior() {
+        let path = std::env::temp_dir().join(format!("heap-reader-buffer-{}", std::process::id()));
         let bytes: Vec<u8> = (0..PAGE as usize * (CACHE_PAGES + 2) + 17)
             .map(|i| (i ^ (i >> 8) ^ (i >> 16)) as u8)
             .collect();
@@ -828,12 +815,6 @@ mod buffer_tests {
                 snapshots: Vec::new(),
             },
         };
-        (path, bytes, snapshot)
-    }
-
-    #[test]
-    fn caller_buffers_preserve_cross_page_evicted_tail_and_invalid_read_behavior() {
-        let (path, bytes, snapshot) = fixture("boundaries");
         for start in [
             0,
             PAGE as usize - 3,
@@ -863,88 +844,6 @@ mod buffer_tests {
         assert!(snapshot.read_at_into(u64::MAX, &mut sentinel).is_err());
         assert!(snapshot.read_at(u64::MAX, usize::MAX).is_err());
         assert_eq!(sentinel, [123; 64]);
-        drop(snapshot);
-        std::fs::remove_file(path).unwrap();
-    }
-    #[test]
-    fn replacement_reuses_lru_storage_and_never_caches_failed_reads() {
-        let (path, bytes, snapshot) = fixture("reuse");
-        for page in 0..CACHE_PAGES {
-            snapshot.read_at_into(page as u64 * PAGE, &mut [0]).unwrap();
-        }
-        let pointer = snapshot
-            .io
-            .lock()
-            .unwrap()
-            .pages
-            .front()
-            .unwrap()
-            .1
-            .as_ptr();
-        // A hit promotes page zero, making page one the next victim.
-        snapshot.read_at_into(0, &mut [0]).unwrap();
-        assert_eq!(
-            snapshot.io.lock().unwrap().pages.back().unwrap().1.as_ptr(),
-            pointer
-        );
-        let victim = snapshot
-            .io
-            .lock()
-            .unwrap()
-            .pages
-            .front()
-            .unwrap()
-            .1
-            .as_ptr();
-        let tail = bytes.len() as u64 - 17;
-        let mut output = [0; 17];
-        snapshot.read_at_into(tail, &mut output).unwrap();
-        assert_eq!(output.as_slice(), &bytes[bytes.len() - 17..]);
-        {
-            let io = snapshot.io.lock().unwrap();
-            let cached = &io.pages.back().unwrap().1;
-            assert_eq!(cached.as_ptr(), victim);
-            assert_eq!(cached.len(), 17);
-            assert_eq!(cached.capacity(), PAGE as usize);
-            assert_eq!(io.pages.len(), CACHE_PAGES);
-        }
-        // Force the short tail buffer through LRU, then replace with a full page.
-        for page in 0..CACHE_PAGES - 1 {
-            snapshot.read_at_into(page as u64 * PAGE, &mut [0]).unwrap();
-        }
-        snapshot
-            .read_at_into(CACHE_PAGES as u64 * PAGE, &mut [0])
-            .unwrap();
-        {
-            let io = snapshot.io.lock().unwrap();
-            assert_eq!(io.pages.back().unwrap().1.as_ptr(), victim);
-            assert_eq!(io.pages.back().unwrap().1.len(), PAGE as usize);
-        }
-        let absent = (CACHE_PAGES + 1) as u64 * PAGE;
-        // Only seven bytes of this page remain: read_exact overwrites part of
-        // the recycled buffer before failing, and must not cache those bytes.
-        snapshot
-            .io
-            .lock()
-            .unwrap()
-            .file
-            .set_len(absent + 7)
-            .unwrap();
-        let mut sentinel = [123; 1];
-        assert!(snapshot.read_at_into(absent, &mut sentinel).is_err());
-        assert_eq!(sentinel, [123]);
-        assert!(
-            snapshot
-                .io
-                .lock()
-                .unwrap()
-                .pages
-                .iter()
-                .all(|(at, _)| *at != absent)
-        );
-        // Previously cached good pages remain readable; no partial entry leaked.
-        snapshot.read_at_into(0, &mut sentinel).unwrap();
-        assert_eq!(sentinel[0], bytes[0]);
         drop(snapshot);
         std::fs::remove_file(path).unwrap();
     }
