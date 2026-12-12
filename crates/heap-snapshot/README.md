@@ -32,9 +32,9 @@ pages (512 KiB) per file. Public record pages are limited to 65,536 entries and
 larger requests fail explicitly. Payload prefetch is capped to 16 KiB and the
 current object's payload end, avoiding the scanner's 1-MiB buffer fetching
 unrelated object records for each small field query. Graph/analysis methods return full dense arrays
-and therefore allocate memory proportional to the requested graph. Policy-filtered
-reference pagination currently scans preceding adjacency entries to count policy
-filtered offsets. There is no unbounded decoded-object cache.
+and therefore allocate memory proportional to the requested graph. All-policy reference pagination seeks directly into the CSR body in O(page size).
+Strong-only reference pagination currently scans preceding adjacency entries to
+count policy-filtered offsets. There is no unbounded decoded-object cache.
 
 Creation uses compact in-memory facts, dense maps and CSR construction buffers;
 external sorting and bit packing are not implemented. This is a vertical R0,
@@ -42,8 +42,8 @@ not a claim of MAT performance parity. The JSON directory is limited to 256 MiB.
 Object capacity is below u32::MAX. Files are never modified after publication.
 Construction uses a same-directory temporary, cancellation checks, fsync and
 atomic no-overwrite hard-link publication; failed/cancelled attempts remove the
-temporary. A filesystem supporting hard links is required. Catalog updates and
-legacy DuckDB dispatch belong to the CLI, not this crate.
+temporary. A filesystem supporting hard links is required. Catalog discovery belongs to
+the CLI, not this crate.
 
 Tests cover source removal and exact paged fields/arrays, large addresses,
 parallel/weak/dangling references, policy results, snapshot isolation, no-overwrite,

@@ -632,3 +632,68 @@ fn graph_and_analysis_control_cancel_before_and_during_dense_work() {
     );
     assert_eq!(view.analysis(true).unwrap().retained_sizes[0], Some(160000));
 }
+
+#[test]
+fn high_indegree_pages_seek_raw_ordinals_and_preserve_weak_parallel_edges() {
+    let mut f = fixture();
+    f.dump.snapshots[0].edges = (0..20000u64)
+        .map(|index| EdgeFact {
+            source: 20,
+            target: BIG,
+            site: ReferenceSite::ArrayElement(index),
+            strength: if index % 2 == 0 {
+                EdgeStrength::Strong
+            } else {
+                EdgeStrength::Weak
+            },
+        })
+        .collect();
+    let file = SnapshotFile::create(&f.destination, &f.source, &f.sha, &f.dump, &|| false).unwrap();
+    let view = file.snapshot(0).unwrap();
+    let target = view.find_object(BIG).unwrap().unwrap();
+    assert_eq!(view.reference_count(target, true, true).unwrap(), 20000);
+    let second = view.references(target, true, 8192, 4096, true).unwrap();
+    assert_eq!(second.len(), 4096);
+    for (index, edge) in second.iter().enumerate() {
+        assert_eq!(edge.site, ReferenceSite::ArrayElement(8192 + index as u64));
+        assert_eq!(
+            edge.strength,
+            if index % 2 == 0 {
+                EdgeStrength::Strong
+            } else {
+                EdgeStrength::Weak
+            }
+        );
+    }
+    assert_eq!(
+        view.references(target, true, 19999, 100, true)
+            .unwrap()
+            .len(),
+        1
+    );
+    assert!(
+        view.references(target, true, 20000, 100, true)
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        view.references(target, true, u64::MAX, 100, true)
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        view.references(target, true, 8192, 0, true)
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(
+        view.references(target, true, 8192, 1, false).unwrap()[0].site,
+        ReferenceSite::ArrayElement(16384)
+    );
+    assert_eq!(
+        view.references(view.find_object(20).unwrap().unwrap(), false, 8192, 1, true)
+            .unwrap()[0]
+            .site,
+        ReferenceSite::ArrayElement(8192)
+    );
+}

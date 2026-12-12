@@ -278,6 +278,20 @@ impl SnapshotView<'_> {
     ) -> Result<Vec<EdgeFact>> {
         page_limit(limit)?;
         let (begin, end, body) = self.adjacency(id, incoming)?;
+        if include_weak {
+            let first = begin
+                .checked_add(start.min(end - begin))
+                .ok_or_else(|| invalid("CSR page offset overflow"))?;
+            let count = (end - first).min(limit as u64) as usize;
+            if count == 0 {
+                return Ok(Vec::new());
+            }
+            let ordinals = self.file.read_at(body.at(first)?, count * 8)?;
+            return ordinals
+                .chunks_exact(8)
+                .map(|bytes| self.edge(u64_at(bytes, 0)))
+                .collect();
+        }
         let mut skipped = 0u64;
         let mut result = Vec::with_capacity(limit.min(1024));
         for at in begin..end {
@@ -285,7 +299,7 @@ impl SnapshotView<'_> {
                 break;
             }
             let edge = self.edge(self.number(body, at)?)?;
-            if include_weak || edge.strength == EdgeStrength::Strong {
+            if edge.strength == EdgeStrength::Strong {
                 if skipped < start {
                     skipped += 1;
                 } else {
