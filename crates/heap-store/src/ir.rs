@@ -1,3 +1,5 @@
+mod field_paths;
+
 use std::collections::{HashMap, HashSet};
 
 use duckdb::{params_from_iter, types::Value as SqlValue};
@@ -49,7 +51,16 @@ pub(crate) fn execute(db: &Database, query: &Query, params: &Value) -> Result<Va
     let fetch = remaining.min(limit.saturating_add(1));
     let names = required_fields(query);
     let field_types = field_types(db, &query.source, snapshot, &names)?;
-    let (sql, bindings) = compile(query, snapshot, weak, fetch, offset, field_types)?;
+    let resolved_paths = field_paths::resolve(db, query, snapshot, weak)?;
+    let (sql, bindings) = compile(
+        query,
+        snapshot,
+        weak,
+        fetch,
+        offset,
+        field_types,
+        resolved_paths,
+    )?;
     queries::page(
         queries::rows(db, &sql, params_from_iter(bindings.iter()))?,
         limit,
@@ -68,6 +79,7 @@ struct Compiler {
     context: Context,
     aliases: Vec<String>,
     field_types: HashMap<String, Vec<String>>,
+    resolved_paths: field_paths::ResolvedPaths,
 }
 
 fn compile(
@@ -77,6 +89,7 @@ fn compile(
     fetch: u64,
     offset: u64,
     field_types: HashMap<String, Vec<String>>,
+    resolved_paths: field_paths::ResolvedPaths,
 ) -> Result<(String, Vec<SqlValue>), StoreError> {
     if query.projections.is_empty() {
         return Err(StoreError::InvalidQuery("query needs a projection".into()));
@@ -99,6 +112,7 @@ fn compile(
             object_columns,
         },
         field_types,
+        resolved_paths,
         aliases: query
             .projections
             .iter()
@@ -460,9 +474,12 @@ impl Compiler {
             return Ok(format!("q.{}", quote(column)));
         }
         if path.len() != 1 {
-            return Err(StoreError::InvalidQuery(
-                "object dereference paths are not yet supported".into(),
-            ));
+            if !self.context.object_columns {
+                return Err(StoreError::InvalidQuery(
+                    "reference-field chains require an object source".into(),
+                ));
+            }
+            return field_paths::lower(self, path);
         }
         let name = &path[0];
         if !self.context.object_source {
@@ -540,6 +557,7 @@ fn field_types(
         },
         aliases: Vec::new(),
         field_types: HashMap::new(),
+        resolved_paths: HashMap::new(),
     };
     let relation = compiler.source(source, snapshot, false)?;
     let placeholders = names
@@ -683,6 +701,7 @@ fn validate_to_string(
         },
         aliases: Vec::new(),
         field_types: HashMap::new(),
+        resolved_paths: HashMap::new(),
     };
     let relation = compiler.source(&query.source, snapshot, weak)?;
     let marker = compiler.bind(SqlValue::Text("…".into()));

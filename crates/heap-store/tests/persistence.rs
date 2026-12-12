@@ -809,3 +809,190 @@ fn oql_like_requires_full_match_and_not_a_substring() {
     query.filter=Some(Expr::Unary { op:heap_query::UnaryOp::Not, expression:Box::new(predicate("Node")) });
     assert_eq!(db.execute_ir(&query,&json!({})).unwrap()["items"].as_array().unwrap().len(),1);
 }
+
+fn chain(parts: &[&str]) -> Expr {
+    Expr::Property {
+        path: parts.iter().map(|part| (*part).into()).collect(),
+    }
+}
+
+#[test]
+fn reference_field_chains_propagate_null_and_keep_numeric_order_and_groups() {
+    let dir = TempDir::new().unwrap();
+    let source = dir.path().join("fixture.hprof");
+    let mut dump = fixture(&source);
+    // Every traversed field uses its first ordinal, even if a hidden base field
+    // with the same name has an incompatible type or a different value.
+    dump.snapshots[0]
+        .objects
+        .get_mut(&1)
+        .unwrap()
+        .fields
+        .insert(
+            0,
+            FieldValue {
+                name: "child".into(),
+                declaring_class_id: 100,
+                value: HeapValue {
+                    type_name: "object".into(),
+                    value: "2".into(),
+                },
+            },
+        );
+    dump.snapshots[0]
+        .objects
+        .get_mut(&2)
+        .unwrap()
+        .fields
+        .push(FieldValue {
+            name: "number".into(),
+            declaring_class_id: 101,
+            value: HeapValue {
+                type_name: "int".into(),
+                value: "999".into(),
+            },
+        });
+    let path = dir.path().join("chains.duckdb");
+    let db = Database::create(&path, &source, &"1".repeat(64), &dump, &|| false).unwrap();
+    let mut query = class_query(vec![Projection {
+        expression: chain(&["child", "number"]),
+        alias: Some("value".into()),
+    }]);
+    query.source = Source::Objects {
+        ids: vec!["1".into(), "2".into()],
+    };
+    query.order_by = vec![heap_query::OrderBy {
+        expression: chain(&["child", "number"]),
+        descending: false,
+    }];
+    assert_eq!(
+        db.execute_ir(&query, &json!({})).unwrap()["items"],
+        json!([{"value":"7"},{"value":"42"}])
+    );
+    query.filter = Some(Expr::Binary {
+        left: Box::new(chain(&["child", "number"])),
+        op: BinaryOp::Greater,
+        right: Box::new(Expr::Literal {
+            value: Literal::Integer("9".into()),
+        }),
+    });
+    assert_eq!(
+        db.execute_ir(&query, &json!({})).unwrap()["items"],
+        json!([{"value":"42"}])
+    );
+    query.filter = None;
+    query.projections = vec![Projection {
+        expression: chain(&["child", "child", "number"]),
+        alias: Some("value".into()),
+    }];
+    query.order_by.clear();
+    assert_eq!(
+        db.execute_ir(&query, &json!({})).unwrap()["items"],
+        json!([{"value":"7"},{"value":"42"}])
+    );
+    query.projections.push(Projection {
+        expression: Expr::Function {
+            name: Function::Count,
+            arguments: vec![Expr::Wildcard],
+        },
+        alias: Some("n".into()),
+    });
+    query.group_by = vec![chain(&["child", "child", "number"])];
+    assert_eq!(
+        db.execute_ir(&query, &json!({})).unwrap()["items"],
+        json!([{"value":"7","n":"1"},{"value":"42","n":"1"}])
+    );
+
+    let (_dir, _source, path) = create();
+    let db = Database::open(&path).unwrap();
+    let mut query = class_query(vec![Projection {
+        expression: chain(&["child", "number"]),
+        alias: Some("value".into()),
+    }]);
+    query.source = Source::Objects {
+        ids: vec!["1".into(), "2".into()],
+    };
+    assert_eq!(
+        db.execute_ir(&query, &json!({})).unwrap()["items"],
+        json!([{"value":null},{"value":"7"}])
+    );
+    query.source = Source::Objects {
+        ids: vec!["1".into()],
+    };
+    query.projections = vec![Projection {
+        expression: chain(&["child", "child", "number"]),
+        alias: Some("value".into()),
+    }];
+    assert_eq!(
+        db.execute_ir(&query, &json!({})).unwrap()["items"],
+        json!([{"value":null}])
+    );
+}
+
+#[test]
+fn field_chains_reject_non_references_missing_fields_dangling_targets_and_depth() {
+    let (_dir, _source, path) = create();
+    let db = Database::open(&path).unwrap();
+    let mut query = class_query(vec![Projection {
+        expression: chain(&["number", "value"]),
+        alias: Some("value".into()),
+    }]);
+    query.source = Source::Objects {
+        ids: vec!["2".into()],
+    };
+    assert!(
+        db.execute_ir(&query, &json!({}))
+            .unwrap_err()
+            .to_string()
+            .contains("non_reference_intermediate")
+    );
+    query.projections[0].expression = chain(&["child", "missing"]);
+    assert!(
+        db.execute_ir(&query, &json!({}))
+            .unwrap_err()
+            .to_string()
+            .contains("missing_field")
+    );
+    query.projections[0].expression = Expr::Property {
+        path: vec!["child".into(); 17],
+    };
+    assert!(
+        db.execute_ir(&query, &json!({}))
+            .unwrap_err()
+            .to_string()
+            .contains("16")
+    );
+
+    let dir = TempDir::new().unwrap();
+    let source = dir.path().join("fixture.hprof");
+    let mut dump = fixture(&source);
+    let parent = dump.snapshots[0].objects.get_mut(&2).unwrap();
+    parent
+        .fields
+        .iter_mut()
+        .find(|field| field.name == "child")
+        .unwrap()
+        .value
+        .value = "999".into();
+    let mut foreign = Snapshot::default();
+    let mut target = object(999);
+    target.fields.push(FieldValue {
+        name: "number".into(),
+        declaring_class_id: 100,
+        value: HeapValue {
+            type_name: "int".into(),
+            value: "1000".into(),
+        },
+    });
+    foreign.objects.insert(999, target);
+    dump.snapshots.push(foreign);
+    let path = dir.path().join("dangling.duckdb");
+    let db = Database::create(&path, &source, &"2".repeat(64), &dump, &|| false).unwrap();
+    query.projections[0].expression = chain(&["child", "number"]);
+    assert!(
+        db.execute_ir(&query, &json!({"snapshot_index":0}))
+            .unwrap_err()
+            .to_string()
+            .contains("unresolved_reference")
+    );
+}
