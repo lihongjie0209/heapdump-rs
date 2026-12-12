@@ -2,6 +2,10 @@
 
 当前实现：参考 MAT 的稠密对象 ID、双向引用索引和按需对象读取，使用纯 Rust 原生快照存储。每个 dump 一个自包含 `.heap` 文件，导入一次后可删除原始 dump，重开继续查询。默认构建不含 DuckDB，不需要 Java/Python/Node。Web/HTTP/React 延后；不兼容旧实验数据库格式。
 
+预编译程序：[GitHub Releases](https://github.com/lihongjie0209/heapdump-rs/releases)。首次版本为0.1.0，提供Linux x86_64/ARM64、macOS Apple Silicon及Windows x86_64。下载对应压缩包并核对SHA256SUMS，解压后直接运行heapdump（Windows为heapdump.exe）。
+
+[CI](https://github.com/lihongjie0209/heapdump-rs/actions/workflows/ci.yml) · [自动发布](https://github.com/lihongjie0209/heapdump-rs/actions/workflows/release.yml) · [公开证据说明](docs/PUBLICATION.md) · [Apache-2.0许可](LICENSE)
+
 ```sh
 cargo build -p heap-cli --release --locked
 target/release/heapdump import app.hprof --name app
@@ -25,7 +29,7 @@ target/release/heapdump query app --sql 'SELECT * FROM histogram ORDER BY shallo
 - [初始原生版本冻结性能报告](docs/NATIVE_PERFORMANCE_REPORT.md)
 - [实际火焰图与热点归因](docs/NATIVE_FLAMEGRAPH.md)
 
-当前V2使用固定宽记录、有界页缓存和按类dense-ID索引；压缩页、外排构建尚未实现。V2尚未实测，报告中已测版本与候选严格分开。现有查询是明确的 SQL/OQL 子集，不宣称 MAT 全功能兼容。原型性能报告与新版本测量分别保留。
+当前V2使用固定宽记录、有界页缓存和按类dense-ID索引；压缩页、外排构建尚未实现。V2已有真实H2堆验证，报告中已测版本与候选严格分开。现有查询是明确的 SQL/OQL 子集，不宣称 MAT 全功能兼容。原型性能报告与新版本测量分别保留。
 
 下面保留早期存储选型实验；它不代表 Rust 全链路或对 MAT 的性能已经达标。
 

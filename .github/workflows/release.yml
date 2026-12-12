@@ -1,0 +1,104 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to release
+        required: true
+        default: v0.1.0
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  quality:
+    uses: ./.github/workflows/ci.yml
+  build:
+    needs: quality
+    name: Package ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+            flags: ''
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            flags: ''
+          - os: macos-15
+            target: aarch64-apple-darwin
+            flags: ''
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
+            flags: '-C target-feature=+crt-static -C link-arg=/Brepro'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+      RUSTFLAGS: ${{ matrix.flags }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: dtolnay/rust-toolchain@9681addb66443584de5037dd6593c03758c0f8d0 # 1.96.0
+        with:
+          targets: ${{ matrix.target }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
+        with:
+          key: release-${{ matrix.target }}
+      - name: Install native musl linker
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Build standalone CLI
+        run: cargo build --release --locked --no-default-features -p heap-cli --target ${{ matrix.target }}
+      - name: Verify Linux binary has no dynamic interpreter
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          if readelf -l 'target/${{ matrix.target }}/release/heapdump' | grep -q INTERP; then
+            echo 'Expected a static musl binary' >&2
+            exit 1
+          fi
+      - name: Package and run archive smoke tests
+        shell: bash
+        run: |
+          suffix=''
+          if [[ '${{ runner.os }}' == 'Windows' ]]; then suffix='.exe'; fi
+          python tools/release/package.py --tag "$RELEASE_TAG" --target '${{ matrix.target }}' --binary "target/${{ matrix.target }}/release/heapdump$suffix"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+  publish:
+    needs: [quality, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+      - name: Verify all artifacts, upload draft, verify downloads, publish
+        run: python tools/release/publish.py

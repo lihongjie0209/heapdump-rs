@@ -1,0 +1,9 @@
+heapdump-rs
+Copyright 2026 heapdump-rs contributors
+
+This project contains an independent Rust implementation of JVM heap analysis.
+It is not Eclipse Memory Analyzer (MAT) and does not bundle MAT or a JVM.
+
+Development-only profiling figures use Brendan Gregg's FlameGraph tooling.
+Its provenance and CDDL license are recorded in tools/profiling/native/THIRD_PARTY.md.
+Release archives include third-party Rust dependency license texts.

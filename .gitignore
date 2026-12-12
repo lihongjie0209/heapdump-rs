@@ -10,3 +10,10 @@ web/playwright-report/
 references/
 var/
 .env
+
+# Private memory captures stay local; publish derived profiling artifacts instead.
+**/perf.data
+**/perf.data.*
+**/*.perf.data
+**/*.perf.data.*
+/dist/
