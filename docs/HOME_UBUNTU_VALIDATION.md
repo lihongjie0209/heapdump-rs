@@ -10,7 +10,7 @@
 - 远端也运行于 **WSL2**：Linux 6.18.33.2-microsoft-standard-WSL2，Ubuntu 24.04/glibc 2.39，lscpu hypervisor Microsoft。不能描述为裸机 Linux；它是另一台 AMD 机器，与此前本地 Intel WSL 主机区分。
 - /root/heapdump-rs-validation/20261212 位于远端 root ext4（findmnt: /dev/sde），不是 Windows /mnt/c。开始时 MemTotal 49,329,780KiB（约47.0GiB）、MemAvailable 45,589,976KiB（约43.5GiB），磁盘可用约407GiB；原始状态见环境证据。
 - MAT 运行时：Ubuntu OpenJDK 21.0.13.1；JDK 仅用于开发验证。Native 子进程设置 PATH=/nonexistent、JAVA_HOME=/nonexistent、LD_LIBRARY_PATH 为空，fresh import 与全部查询均成功。
-- 未安装软件、未改 sysctl/系统调优、未清空页缓存。没有在计时期间运行 perf，也没有并发的本项目 generation/benchmark。
+- 计时前协调者安装了linux-tools-generic，并验证软件cpu-clock计数器可用；本验证未改sysctl/系统调优、未清空页缓存。没有在计时期间运行perf、安装软件或并发的本项目generation/benchmark。
 - Native 冻结二进制：`/root/heapdump-rs-validation/20261212/bin/heapdump-fe26294`，SHA-256 `5b1d2d2905f1e38cdcd46e28bda90f6a35fa77672478c20eed1d05cb6468da7a`；协调者提供源码 provenance `fe262941c83b7c7ddc2764d321804d9950d40312`。本验证独立校验二进制 hash，没有在远端重建。
 - 原始 dump SHA-256：`f33b9f07eae3da2d69d0c637fe7994c41630a138839f9d41c7620517253d7273`；MAT 1.17.0 archive SHA-256：`e1ea80a7984d411e4c4d7dfbab092da9255f7b772d681a256a61049bcc883767`，API jar 名称与 SHA 均固定。
 - [完整身份记录](../tools/remote-validation/evidence/home-ubuntu-fe26294-20261212-pairs01/identity.json)、[主机/挂载/ldd/Java](../tools/remote-validation/evidence/home-ubuntu-fe26294-20261212-pairs01/host-environment.json)、[结束状态](../tools/remote-validation/evidence/home-ubuntu-fe26294-20261212-pairs01/host-after.json)。

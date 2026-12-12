@@ -31,3 +31,7 @@
 300MiB目标已达到；约3秒导入和代表查询2倍目标尚未达到。文件353.39MiB，对照MAT原始dump加索引130.11MiB，约2.72倍。
 
 W2后火焰图与内核归因见 [NATIVE_FLAMEGRAPH.md](NATIVE_FLAMEGRAPH.md)，交互并排页见 [comparison.html](../tools/profiling/native/evidence/20261212-after-w2/comparison.html)。下一轮单独验证：Q1复用扫描时已有dense ID，W3复用连续引用的源端点映射，P1为metadata符号使用独立8KiB reader。它们尚无独立性能结论。保留fsync与原子发布保证。
+
+## HOME-UBUNTU 独立验证
+
+后续Q1/W3/P1版本（源码fe26294、二进制SHA5b1d2d…8da7a）迁移到另一台AMD5700X/47GiB WSL2后，原71MB百万Node样本三轮独立验证全部通过：导入中位1.56秒、RSS263.98MiB；fresh workflow Native1.56秒/MAT5.05秒（3.237倍），完整类long-max查询0.93秒/2.50秒（2.688倍）。在该环境和该样本上达成目标；不能把与本地的绝对差值全部归因于代码，不能外推到10GB。磁盘仍约2.72倍。完整协议、全部样本和限制见[HOME_UBUNTU_VALIDATION.md](HOME_UBUNTU_VALIDATION.md)。

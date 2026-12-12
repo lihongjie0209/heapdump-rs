@@ -43,3 +43,5 @@
 用户随后指定在SSH别名`home-ubuntu`测试。已连接核查：主机DESKTOP-BMFJLPF，AMD Ryzen 7 5700X（16逻辑CPU），WSL2 Linux6.18.33.2；内存约47GiB、available43GiB，swap12GiB已用111MiB；Linux根ext4约408GiB空闲。Java为Ubuntu OpenJDK21.0.13.1。此为独立机器快照，不与原本地环境混算。
 
 远端专用目录`/root/heapdump-rs-validation/20261212`，初始资源JSON已保存。固定MAT1.17.0.20260601官方99,411,310-byte归档已在远端直接下载，并核对SHA256 `e1ea80a7984d411e4c4d7dfbab092da9255f7b772d681a256a61049bcc883767`。Rust使用已冻结二进制和原始输入SHA，先做已有样本的迁移验证；所有远端测试独立存证。当前未找到公开约10GB真实HPROF，正在向用户确认真实应用负载生成或合成基准作为后备的选择。
+
+远端原百万Node迁移对照已完成，见[HOME_UBUNTU_VALIDATION.md](HOME_UBUNTU_VALIDATION.md)，与约10GB实验分开。后备H2受控负载已采集50k（242,407,538B）与250k（1,182,518,305B）两个live快照，均通过提交后JDBC oracle；当前由独立Agent执行50k的MAT/native语义门槛。2,120,000行预计约9.97GB，仅是两点体积拟合，实际完整采集与大规模分析尚未开始。来源核查见[LARGE_DUMP_SOURCES.md](LARGE_DUMP_SOURCES.md)，资源限制见[PARSER_SCALE_LIMITS.md](PARSER_SCALE_LIMITS.md)与[SNAPSHOT_SCALE_LIMITS.md](SNAPSHOT_SCALE_LIMITS.md)。
