@@ -20,13 +20,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         for object in snapshot
             .objects
             .iter()
-            .filter(|o| o.class_address == Some(class.id) && o.kind != ObjectKind::Class)
+            .filter(|o| o.class_address() == Some(class.id) && o.kind != ObjectKind::Class)
         {
             let fields = heap_parser::compact::read_fields(
                 &mut source,
                 &dump.header,
                 &snapshot.metadata,
-                object,
+                &object.to_fact(),
                 0,
                 1000,
             )?;

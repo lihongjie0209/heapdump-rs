@@ -8,6 +8,15 @@ use std::{
     path::PathBuf,
     sync::atomic::{AtomicU64, Ordering},
 };
+fn import_edges(values: impl IntoIterator<Item = EdgeFact>) -> Vec<ImportEdgeFact> {
+    values
+        .into_iter()
+        .map(|edge| edge.try_into().unwrap())
+        .collect()
+}
+fn edge_facts(values: &[ImportEdgeFact]) -> Vec<EdgeFact> {
+    values.iter().map(ImportEdgeFact::to_fact).collect()
+}
 static NEXT: AtomicU64 = AtomicU64::new(0);
 struct Fixture {
     dir: PathBuf,
@@ -187,8 +196,8 @@ fn fixture() -> Fixture {
             },
             snapshots: vec![CompactSnapshot {
                 metadata,
-                objects,
-                edges,
+                objects: objects.into_iter().map(Into::into).collect(),
+                edges: import_edges(edges),
                 deferred_reference_warning: None,
             }],
         },
@@ -206,7 +215,10 @@ fn reopen_without_source_preserves_exact_payload_and_paged_indexes() {
     let s = file.snapshot(0).unwrap();
     assert_eq!(s.object_count(), 3);
     assert_eq!(s.edge_count(), 5);
-    assert_eq!(s.edges(0, 100).unwrap(), f.dump.snapshots[0].edges);
+    assert_eq!(
+        s.edges(0, 100).unwrap(),
+        edge_facts(&f.dump.snapshots[0].edges)
+    );
     assert_eq!(s.edges(4, 2).unwrap()[0].source, 8888);
     assert!(s.edges(5, 2).unwrap().is_empty());
     assert!(s.edges(u64::MAX, 2).unwrap().is_empty());
@@ -318,7 +330,7 @@ fn cancellation_and_invalid_import_leave_no_file_or_temporary() {
     );
     assert!(!f.destination.exists());
     dump = f.dump.clone();
-    let duplicate = dump.snapshots[0].objects[0].clone();
+    let duplicate = dump.snapshots[0].objects[0];
     dump.snapshots[0].objects.push(duplicate);
     assert!(
         SnapshotFile::create(&f.destination, &f.source, &f.sha, dump.clone(), &|| false).is_err()
@@ -421,7 +433,8 @@ fn compact_scan_to_reopened_container_matches_parser_oracle() {
     let reopened = SnapshotFile::open(&f.destination).unwrap();
     let s = reopened.snapshot(0).unwrap();
     assert_eq!(s.object_count(), 4);
-    for fact in &dump.snapshots[0].objects {
+    for compact in &dump.snapshots[0].objects {
+        let fact = &compact.to_fact();
         let id = s.find_object(fact.address).unwrap().unwrap();
         assert_eq!(s.object(id).unwrap(), *fact);
         let handle = s.object_handle(id).unwrap();
@@ -451,7 +464,7 @@ fn compact_scan_to_reopened_container_matches_parser_oracle() {
             .edges
             .iter()
             .filter(|edge| edge.source == fact.address)
-            .copied()
+            .map(ImportEdgeFact::to_fact)
             .collect();
         assert_eq!(s.references(id, false, 0, 100, true).unwrap(), expected);
     }
@@ -486,17 +499,20 @@ fn large_payload_pages_cross_cache_boundaries_without_source() {
     f.sha = format!("{:x}", Sha256::digest(&bytes));
     f.dump.snapshots[0].edges.clear();
     f.dump.snapshots[0].metadata.roots.clear();
-    f.dump.snapshots[0].objects = vec![ObjectFact {
-        address: 30,
-        class_address: None,
-        record_offset: 0,
-        payload_offset: payload,
-        payload_len: 1200000,
-        array_len: Some(300000),
-        kind: ObjectKind::PrimitiveArray,
-        primitive_type: Some(10),
-        shallow_size: 1200016,
-    }];
+    f.dump.snapshots[0].objects = vec![
+        ObjectFact {
+            address: 30,
+            class_address: None,
+            record_offset: 0,
+            payload_offset: payload,
+            payload_len: 1200000,
+            array_len: Some(300000),
+            kind: ObjectKind::PrimitiveArray,
+            primitive_type: Some(10),
+            shallow_size: 1200016,
+        }
+        .into(),
+    ];
     let file =
         SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap();
     fs::remove_file(&f.source).unwrap();
@@ -571,24 +587,31 @@ fn graph_and_analysis_control_cancel_before_and_during_dense_work() {
         bytes.extend(0u32.to_be_bytes());
         bytes.extend(900u64.to_be_bytes());
         bytes.extend(0u32.to_be_bytes());
-        objects.push(ObjectFact {
-            address,
-            class_address: Some(900),
-            record_offset: record,
-            payload_offset: bytes.len() as u64,
-            payload_len: 0,
-            array_len: None,
-            kind: ObjectKind::Instance,
-            primitive_type: None,
-            shallow_size: 16,
-        });
+        objects.push(
+            ObjectFact {
+                address,
+                class_address: Some(900),
+                record_offset: record,
+                payload_offset: bytes.len() as u64,
+                payload_len: 0,
+                array_len: None,
+                kind: ObjectKind::Instance,
+                primitive_type: None,
+                shallow_size: 16,
+            }
+            .into(),
+        );
         if address > 1 {
-            edges.push(EdgeFact {
-                source: address - 1,
-                target: address,
-                site: ReferenceSite::Class,
-                strength: EdgeStrength::Strong,
-            });
+            edges.push(
+                EdgeFact {
+                    source: address - 1,
+                    target: address,
+                    site: ReferenceSite::Class,
+                    strength: EdgeStrength::Strong,
+                }
+                .try_into()
+                .unwrap(),
+            );
         }
     }
     fs::write(&f.source, &bytes).unwrap();
@@ -674,6 +697,7 @@ fn high_indegree_pages_seek_raw_ordinals_and_preserve_weak_parallel_edges() {
                 EdgeStrength::Weak
             },
         })
+        .map(|edge| edge.try_into().unwrap())
         .collect();
     let file =
         SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap();
@@ -862,15 +886,15 @@ fn repeated_source_mapping_preserves_unknown_parallel_weak_and_snapshot_scope() 
         e(8888, 9999, ReferenceSite::Reserved(5), EdgeStrength::Weak),
         e(BIG, 20, ReferenceSite::Class, EdgeStrength::Strong),
     ];
-    f.dump.snapshots[0].edges = edges.clone();
+    f.dump.snapshots[0].edges = import_edges(edges.clone());
     let mut second = f.dump.snapshots[0].clone();
     second.objects.retain(|o| o.address != 30);
-    second.edges = vec![e(
+    second.edges = import_edges(vec![e(
         BIG,
         20,
         ReferenceSite::InstanceField(1),
         EdgeStrength::Strong,
-    )];
+    )]);
     f.dump.snapshots.push(second);
     let file =
         SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap();
@@ -915,17 +939,20 @@ fn class_index_fixture() -> Fixture {
     let payload = bytes.len() as u64;
     bytes.extend(7i32.to_be_bytes());
     bytes.extend(0u64.to_be_bytes());
-    f.dump.snapshots[0].objects.push(ObjectFact {
-        address: BIG - 1,
-        class_address: Some(900),
-        record_offset: record,
-        payload_offset: payload,
-        payload_len: 12,
-        array_len: None,
-        kind: ObjectKind::Instance,
-        primitive_type: None,
-        shallow_size: 24,
-    });
+    f.dump.snapshots[0].objects.push(
+        ObjectFact {
+            address: BIG - 1,
+            class_address: Some(900),
+            record_offset: record,
+            payload_offset: payload,
+            payload_len: 12,
+            array_len: None,
+            kind: ObjectKind::Instance,
+            primitive_type: None,
+            shallow_size: 24,
+        }
+        .into(),
+    );
     for address in [800u64, 999] {
         let record = bytes.len() as u64;
         bytes.push(0x20);
@@ -938,17 +965,20 @@ fn class_index_fixture() -> Fixture {
         for _ in 0..3 {
             bytes.extend(0u16.to_be_bytes());
         }
-        f.dump.snapshots[0].objects.push(ObjectFact {
-            address,
-            class_address: Some(999),
-            record_offset: record,
-            payload_offset: record,
-            payload_len: bytes.len() as u64 - record,
-            array_len: None,
-            kind: ObjectKind::Class,
-            primitive_type: None,
-            shallow_size: 0,
-        });
+        f.dump.snapshots[0].objects.push(
+            ObjectFact {
+                address,
+                class_address: Some(999),
+                record_offset: record,
+                payload_offset: record,
+                payload_len: bytes.len() as u64 - record,
+                array_len: None,
+                kind: ObjectKind::Class,
+                primitive_type: None,
+                shallow_size: 0,
+            }
+            .into(),
+        );
         f.dump.snapshots[0].metadata.classes.insert(
             address,
             HeapClass {
@@ -972,17 +1002,20 @@ fn class_index_fixture() -> Fixture {
     bytes.extend(0u32.to_be_bytes());
     bytes.extend(0u32.to_be_bytes());
     bytes.push(8);
-    f.dump.snapshots[0].objects.push(ObjectFact {
-        address: 40,
-        class_address: None,
-        record_offset: record,
-        payload_offset: bytes.len() as u64,
-        payload_len: 0,
-        array_len: Some(0),
-        kind: ObjectKind::PrimitiveArray,
-        primitive_type: Some(8),
-        shallow_size: 16,
-    });
+    f.dump.snapshots[0].objects.push(
+        ObjectFact {
+            address: 40,
+            class_address: None,
+            record_offset: record,
+            payload_offset: bytes.len() as u64,
+            payload_len: 0,
+            array_len: Some(0),
+            kind: ObjectKind::PrimitiveArray,
+            primitive_type: Some(8),
+            shallow_size: 16,
+        }
+        .into(),
+    );
     fs::write(&f.source, &bytes).unwrap();
     f.sha = format!("{:x}", Sha256::digest(&bytes));
     f
@@ -1153,7 +1186,7 @@ fn deferred_target_diagnostic_is_byte_exact_with_prevalidated_warnings() {
         site: ReferenceSite::Reserved(7),
         strength: EdgeStrength::Weak,
     };
-    snapshot.edges.extend([
+    snapshot.edges.extend(import_edges([
         weak,
         weak,
         EdgeFact {
@@ -1161,7 +1194,7 @@ fn deferred_target_diagnostic_is_byte_exact_with_prevalidated_warnings() {
             target: 9999,
             ..weak
         },
-    ]);
+    ]));
     let mut known = snapshot.clone();
     known.edges.retain(|e| e.target != 9999);
     known.deferred_reference_warning = Some(known.metadata.warnings.len());
@@ -1317,7 +1350,7 @@ fn object_handle_fixture() -> Fixture {
     }
     let snapshot = &mut f.dump.snapshots[0];
     snapshot.objects.retain(|object| object.address != BIG);
-    snapshot.objects.push(facts[0].clone());
+    snapshot.objects.push(facts[0].clone().into());
     snapshot.edges.clear();
     let mut base = snapshot.metadata.classes[&900].clone();
     base.id = 800;
@@ -1350,7 +1383,7 @@ fn object_handle_fixture() -> Fixture {
     );
     let mut second = snapshot.clone();
     second.objects.retain(|object| object.address != BIG);
-    second.objects.push(facts[1].clone());
+    second.objects.push(facts[1].clone().into());
     second.metadata.layouts.get_mut(&900).unwrap()[0].name = "second-hidden".into();
     f.dump.snapshots.push(second);
     fs::write(&f.source, &bytes).unwrap();

@@ -275,7 +275,7 @@ fn write_snapshot(
             return Err(invalid("duplicate or null object address"));
         }
         previous = Some(object.address);
-        if object.class_address == Some(0) {
+        if object.class_address() == Some(0) {
             return Err(invalid("null class address must be None"));
         }
         if object.record_offset >= source_size
@@ -286,10 +286,10 @@ fn write_snapshot(
         {
             return Err(invalid("object payload lies outside source"));
         }
-        file.write_all(&encode_object(object))?;
+        file.write_all(&encode_object(&object.to_fact()))?;
         graph.addresses.push(object.address);
         graph.shallow_sizes.push(object.shallow_size);
-        let unknown = object.class_address.is_none();
+        let unknown = object.class_address().is_none();
         if unknown {
             unknown_count += 1;
         }
@@ -305,7 +305,7 @@ fn write_snapshot(
         };
         let entry = histogram
             .entry((
-                object.class_address,
+                object.class_address(),
                 if unknown { object.primitive_type } else { None },
                 kind,
             ))
@@ -341,7 +341,7 @@ fn write_snapshot(
         if dense % BUILD_STEP == 0 {
             check(cancel)?;
         }
-        if let Some(class) = object.class_address {
+        if let Some(class) = object.class_address() {
             let bucket = *class_lookup
                 .get(&class)
                 .ok_or_else(|| invalid("missing class histogram bucket"))?;
@@ -373,7 +373,7 @@ fn write_snapshot(
         if index % BUILD_STEP == 0 {
             check(cancel)?;
         }
-        file.write_all(&encode_edge(edge))?;
+        file.write_all(&encode_edge(&edge.to_fact()))?;
         let source = match last_source {
             Some((address, id)) if address == edge.source => id,
             _ => {

@@ -1,0 +1,11 @@
+{
+  "kind": "length-times-type-size estimate only, not measured RSS or import performance",
+  "objects": 32336395,
+  "edges": 77838532,
+  "before_length_bytes": 5700452880,
+  "after_length_bytes": 3937654048,
+  "difference_bytes": 1762798832,
+  "before_gib": 5.308960452675819,
+  "after_gib": 3.667226105928421,
+  "difference_gib": 1.6417343467473984
+}

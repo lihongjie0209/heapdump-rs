@@ -620,7 +620,7 @@ fn compact_label(
                 .iter()
                 .find(|o| o.address == edge.source)
                 .unwrap();
-            let field = &snapshot.metadata.layouts[&object.class_address.unwrap()][slot as usize];
+            let field = &snapshot.metadata.layouts[&object.class_address().unwrap()][slot as usize];
             format!(
                 "{}.{}",
                 snapshot.metadata.classes[&field.declaring_class].name, field.name
@@ -666,7 +666,7 @@ fn compact_facts_and_typed_lazy_pages_match_legacy_without_source_path() {
                 (
                     r.source,
                     r.target,
-                    compact_label(r, snapshot),
+                    compact_label(&r.to_fact(), snapshot),
                     if r.strength == EdgeStrength::Strong {
                         "strong".to_owned()
                     } else {
@@ -686,6 +686,7 @@ fn compact_facts_and_typed_lazy_pages_match_legacy_without_source_path() {
         file.close().unwrap();
         let mut source = std::io::Cursor::new(bytes);
         for fact in &snapshot.objects {
+            let fact = &fact.to_fact();
             let old = &oracle.objects[&fact.address];
             assert_eq!(fact.record_offset, old.file_offset);
             assert_eq!(fact.shallow_size, old.shallow_size);
@@ -751,7 +752,7 @@ fn compact_missing_metaclass_does_not_classify_class_objects_as_their_own_instan
             .iter()
             .find(|o| o.address == 10)
             .unwrap()
-            .class_address,
+            .class_address(),
         None
     );
     assert_eq!(
@@ -759,7 +760,7 @@ fn compact_missing_metaclass_does_not_classify_class_objects_as_their_own_instan
             .iter()
             .find(|o| o.address == 99)
             .unwrap()
-            .class_address,
+            .class_address(),
         Some(10)
     );
     assert!(
@@ -780,7 +781,7 @@ fn compact_missing_metaclass_does_not_classify_class_objects_as_their_own_instan
             .iter()
             .find(|o| o.address == 10)
             .unwrap()
-            .class_address,
+            .class_address(),
         Some(20)
     );
 }
@@ -833,6 +834,7 @@ fn compact_all_primitives_preserve_bits_nulls_and_class_identity() {
         "no invented primitive class address"
     );
     for fact in &compact.snapshots[0].objects {
+        let fact = &fact.to_fact();
         assert_eq!(fact.class_address, None);
         let old = read_array_elements(
             file.path(),
@@ -872,7 +874,7 @@ fn compact_bad_input_cancellation_and_tampered_lazy_metadata_fail_safely() {
         .iter()
         .find(|o| o.address == 1000)
         .unwrap()
-        .clone();
+        .to_fact();
     instance.payload_len += 1;
     let mut source = std::io::Cursor::new(f.data.clone());
     assert!(
@@ -891,7 +893,7 @@ fn compact_bad_input_cancellation_and_tampered_lazy_metadata_fail_safely() {
         .iter()
         .find(|o| o.address == 2000)
         .unwrap()
-        .clone();
+        .to_fact();
     array.address += 1;
     assert!(
         heap_parser::compact::read_array(&mut source, &compact.header, &array, 0, 100).is_err()
@@ -1058,7 +1060,7 @@ fn compact_metadata_class_edges_and_invalid_instance_values_are_validated() {
         .edges
         .iter()
         .filter(|e| e.source == 10 && e.target == 99)
-        .map(|e| e.site)
+        .map(|e| e.site())
         .collect();
     for site in [
         ReferenceSite::ClassLoader,
@@ -1114,6 +1116,7 @@ fn compact_lazy_reads_bound_prefetch_to_record_extent_and_small_page_cap() {
             .iter()
             .find(|o| o.address == address)
             .unwrap();
+        let object = &object.to_fact();
         let mut source = RecordingSource {
             inner: std::io::Cursor::new(bytes.clone()),
             largest_read: 0,
@@ -1146,7 +1149,7 @@ fn compact_lazy_reads_bound_prefetch_to_record_extent_and_small_page_cap() {
     let heap = f.primitive_array(99, 8, 20000, &vec![42; 20000]);
     f.record(0xc, &heap);
     let dump = heap_parser::compact::scan_file_with_control(f.write().path(), &|| false).unwrap();
-    let object = &dump.snapshots[0].objects[0];
+    let object = &dump.snapshots[0].objects[0].to_fact();
     let mut source = RecordingSource {
         inner: std::io::Cursor::new(f.data),
         largest_read: 0,
@@ -1244,6 +1247,7 @@ fn compact_random_symbol_reads_preserve_scan_offsets_across_snapshots_and_far_me
             .iter()
             .filter(|o| o.kind == heap_model::compact::ObjectKind::Instance)
         {
+            let object = &object.to_fact();
             let fields = heap_parser::compact::read_fields(
                 &mut source,
                 &compact.header,
@@ -1270,7 +1274,7 @@ fn compact_random_symbol_reads_preserve_scan_offsets_across_snapshots_and_far_me
                 (
                     e.source,
                     e.target,
-                    compact_label(e, snapshot),
+                    compact_label(&e.to_fact(), snapshot),
                     if e.strength == heap_model::compact::EdgeStrength::Strong {
                         "strong".to_owned()
                     } else {
@@ -1391,6 +1395,7 @@ fn compact_single_field_matches_paged_values_and_preserves_hidden_ordinals() {
         let dump = scan_file_with_control(file.path(), &|| false).unwrap();
         let snapshot = &dump.snapshots[0];
         for object in &snapshot.objects {
+            let object = &object.to_fact();
             let all = read_fields(
                 &mut std::io::Cursor::new(&bytes),
                 &dump.header,
@@ -1437,7 +1442,12 @@ fn compact_single_field_matches_paged_values_and_preserves_hidden_ordinals() {
                 );
             }
         }
-        let object = snapshot.objects.iter().find(|o| o.address == 1000).unwrap();
+        let object = &snapshot
+            .objects
+            .iter()
+            .find(|o| o.address == 1000)
+            .unwrap()
+            .to_fact();
         assert_eq!(
             snapshot.metadata.layouts[&30]
                 .iter()
@@ -1485,7 +1495,12 @@ fn compact_single_field_keeps_null_i64_extremes_and_selected_boolean_validation(
     let bytes = fs::read(file.path()).unwrap();
     let dump = scan_file_with_control(file.path(), &|| false).unwrap();
     let snapshot = &dump.snapshots[0];
-    let object = snapshot.objects.iter().find(|o| o.address == 99).unwrap();
+    let object = &snapshot
+        .objects
+        .iter()
+        .find(|o| o.address == 99)
+        .unwrap()
+        .to_fact();
     let all = read_fields(
         &mut std::io::Cursor::new(&bytes),
         &dump.header,
@@ -1536,7 +1551,12 @@ fn compact_single_field_rejects_invalid_prefix_tail_layout_and_short_tail_payloa
     let bytes = fs::read(file.path()).unwrap();
     let dump = scan_file_with_control(file.path(), &|| false).unwrap();
     let snapshot = &dump.snapshots[0];
-    let object = snapshot.objects.iter().find(|o| o.address == 1000).unwrap();
+    let object = &snapshot
+        .objects
+        .iter()
+        .find(|o| o.address == 1000)
+        .unwrap()
+        .to_fact();
     for bad_index in [0, 2] {
         let mut metadata = snapshot.metadata.clone();
         metadata.layouts.get_mut(&30).unwrap()[bad_index].type_tag = 0x42;

@@ -8,8 +8,8 @@ use std::io::{Read, Seek};
 use std::path::Path;
 
 use heap_model::compact::{
-    CompactDump, CompactSnapshot, EdgeFact, EdgeStrength, FieldLayout, ObjectFact, ObjectKind,
-    ReferenceSite, SnapshotMetadata,
+    CompactDump, CompactSnapshot, EdgeFact, EdgeStrength, FieldLayout, ImportEdgeFact,
+    ImportObjectFact, ObjectFact, ObjectKind, ReferenceSite, SnapshotMetadata,
 };
 use heap_model::{
     FieldDescriptor, FieldValue, GcRoot, Header, HeapClass, HeapObject, HeapThread, HeapValue,
@@ -46,8 +46,8 @@ struct RawClass {
 struct RawSnapshot {
     metadata: BTreeMap<u64, RawClass>,
     roots: Vec<GcRoot>,
-    objects: Vec<ObjectFact>,
-    edges: Vec<EdgeFact>,
+    objects: Vec<ImportObjectFact>,
+    edges: Vec<ImportEdgeFact>,
 }
 
 /// Scan all snapshots into compact location and edge facts. Caller owns publication.
@@ -264,20 +264,24 @@ fn read_header(source: &mut Reader) -> Result<Header, ParseError> {
 }
 
 fn edge(
-    output: &mut Vec<EdgeFact>,
+    output: &mut Vec<ImportEdgeFact>,
     source: u64,
     target: u64,
     site: ReferenceSite,
     strength: EdgeStrength,
-) {
+) -> Result<(), ParseError> {
     if target != 0 {
-        output.push(EdgeFact {
-            source,
-            target,
-            site,
-            strength,
-        });
+        output.push(
+            ImportEdgeFact::try_from(EdgeFact {
+                source,
+                target,
+                site,
+                strength,
+            })
+            .map_err(|error| invalid(0, error.to_string()))?,
+        );
     }
+    Ok(())
 }
 
 fn scan_heap(
@@ -334,17 +338,20 @@ fn scan_heap(
                 let length = u64::from(source.u32()?);
                 let payload = source.pos();
                 source.skip(length)?;
-                output.objects.push(ObjectFact {
-                    address,
-                    class_address: Some(class),
-                    record_offset: offset,
-                    payload_offset: payload,
-                    payload_len: length,
-                    array_len: None,
-                    kind: ObjectKind::Instance,
-                    primitive_type: None,
-                    shallow_size: 0,
-                });
+                output.objects.push(
+                    ObjectFact {
+                        address,
+                        class_address: Some(class),
+                        record_offset: offset,
+                        payload_offset: payload,
+                        payload_len: length,
+                        array_len: None,
+                        kind: ObjectKind::Instance,
+                        primitive_type: None,
+                        shallow_size: 0,
+                    }
+                    .into(),
+                );
             }
             0x22 => {
                 let address = source.id(header.id_size)?;
@@ -353,24 +360,27 @@ fn scan_heap(
                 let class = source.id(header.id_size)?;
                 let payload = source.pos();
                 source.require_elements(length, u64::from(header.id_size))?;
-                output.objects.push(ObjectFact {
-                    address,
-                    class_address: Some(class),
-                    record_offset: offset,
-                    payload_offset: payload,
-                    payload_len: length * u64::from(header.id_size),
-                    array_len: Some(length),
-                    kind: ObjectKind::ObjectArray,
-                    primitive_type: None,
-                    shallow_size: array_size(length, 4)?,
-                });
+                output.objects.push(
+                    ObjectFact {
+                        address,
+                        class_address: Some(class),
+                        record_offset: offset,
+                        payload_offset: payload,
+                        payload_len: length * u64::from(header.id_size),
+                        array_len: Some(length),
+                        kind: ObjectKind::ObjectArray,
+                        primitive_type: None,
+                        shallow_size: array_size(length, 4)?,
+                    }
+                    .into(),
+                );
                 edge(
                     &mut output.edges,
                     address,
                     class,
                     ReferenceSite::Class,
                     EdgeStrength::Strong,
-                );
+                )?;
                 for slot in 0..length {
                     if slot.is_multiple_of(4096) {
                         check_cancel(cancelled)?;
@@ -381,7 +391,7 @@ fn scan_heap(
                         source.id(header.id_size)?,
                         ReferenceSite::ArrayElement(slot),
                         EdgeStrength::Strong,
-                    );
+                    )?;
                 }
             }
             0x23 => {
@@ -399,17 +409,20 @@ fn scan_heap(
                 let payload = source.pos();
                 source.require_elements(length, width)?;
                 source.skip(length * width)?;
-                output.objects.push(ObjectFact {
-                    address,
-                    class_address: None,
-                    record_offset: offset,
-                    payload_offset: payload,
-                    payload_len: length * width,
-                    array_len: Some(length),
-                    kind: ObjectKind::PrimitiveArray,
-                    primitive_type: Some(tag),
-                    shallow_size: array_size(length, width)?,
-                });
+                output.objects.push(
+                    ObjectFact {
+                        address,
+                        class_address: None,
+                        record_offset: offset,
+                        payload_offset: payload,
+                        payload_len: length * width,
+                        array_len: Some(length),
+                        kind: ObjectKind::PrimitiveArray,
+                        primitive_type: Some(tag),
+                        shallow_size: array_size(length, width)?,
+                    }
+                    .into(),
+                );
             }
             0xfe => {
                 source.u32()?;
@@ -474,17 +487,20 @@ fn scan_class(
     if address == 0 || output.metadata.contains_key(&address) {
         return Err(invalid(offset, "null or duplicate class identifier"));
     }
-    output.objects.push(ObjectFact {
-        address,
-        class_address: None,
-        record_offset: offset,
-        payload_offset: offset,
-        payload_len: source.pos() - offset,
-        array_len: None,
-        kind: ObjectKind::Class,
-        primitive_type: None,
-        shallow_size: 0,
-    });
+    output.objects.push(
+        ObjectFact {
+            address,
+            class_address: None,
+            record_offset: offset,
+            payload_offset: offset,
+            payload_len: source.pos() - offset,
+            array_len: None,
+            kind: ObjectKind::Class,
+            primitive_type: None,
+            shallow_size: 0,
+        }
+        .into(),
+    );
     output.metadata.insert(
         address,
         RawClass {
@@ -613,14 +629,14 @@ fn resolve_snapshot(
             class.super_address,
             ReferenceSite::Superclass,
             EdgeStrength::Strong,
-        );
+        )?;
         edge(
             &mut raw.edges,
             address,
             class.loader_address,
             ReferenceSite::ClassLoader,
             EdgeStrength::Strong,
-        );
+        )?;
         if let Some(id) = class_meta {
             edge(
                 &mut raw.edges,
@@ -628,10 +644,10 @@ fn resolve_snapshot(
                 id,
                 ReferenceSite::Class,
                 EdgeStrength::Strong,
-            );
+            )?;
         }
         for &(site, target) in &class.references {
-            edge(&mut raw.edges, address, target, site, EdgeStrength::Strong);
+            edge(&mut raw.edges, address, target, site, EdgeStrength::Strong)?;
         }
         for (slot, (_, value)) in class.statics.iter().enumerate() {
             if value.type_name == "object" {
@@ -648,7 +664,7 @@ fn resolve_snapshot(
                             .map_err(|_| invalid(class.offset, "too many static fields"))?,
                     ),
                     EdgeStrength::Strong,
-                );
+                )?;
             }
         }
     }
@@ -670,7 +686,7 @@ fn resolve_snapshot(
         }
         match object.kind {
             ObjectKind::Class => {
-                object.class_address = class_meta;
+                object.set_class_address(class_meta);
                 let class = &raw.metadata[&object.address];
                 let size = class.statics.iter().try_fold(0u64, |n, (_, value)| {
                     n.checked_add(if value.type_name == "object" {
@@ -684,7 +700,7 @@ fn resolve_snapshot(
             }
             ObjectKind::Instance => {
                 let class = object
-                    .class_address
+                    .class_address()
                     .ok_or_else(|| invalid(object.record_offset, "instance has no class"))?;
                 let layout = metadata.layouts.get(&class).ok_or_else(|| {
                     invalid(object.record_offset, format!("missing class 0x{class:x}"))
@@ -721,7 +737,7 @@ fn resolve_snapshot(
                             } else {
                                 EdgeStrength::Strong
                             },
-                        );
+                        )?;
                     } else if field.type_tag == 4 {
                         if source.u8()? > 1 {
                             return Err(invalid(
@@ -739,21 +755,21 @@ fn resolve_snapshot(
                     class,
                     ReferenceSite::Class,
                     EdgeStrength::Strong,
-                );
+                )?;
             }
             ObjectKind::PrimitiveArray => {
                 let tag = object.primitive_type.ok_or_else(|| {
                     invalid(object.record_offset, "primitive array lacks element type")
                 })?;
-                object.class_address = primitive_classes[usize::from(tag)];
-                if let Some(id) = object.class_address {
+                object.set_class_address(primitive_classes[usize::from(tag)]);
+                if let Some(id) = object.class_address() {
                     edge(
                         &mut raw.edges,
                         object.address,
                         id,
                         ReferenceSite::Class,
                         EdgeStrength::Strong,
-                    );
+                    )?;
                 }
             }
             ObjectKind::ObjectArray => {}

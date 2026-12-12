@@ -156,17 +156,20 @@ mod tests {
         for case in 0..16 {
             let mut snapshot = CompactSnapshot::default();
             for index in 0..12 {
-                snapshot.objects.push(ObjectFact {
-                    address: 100 + index,
-                    class_address: None,
-                    record_offset: 0,
-                    payload_offset: 0,
-                    payload_len: 0,
-                    array_len: Some(0),
-                    kind: ObjectKind::ObjectArray,
-                    primitive_type: None,
-                    shallow_size: 16,
-                });
+                snapshot.objects.push(
+                    ObjectFact {
+                        address: 100 + index,
+                        class_address: None,
+                        record_offset: 0,
+                        payload_offset: 0,
+                        payload_len: 0,
+                        array_len: Some(0),
+                        kind: ObjectKind::ObjectArray,
+                        primitive_type: None,
+                        shallow_size: 16,
+                    }
+                    .into(),
+                );
             }
             for address in [100, 105] {
                 snapshot.metadata.roots.push(GcRoot {
@@ -187,16 +190,20 @@ mod tests {
                 let source = 100 + seed % 12;
                 seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
                 let target = 100 + seed % 13; // includes dangling 112
-                snapshot.edges.push(EdgeFact {
-                    source,
-                    target,
-                    site: ReferenceSite::ArrayElement(index),
-                    strength: if index % 3 == 0 {
-                        EdgeStrength::Weak
-                    } else {
-                        EdgeStrength::Strong
-                    },
-                });
+                snapshot.edges.push(
+                    EdgeFact {
+                        source,
+                        target,
+                        site: ReferenceSite::ArrayElement(index),
+                        strength: if index % 3 == 0 {
+                            EdgeStrength::Weak
+                        } else {
+                            EdgeStrength::Strong
+                        },
+                    }
+                    .try_into()
+                    .unwrap(),
+                );
             }
             let dump = CompactDump {
                 header: Header {
