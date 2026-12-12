@@ -16,6 +16,8 @@ concurrency:
 jobs:
   quality:
     uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ inputs.tag || github.ref }}
   build:
     needs: quality
     name: Package ${{ matrix.target }}

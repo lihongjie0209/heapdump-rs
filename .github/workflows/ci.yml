@@ -5,6 +5,11 @@ on:
   pull_request:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: false
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -17,6 +22,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 0
+          ref: ${{ inputs.ref || github.ref }}
       - name: Check public history
         run: python3 tools/release/check_public_history.py
       - uses: dtolnay/rust-toolchain@9681addb66443584de5037dd6593c03758c0f8d0

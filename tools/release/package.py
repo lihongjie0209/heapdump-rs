@@ -88,7 +88,7 @@ def main():
             with zipfile.ZipFile(archive) as target: target.extractall(unpacked)
         else:
             with tarfile.open(archive) as target: target.extractall(unpacked, filter='data')
-        subprocess.run([sys.executable, str(ROOT/'tools/release/smoke.py'), '--binary', str(unpacked/stem/name)], check=True)
+        subprocess.run([sys.executable, str(ROOT/'tools/release/smoke.py'), '--binary', str(unpacked/stem/name), '--expected-version', version], check=True)
         print(json.dumps(info, indent=2))
 
 if __name__ == '__main__':

@@ -8,6 +8,7 @@ import shutil
 import struct
 import subprocess
 import tempfile
+import tomllib
 
 NODE = 9007199254740993
 
@@ -28,11 +29,13 @@ def fixture(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--binary', type=Path, required=True)
+    parser.add_argument('--expected-version')
     args = parser.parse_args()
     binary = args.binary.resolve(strict=True)
     env = dict(os.environ, PATH='/nonexistent', JAVA_HOME='/nonexistent')
     version = subprocess.check_output([str(binary), '--version'], env=env, text=True).strip()
-    if version != 'heapdump 0.1.0':
+    expected = args.expected_version or tomllib.loads((Path(__file__).resolve().parents[2]/'Cargo.toml').read_text())['workspace']['package']['version']
+    if version != 'heapdump '+expected:
         raise RuntimeError(f'unexpected version: {version}')
     with tempfile.TemporaryDirectory(prefix='heapdump-release-') as directory:
         root = Path(directory)

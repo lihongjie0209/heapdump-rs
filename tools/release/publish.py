@@ -41,7 +41,9 @@ def main():
     assets.append(sums)
     current = subprocess.run(['gh', 'release', 'view', tag, '--json', 'isDraft'], capture_output=True, text=True)
     if current.returncode:
-        gh('release', 'create', tag, '--verify-tag', '--draft', '--title', version, '--notes-file', str(root/'docs/releases/0.1.0.md'))
+        notes = root/'docs/releases'/f'{version}.md'
+        notes_args = ['--notes-file', str(notes)] if notes.is_file() else ['--generate-notes']
+        gh('release', 'create', tag, '--verify-tag', '--draft', '--title', version, *notes_args)
         draft = True
     else:
         draft = json.loads(current.stdout)['isDraft']
