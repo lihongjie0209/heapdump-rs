@@ -1,0 +1,115 @@
+{
+  "summary": {
+    "runs": 5,
+    "wall_p50_seconds": 2.6903880310128443,
+    "wall_p95_seconds": 2.9075041160103865,
+    "peak_rss_max_kib": 125388
+  },
+  "samples": [
+    {
+      "wall_seconds": 2.8,
+      "user_seconds": 4.24,
+      "system_seconds": 0.1,
+      "peak_rss_kib": 124172,
+      "exit_code": 0,
+      "command": [
+        "/root/code/heapdump-rs/target/static/release/heapdump",
+        "--format",
+        "json",
+        "path",
+        "/tmp/heap-independent-validation-20261212/large/rust/fixture.duckdb",
+        "--id",
+        "2161268608",
+        "--max-visited",
+        "2000000"
+      ],
+      "observed_wall_seconds": 2.8377661969861947,
+      "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-path-raised-0.stdout.log",
+      "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-path-raised-0.stderr.log"
+    },
+    {
+      "wall_seconds": 2.87,
+      "user_seconds": 4.31,
+      "system_seconds": 0.13,
+      "peak_rss_kib": 123412,
+      "exit_code": 0,
+      "command": [
+        "/root/code/heapdump-rs/target/static/release/heapdump",
+        "--format",
+        "json",
+        "path",
+        "/tmp/heap-independent-validation-20261212/large/rust/fixture.duckdb",
+        "--id",
+        "2161268608",
+        "--max-visited",
+        "2000000"
+      ],
+      "observed_wall_seconds": 2.9075041160103865,
+      "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-path-raised-1.stdout.log",
+      "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-path-raised-1.stderr.log"
+    },
+    {
+      "wall_seconds": 2.58,
+      "user_seconds": 3.85,
+      "system_seconds": 0.1,
+      "peak_rss_kib": 122828,
+      "exit_code": 0,
+      "command": [
+        "/root/code/heapdump-rs/target/static/release/heapdump",
+        "--format",
+        "json",
+        "path",
+        "/tmp/heap-independent-validation-20261212/large/rust/fixture.duckdb",
+        "--id",
+        "2161268608",
+        "--max-visited",
+        "2000000"
+      ],
+      "observed_wall_seconds": 2.597113403986441,
+      "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-path-raised-2.stdout.log",
+      "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-path-raised-2.stderr.log"
+    },
+    {
+      "wall_seconds": 2.64,
+      "user_seconds": 3.97,
+      "system_seconds": 0.11,
+      "peak_rss_kib": 125388,
+      "exit_code": 0,
+      "command": [
+        "/root/code/heapdump-rs/target/static/release/heapdump",
+        "--format",
+        "json",
+        "path",
+        "/tmp/heap-independent-validation-20261212/large/rust/fixture.duckdb",
+        "--id",
+        "2161268608",
+        "--max-visited",
+        "2000000"
+      ],
+      "observed_wall_seconds": 2.6903880310128443,
+      "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-path-raised-3.stdout.log",
+      "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-path-raised-3.stderr.log"
+    },
+    {
+      "wall_seconds": 2.59,
+      "user_seconds": 3.83,
+      "system_seconds": 0.15,
+      "peak_rss_kib": 123260,
+      "exit_code": 0,
+      "command": [
+        "/root/code/heapdump-rs/target/static/release/heapdump",
+        "--format",
+        "json",
+        "path",
+        "/tmp/heap-independent-validation-20261212/large/rust/fixture.duckdb",
+        "--id",
+        "2161268608",
+        "--max-visited",
+        "2000000"
+      ],
+      "observed_wall_seconds": 2.640066251013195,
+      "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-path-raised-4.stdout.log",
+      "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-path-raised-4.stderr.log"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"code":"OK","data":{"dump":{"created_at":"1797055903","database_path":"/tmp/heap-independent-validation-20261212/medium/rust/fixture.duckdb","id":"36c35439-cc3e-4ef0-be7d-656bd7d0ead1","name":"benchmark","source_name":"medium.hprof","source_sha256":"24c1a55a5332593cd6cdf6efd0bc5dad564c320e57c98ff22c9bb2ac1cf0bbfd","source_size":"18337347"},"reused":false},"message":"success"}

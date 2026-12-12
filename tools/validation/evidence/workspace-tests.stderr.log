@@ -1,0 +1,25 @@
+   Compiling heap-model v0.1.0 (/root/code/heapdump-rs-worktrees/cli-validation/crates/heap-model)
+   Compiling heap-query v0.1.0 (/root/code/heapdump-rs-worktrees/cli-validation/crates/heap-query)
+   Compiling heap-analyzer v0.1.0 (/root/code/heapdump-rs-worktrees/cli-validation/crates/heap-analyzer)
+   Compiling heap-store v0.1.0 (/root/code/heapdump-rs-worktrees/cli-validation/crates/heap-store)
+   Compiling heap-parser v0.1.0 (/root/code/heapdump-rs-worktrees/cli-validation/crates/heap-parser)
+   Compiling heap-cli v0.1.0 (/root/code/heapdump-rs-worktrees/cli-validation/crates/heap-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.84s
+     Running unittests src/lib.rs (/root/code/heapdump-rs/target/static/debug/deps/heap_analyzer-c5e2669ed0d177da)
+     Running tests/graph_analysis.rs (/root/code/heapdump-rs/target/static/debug/deps/graph_analysis-49b0e53213d55f31)
+     Running unittests src/lib.rs (/root/code/heapdump-rs/target/static/debug/deps/heap_cli-8457b95a9456a072)
+     Running unittests src/main.rs (/root/code/heapdump-rs/target/static/debug/deps/heapdump-d895dfec67404825)
+     Running tests/workflow.rs (/root/code/heapdump-rs/target/static/debug/deps/workflow-6f8e7b9b2db85637)
+     Running unittests src/lib.rs (/root/code/heapdump-rs/target/static/debug/deps/heap_model-a7236ea284c621de)
+     Running unittests src/lib.rs (/root/code/heapdump-rs/target/static/debug/deps/heap_parser-bf691073623f22c7)
+     Running tests/records.rs (/root/code/heapdump-rs/target/static/debug/deps/records-d68dac9f5c888385)
+     Running unittests src/lib.rs (/root/code/heapdump-rs/target/static/debug/deps/heap_query-1c511921d7261668)
+     Running tests/languages.rs (/root/code/heapdump-rs/target/static/debug/deps/languages-d710e757c52ec74c)
+     Running unittests src/lib.rs (/root/code/heapdump-rs/target/static/debug/deps/heap_store-7243647488fe0c64)
+     Running tests/persistence.rs (/root/code/heapdump-rs/target/static/debug/deps/persistence-b784db9b547783db)
+   Doc-tests heap_analyzer
+   Doc-tests heap_cli
+   Doc-tests heap_model
+   Doc-tests heap_parser
+   Doc-tests heap_query
+   Doc-tests heap_store

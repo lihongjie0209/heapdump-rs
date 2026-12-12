@@ -1,0 +1,21 @@
+{
+  "wall_seconds": 2.87,
+  "user_seconds": 4.31,
+  "system_seconds": 0.13,
+  "peak_rss_kib": 123412,
+  "exit_code": 0,
+  "command": [
+    "/root/code/heapdump-rs/target/static/release/heapdump",
+    "--format",
+    "json",
+    "path",
+    "/tmp/heap-independent-validation-20261212/large/rust/fixture.duckdb",
+    "--id",
+    "2161268608",
+    "--max-visited",
+    "2000000"
+  ],
+  "observed_wall_seconds": 2.9075041160103865,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-path-raised-1.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-path-raised-1.stderr.log"
+}

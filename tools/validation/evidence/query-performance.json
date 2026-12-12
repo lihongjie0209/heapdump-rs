@@ -1,0 +1,1613 @@
+{
+  "small": {
+    "object_id": "4227942760",
+    "object": {
+      "rust": {
+        "summary": {
+          "runs": 5,
+          "wall_p50_seconds": 0.0643808399909176,
+          "wall_p95_seconds": 0.06586537498515099,
+          "peak_rss_max_kib": 46028
+        },
+        "samples": [
+          {
+            "wall_seconds": 0.05,
+            "user_seconds": 0.02,
+            "system_seconds": 0.02,
+            "peak_rss_kib": 45152,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/small/rust/catalog",
+              "object",
+              "/tmp/heap-independent-validation-20261212/small/rust/fixture.duckdb",
+              "--id",
+              "4227942760"
+            ],
+            "observed_wall_seconds": 0.06432347200461663,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-rust-object-0.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-rust-object-0.stderr.log"
+          },
+          {
+            "wall_seconds": 0.04,
+            "user_seconds": 0.03,
+            "system_seconds": 0.01,
+            "peak_rss_kib": 45596,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/small/rust/catalog",
+              "object",
+              "/tmp/heap-independent-validation-20261212/small/rust/fixture.duckdb",
+              "--id",
+              "4227942760"
+            ],
+            "observed_wall_seconds": 0.06451439097872935,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-rust-object-1.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-rust-object-1.stderr.log"
+          },
+          {
+            "wall_seconds": 0.04,
+            "user_seconds": 0.02,
+            "system_seconds": 0.01,
+            "peak_rss_kib": 44912,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/small/rust/catalog",
+              "object",
+              "/tmp/heap-independent-validation-20261212/small/rust/fixture.duckdb",
+              "--id",
+              "4227942760"
+            ],
+            "observed_wall_seconds": 0.06430079299025238,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-rust-object-2.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-rust-object-2.stderr.log"
+          },
+          {
+            "wall_seconds": 0.04,
+            "user_seconds": 0.02,
+            "system_seconds": 0.01,
+            "peak_rss_kib": 46028,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/small/rust/catalog",
+              "object",
+              "/tmp/heap-independent-validation-20261212/small/rust/fixture.duckdb",
+              "--id",
+              "4227942760"
+            ],
+            "observed_wall_seconds": 0.0643808399909176,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-rust-object-3.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-rust-object-3.stderr.log"
+          },
+          {
+            "wall_seconds": 0.04,
+            "user_seconds": 0.03,
+            "system_seconds": 0.01,
+            "peak_rss_kib": 45632,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/small/rust/catalog",
+              "object",
+              "/tmp/heap-independent-validation-20261212/small/rust/fixture.duckdb",
+              "--id",
+              "4227942760"
+            ],
+            "observed_wall_seconds": 0.06586537498515099,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-rust-object-4.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-rust-object-4.stderr.log"
+          }
+        ]
+      },
+      "mat": {
+        "summary": {
+          "runs": 5,
+          "wall_p50_seconds": 2.0385509859770536,
+          "wall_p95_seconds": 2.4096112069964875,
+          "peak_rss_max_kib": 161716
+        },
+        "samples": [
+          {
+            "wall_seconds": 1.87,
+            "user_seconds": 3.12,
+            "system_seconds": 0.17,
+            "peak_rss_kib": 153232,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/small/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/small/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=list_objects 0xfc014968",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 1.8894535469880793,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-mat-object-0.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-mat-object-0.stderr.log"
+          },
+          {
+            "wall_seconds": 2.39,
+            "user_seconds": 4.11,
+            "system_seconds": 0.27,
+            "peak_rss_kib": 150024,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/small/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/small/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=list_objects 0xfc014968",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.4096112069964875,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-mat-object-1.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-mat-object-1.stderr.log"
+          },
+          {
+            "wall_seconds": 1.99,
+            "user_seconds": 3.41,
+            "system_seconds": 0.17,
+            "peak_rss_kib": 160392,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/small/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/small/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=list_objects 0xfc014968",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.0385509859770536,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-mat-object-2.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-mat-object-2.stderr.log"
+          },
+          {
+            "wall_seconds": 2.01,
+            "user_seconds": 3.46,
+            "system_seconds": 0.2,
+            "peak_rss_kib": 161716,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/small/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/small/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=list_objects 0xfc014968",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.0418526029970963,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-mat-object-3.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-mat-object-3.stderr.log"
+          },
+          {
+            "wall_seconds": 1.93,
+            "user_seconds": 3.3,
+            "system_seconds": 0.23,
+            "peak_rss_kib": 155164,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/small/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/small/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=list_objects 0xfc014968",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 1.9818656590068713,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-mat-object-4.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-mat-object-4.stderr.log"
+          }
+        ]
+      }
+    },
+    "path": {
+      "rust": {
+        "summary": {
+          "runs": 5,
+          "wall_p50_seconds": 0.11440492799738422,
+          "wall_p95_seconds": 0.11502859799657017,
+          "peak_rss_max_kib": 52168
+        },
+        "samples": [
+          {
+            "wall_seconds": 0.07,
+            "user_seconds": 0.06,
+            "system_seconds": 0.01,
+            "peak_rss_kib": 52116,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/small/rust/catalog",
+              "path",
+              "/tmp/heap-independent-validation-20261212/small/rust/fixture.duckdb",
+              "--id",
+              "4227942760"
+            ],
+            "observed_wall_seconds": 0.11440492799738422,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-rust-path-0.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-rust-path-0.stderr.log"
+          },
+          {
+            "wall_seconds": 0.06,
+            "user_seconds": 0.04,
+            "system_seconds": 0.02,
+            "peak_rss_kib": 51360,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/small/rust/catalog",
+              "path",
+              "/tmp/heap-independent-validation-20261212/small/rust/fixture.duckdb",
+              "--id",
+              "4227942760"
+            ],
+            "observed_wall_seconds": 0.11502859799657017,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-rust-path-1.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-rust-path-1.stderr.log"
+          },
+          {
+            "wall_seconds": 0.06,
+            "user_seconds": 0.05,
+            "system_seconds": 0.0,
+            "peak_rss_kib": 51336,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/small/rust/catalog",
+              "path",
+              "/tmp/heap-independent-validation-20261212/small/rust/fixture.duckdb",
+              "--id",
+              "4227942760"
+            ],
+            "observed_wall_seconds": 0.11440707099973224,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-rust-path-2.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-rust-path-2.stderr.log"
+          },
+          {
+            "wall_seconds": 0.06,
+            "user_seconds": 0.05,
+            "system_seconds": 0.01,
+            "peak_rss_kib": 52168,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/small/rust/catalog",
+              "path",
+              "/tmp/heap-independent-validation-20261212/small/rust/fixture.duckdb",
+              "--id",
+              "4227942760"
+            ],
+            "observed_wall_seconds": 0.11439241701737046,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-rust-path-3.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-rust-path-3.stderr.log"
+          },
+          {
+            "wall_seconds": 0.06,
+            "user_seconds": 0.04,
+            "system_seconds": 0.01,
+            "peak_rss_kib": 51888,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/small/rust/catalog",
+              "path",
+              "/tmp/heap-independent-validation-20261212/small/rust/fixture.duckdb",
+              "--id",
+              "4227942760"
+            ],
+            "observed_wall_seconds": 0.11433124300674535,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-rust-path-4.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-rust-path-4.stderr.log"
+          }
+        ]
+      },
+      "mat": {
+        "summary": {
+          "runs": 5,
+          "wall_p50_seconds": 2.0439523810055107,
+          "wall_p95_seconds": 2.338665452989517,
+          "peak_rss_max_kib": 153136
+        },
+        "samples": [
+          {
+            "wall_seconds": 2.01,
+            "user_seconds": 3.43,
+            "system_seconds": 0.21,
+            "peak_rss_kib": 150444,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/small/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/small/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=path2gc 0xfc014968 -numberOfPaths 1",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.0423472600232344,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-mat-path-0.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-mat-path-0.stderr.log"
+          },
+          {
+            "wall_seconds": 2.32,
+            "user_seconds": 3.98,
+            "system_seconds": 0.3,
+            "peak_rss_kib": 151312,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/small/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/small/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=path2gc 0xfc014968 -numberOfPaths 1",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.338665452989517,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-mat-path-1.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-mat-path-1.stderr.log"
+          },
+          {
+            "wall_seconds": 2.09,
+            "user_seconds": 3.6,
+            "system_seconds": 0.23,
+            "peak_rss_kib": 145188,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/small/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/small/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=path2gc 0xfc014968 -numberOfPaths 1",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.1358844509813935,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-mat-path-2.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-mat-path-2.stderr.log"
+          },
+          {
+            "wall_seconds": 2.02,
+            "user_seconds": 3.45,
+            "system_seconds": 0.16,
+            "peak_rss_kib": 152104,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/small/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/small/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=path2gc 0xfc014968 -numberOfPaths 1",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.032645952014718,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-mat-path-3.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-mat-path-3.stderr.log"
+          },
+          {
+            "wall_seconds": 2.0,
+            "user_seconds": 3.53,
+            "system_seconds": 0.16,
+            "peak_rss_kib": 153136,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/small/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/small/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=path2gc 0xfc014968 -numberOfPaths 1",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.0439523810055107,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-mat-path-4.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/small-mat-path-4.stderr.log"
+          }
+        ]
+      }
+    }
+  },
+  "medium": {
+    "object_id": "2406582912",
+    "object": {
+      "rust": {
+        "summary": {
+          "runs": 5,
+          "wall_p50_seconds": 0.06444563600234687,
+          "wall_p95_seconds": 0.11597702300059609,
+          "peak_rss_max_kib": 46208
+        },
+        "samples": [
+          {
+            "wall_seconds": 0.04,
+            "user_seconds": 0.02,
+            "system_seconds": 0.02,
+            "peak_rss_kib": 45748,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/medium/rust/catalog",
+              "object",
+              "/tmp/heap-independent-validation-20261212/medium/rust/fixture.duckdb",
+              "--id",
+              "2406582912"
+            ],
+            "observed_wall_seconds": 0.06421840100665577,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-rust-object-0.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-rust-object-0.stderr.log"
+          },
+          {
+            "wall_seconds": 0.05,
+            "user_seconds": 0.03,
+            "system_seconds": 0.01,
+            "peak_rss_kib": 45608,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/medium/rust/catalog",
+              "object",
+              "/tmp/heap-independent-validation-20261212/medium/rust/fixture.duckdb",
+              "--id",
+              "2406582912"
+            ],
+            "observed_wall_seconds": 0.06444563600234687,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-rust-object-1.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-rust-object-1.stderr.log"
+          },
+          {
+            "wall_seconds": 0.05,
+            "user_seconds": 0.04,
+            "system_seconds": 0.01,
+            "peak_rss_kib": 46128,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/medium/rust/catalog",
+              "object",
+              "/tmp/heap-independent-validation-20261212/medium/rust/fixture.duckdb",
+              "--id",
+              "2406582912"
+            ],
+            "observed_wall_seconds": 0.06443619102356024,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-rust-object-2.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-rust-object-2.stderr.log"
+          },
+          {
+            "wall_seconds": 0.06,
+            "user_seconds": 0.05,
+            "system_seconds": 0.01,
+            "peak_rss_kib": 46208,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/medium/rust/catalog",
+              "object",
+              "/tmp/heap-independent-validation-20261212/medium/rust/fixture.duckdb",
+              "--id",
+              "2406582912"
+            ],
+            "observed_wall_seconds": 0.11597702300059609,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-rust-object-3.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-rust-object-3.stderr.log"
+          },
+          {
+            "wall_seconds": 0.06,
+            "user_seconds": 0.03,
+            "system_seconds": 0.03,
+            "peak_rss_kib": 45860,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/medium/rust/catalog",
+              "object",
+              "/tmp/heap-independent-validation-20261212/medium/rust/fixture.duckdb",
+              "--id",
+              "2406582912"
+            ],
+            "observed_wall_seconds": 0.11487265798496082,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-rust-object-4.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-rust-object-4.stderr.log"
+          }
+        ]
+      },
+      "mat": {
+        "summary": {
+          "runs": 5,
+          "wall_p50_seconds": 2.0938486569793895,
+          "wall_p95_seconds": 2.5021137529984117,
+          "peak_rss_max_kib": 158768
+        },
+        "samples": [
+          {
+            "wall_seconds": 2.49,
+            "user_seconds": 4.37,
+            "system_seconds": 0.23,
+            "peak_rss_kib": 148828,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/medium/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/medium/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=list_objects 0x8f718a80",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.5021137529984117,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-mat-object-0.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-mat-object-0.stderr.log"
+          },
+          {
+            "wall_seconds": 2.0,
+            "user_seconds": 3.41,
+            "system_seconds": 0.21,
+            "peak_rss_kib": 145528,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/medium/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/medium/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=list_objects 0x8f718a80",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.034040966012981,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-mat-object-1.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-mat-object-1.stderr.log"
+          },
+          {
+            "wall_seconds": 2.0,
+            "user_seconds": 3.45,
+            "system_seconds": 0.21,
+            "peak_rss_kib": 147904,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/medium/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/medium/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=list_objects 0x8f718a80",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.0317700099840295,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-mat-object-2.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-mat-object-2.stderr.log"
+          },
+          {
+            "wall_seconds": 2.07,
+            "user_seconds": 3.55,
+            "system_seconds": 0.21,
+            "peak_rss_kib": 155792,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/medium/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/medium/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=list_objects 0x8f718a80",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.0990330269851256,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-mat-object-3.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-mat-object-3.stderr.log"
+          },
+          {
+            "wall_seconds": 2.07,
+            "user_seconds": 3.64,
+            "system_seconds": 0.17,
+            "peak_rss_kib": 158768,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/medium/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/medium/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=list_objects 0x8f718a80",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.0938486569793895,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-mat-object-4.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-mat-object-4.stderr.log"
+          }
+        ]
+      }
+    },
+    "path": {
+      "rust": {
+        "summary": {
+          "runs": 5,
+          "wall_p50_seconds": 0.4701149509928655,
+          "wall_p95_seconds": 0.5223401160037611,
+          "peak_rss_max_kib": 68888
+        },
+        "samples": [
+          {
+            "wall_seconds": 0.39,
+            "user_seconds": 0.45,
+            "system_seconds": 0.04,
+            "peak_rss_kib": 67452,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/medium/rust/catalog",
+              "path",
+              "/tmp/heap-independent-validation-20261212/medium/rust/fixture.duckdb",
+              "--id",
+              "2406582912"
+            ],
+            "observed_wall_seconds": 0.42056289000902325,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-rust-path-0.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-rust-path-0.stderr.log"
+          },
+          {
+            "wall_seconds": 0.41,
+            "user_seconds": 0.49,
+            "system_seconds": 0.03,
+            "peak_rss_kib": 68116,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/medium/rust/catalog",
+              "path",
+              "/tmp/heap-independent-validation-20261212/medium/rust/fixture.duckdb",
+              "--id",
+              "2406582912"
+            ],
+            "observed_wall_seconds": 0.41659790999256074,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-rust-path-1.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-rust-path-1.stderr.log"
+          },
+          {
+            "wall_seconds": 0.42,
+            "user_seconds": 0.5,
+            "system_seconds": 0.03,
+            "peak_rss_kib": 68888,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/medium/rust/catalog",
+              "path",
+              "/tmp/heap-independent-validation-20261212/medium/rust/fixture.duckdb",
+              "--id",
+              "2406582912"
+            ],
+            "observed_wall_seconds": 0.47382538398960605,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-rust-path-2.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-rust-path-2.stderr.log"
+          },
+          {
+            "wall_seconds": 0.43,
+            "user_seconds": 0.52,
+            "system_seconds": 0.03,
+            "peak_rss_kib": 67872,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/medium/rust/catalog",
+              "path",
+              "/tmp/heap-independent-validation-20261212/medium/rust/fixture.duckdb",
+              "--id",
+              "2406582912"
+            ],
+            "observed_wall_seconds": 0.4701149509928655,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-rust-path-3.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-rust-path-3.stderr.log"
+          },
+          {
+            "wall_seconds": 0.48,
+            "user_seconds": 0.57,
+            "system_seconds": 0.04,
+            "peak_rss_kib": 67256,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/medium/rust/catalog",
+              "path",
+              "/tmp/heap-independent-validation-20261212/medium/rust/fixture.duckdb",
+              "--id",
+              "2406582912"
+            ],
+            "observed_wall_seconds": 0.5223401160037611,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-rust-path-4.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-rust-path-4.stderr.log"
+          }
+        ]
+      },
+      "mat": {
+        "summary": {
+          "runs": 5,
+          "wall_p50_seconds": 2.1386422159848735,
+          "wall_p95_seconds": 2.244977211987134,
+          "peak_rss_max_kib": 160008
+        },
+        "samples": [
+          {
+            "wall_seconds": 2.21,
+            "user_seconds": 3.68,
+            "system_seconds": 0.24,
+            "peak_rss_kib": 158936,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/medium/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/medium/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=path2gc 0x8f718a80 -numberOfPaths 1",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.222830521990545,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-mat-path-0.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-mat-path-0.stderr.log"
+          },
+          {
+            "wall_seconds": 2.09,
+            "user_seconds": 3.55,
+            "system_seconds": 0.25,
+            "peak_rss_kib": 155296,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/medium/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/medium/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=path2gc 0x8f718a80 -numberOfPaths 1",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.1386422159848735,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-mat-path-1.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-mat-path-1.stderr.log"
+          },
+          {
+            "wall_seconds": 2.04,
+            "user_seconds": 3.51,
+            "system_seconds": 0.19,
+            "peak_rss_kib": 152280,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/medium/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/medium/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=path2gc 0x8f718a80 -numberOfPaths 1",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.0867630430147983,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-mat-path-2.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-mat-path-2.stderr.log"
+          },
+          {
+            "wall_seconds": 2.09,
+            "user_seconds": 3.59,
+            "system_seconds": 0.24,
+            "peak_rss_kib": 158484,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/medium/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/medium/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=path2gc 0x8f718a80 -numberOfPaths 1",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.1370109519921243,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-mat-path-3.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-mat-path-3.stderr.log"
+          },
+          {
+            "wall_seconds": 2.21,
+            "user_seconds": 3.8,
+            "system_seconds": 0.26,
+            "peak_rss_kib": 160008,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/medium/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/medium/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=path2gc 0x8f718a80 -numberOfPaths 1",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.244977211987134,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-mat-path-4.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-mat-path-4.stderr.log"
+          }
+        ]
+      }
+    }
+  },
+  "large": {
+    "object_id": "2161268608",
+    "object": {
+      "rust": {
+        "summary": {
+          "runs": 5,
+          "wall_p50_seconds": 0.06429091902100481,
+          "wall_p95_seconds": 0.06450502100051381,
+          "peak_rss_max_kib": 45592
+        },
+        "samples": [
+          {
+            "wall_seconds": 0.03,
+            "user_seconds": 0.02,
+            "system_seconds": 0.01,
+            "peak_rss_kib": 45060,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/large/rust/catalog",
+              "object",
+              "/tmp/heap-independent-validation-20261212/large/rust/fixture.duckdb",
+              "--id",
+              "2161268608"
+            ],
+            "observed_wall_seconds": 0.06423592800274491,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-object-0.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-object-0.stderr.log"
+          },
+          {
+            "wall_seconds": 0.04,
+            "user_seconds": 0.03,
+            "system_seconds": 0.0,
+            "peak_rss_kib": 45592,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/large/rust/catalog",
+              "object",
+              "/tmp/heap-independent-validation-20261212/large/rust/fixture.duckdb",
+              "--id",
+              "2161268608"
+            ],
+            "observed_wall_seconds": 0.0642116230155807,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-object-1.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-object-1.stderr.log"
+          },
+          {
+            "wall_seconds": 0.04,
+            "user_seconds": 0.03,
+            "system_seconds": 0.0,
+            "peak_rss_kib": 45380,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/large/rust/catalog",
+              "object",
+              "/tmp/heap-independent-validation-20261212/large/rust/fixture.duckdb",
+              "--id",
+              "2161268608"
+            ],
+            "observed_wall_seconds": 0.06429091902100481,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-object-2.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-object-2.stderr.log"
+          },
+          {
+            "wall_seconds": 0.04,
+            "user_seconds": 0.02,
+            "system_seconds": 0.01,
+            "peak_rss_kib": 45196,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/large/rust/catalog",
+              "object",
+              "/tmp/heap-independent-validation-20261212/large/rust/fixture.duckdb",
+              "--id",
+              "2161268608"
+            ],
+            "observed_wall_seconds": 0.06430766300763935,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-object-3.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-object-3.stderr.log"
+          },
+          {
+            "wall_seconds": 0.04,
+            "user_seconds": 0.02,
+            "system_seconds": 0.03,
+            "peak_rss_kib": 45292,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/large/rust/catalog",
+              "object",
+              "/tmp/heap-independent-validation-20261212/large/rust/fixture.duckdb",
+              "--id",
+              "2161268608"
+            ],
+            "observed_wall_seconds": 0.06450502100051381,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-object-4.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-object-4.stderr.log"
+          }
+        ]
+      },
+      "mat": {
+        "summary": {
+          "runs": 5,
+          "wall_p50_seconds": 2.1895962209964637,
+          "wall_p95_seconds": 2.732975229009753,
+          "peak_rss_max_kib": 162292
+        },
+        "samples": [
+          {
+            "wall_seconds": 2.09,
+            "user_seconds": 3.52,
+            "system_seconds": 0.2,
+            "peak_rss_kib": 154360,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/large/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/large/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=list_objects 0x80d25780",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.1112690410227515,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-mat-object-0.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-mat-object-0.stderr.log"
+          },
+          {
+            "wall_seconds": 2.7,
+            "user_seconds": 3.85,
+            "system_seconds": 0.28,
+            "peak_rss_kib": 151012,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/large/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/large/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=list_objects 0x80d25780",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.732975229009753,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-mat-object-1.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-mat-object-1.stderr.log"
+          },
+          {
+            "wall_seconds": 2.4,
+            "user_seconds": 4.13,
+            "system_seconds": 0.24,
+            "peak_rss_kib": 162292,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/large/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/large/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=list_objects 0x80d25780",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.449316660990007,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-mat-object-2.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-mat-object-2.stderr.log"
+          },
+          {
+            "wall_seconds": 1.99,
+            "user_seconds": 3.44,
+            "system_seconds": 0.22,
+            "peak_rss_kib": 151480,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/large/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/large/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=list_objects 0x80d25780",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 1.9949714340036735,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-mat-object-3.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-mat-object-3.stderr.log"
+          },
+          {
+            "wall_seconds": 2.14,
+            "user_seconds": 3.62,
+            "system_seconds": 0.23,
+            "peak_rss_kib": 151268,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/large/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/large/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=list_objects 0x80d25780",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.1895962209964637,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-mat-object-4.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-mat-object-4.stderr.log"
+          }
+        ]
+      }
+    },
+    "path": {
+      "rust": {
+        "summary": {
+          "runs": 5,
+          "wall_p50_seconds": 1.839450704981573,
+          "wall_p95_seconds": 2.0966396090225317,
+          "peak_rss_max_kib": 103648
+        },
+        "samples": [
+          {
+            "wall_seconds": 2.06,
+            "user_seconds": 3.07,
+            "system_seconds": 0.07,
+            "peak_rss_kib": 103648,
+            "exit_code": 3,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/large/rust/catalog",
+              "path",
+              "/tmp/heap-independent-validation-20261212/large/rust/fixture.duckdb",
+              "--id",
+              "2161268608"
+            ],
+            "observed_wall_seconds": 2.0966396090225317,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-path-0.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-path-0.stderr.log"
+          },
+          {
+            "wall_seconds": 1.82,
+            "user_seconds": 2.7,
+            "system_seconds": 0.08,
+            "peak_rss_kib": 102888,
+            "exit_code": 3,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/large/rust/catalog",
+              "path",
+              "/tmp/heap-independent-validation-20261212/large/rust/fixture.duckdb",
+              "--id",
+              "2161268608"
+            ],
+            "observed_wall_seconds": 1.839450704981573,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-path-1.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-path-1.stderr.log"
+          },
+          {
+            "wall_seconds": 1.94,
+            "user_seconds": 2.85,
+            "system_seconds": 0.1,
+            "peak_rss_kib": 102556,
+            "exit_code": 3,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/large/rust/catalog",
+              "path",
+              "/tmp/heap-independent-validation-20261212/large/rust/fixture.duckdb",
+              "--id",
+              "2161268608"
+            ],
+            "observed_wall_seconds": 1.9797414329950698,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-path-2.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-path-2.stderr.log"
+          },
+          {
+            "wall_seconds": 1.81,
+            "user_seconds": 2.63,
+            "system_seconds": 0.11,
+            "peak_rss_kib": 102364,
+            "exit_code": 3,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/large/rust/catalog",
+              "path",
+              "/tmp/heap-independent-validation-20261212/large/rust/fixture.duckdb",
+              "--id",
+              "2161268608"
+            ],
+            "observed_wall_seconds": 1.831656326976372,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-path-3.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-path-3.stderr.log"
+          },
+          {
+            "wall_seconds": 1.79,
+            "user_seconds": 2.64,
+            "system_seconds": 0.08,
+            "peak_rss_kib": 103308,
+            "exit_code": 3,
+            "command": [
+              "/root/code/heapdump-rs/target/static/release/heapdump",
+              "--format",
+              "json",
+              "--catalog-dir",
+              "/tmp/heap-independent-validation-20261212/large/rust/catalog",
+              "path",
+              "/tmp/heap-independent-validation-20261212/large/rust/fixture.duckdb",
+              "--id",
+              "2161268608"
+            ],
+            "observed_wall_seconds": 1.8352627489948645,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-path-4.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-rust-path-4.stderr.log"
+          }
+        ]
+      },
+      "mat": {
+        "summary": {
+          "runs": 5,
+          "wall_p50_seconds": 2.442999285995029,
+          "wall_p95_seconds": 2.659779959009029,
+          "peak_rss_max_kib": 194096
+        },
+        "samples": [
+          {
+            "wall_seconds": 2.24,
+            "user_seconds": 3.87,
+            "system_seconds": 0.21,
+            "peak_rss_kib": 194096,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/large/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/large/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=path2gc 0x80d25780 -numberOfPaths 1",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.2892903920146637,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-mat-path-0.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-mat-path-0.stderr.log"
+          },
+          {
+            "wall_seconds": 2.35,
+            "user_seconds": 3.82,
+            "system_seconds": 0.27,
+            "peak_rss_kib": 190440,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/large/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/large/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=path2gc 0x80d25780 -numberOfPaths 1",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.3942478980170563,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-mat-path-1.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-mat-path-1.stderr.log"
+          },
+          {
+            "wall_seconds": 2.41,
+            "user_seconds": 4.2,
+            "system_seconds": 0.29,
+            "peak_rss_kib": 191532,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/large/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/large/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=path2gc 0x80d25780 -numberOfPaths 1",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.442999285995029,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-mat-path-2.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-mat-path-2.stderr.log"
+          },
+          {
+            "wall_seconds": 2.63,
+            "user_seconds": 4.51,
+            "system_seconds": 0.3,
+            "peak_rss_kib": 190212,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/large/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/large/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=path2gc 0x80d25780 -numberOfPaths 1",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.659779959009029,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-mat-path-3.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-mat-path-3.stderr.log"
+          },
+          {
+            "wall_seconds": 2.6,
+            "user_seconds": 4.46,
+            "system_seconds": 0.38,
+            "peak_rss_kib": 190040,
+            "exit_code": 0,
+            "command": [
+              "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+              "-data",
+              "/tmp/heap-independent-validation-20261212/large/mat-workspace",
+              "/tmp/heap-independent-validation-20261212/large/mat/fixture.hprof",
+              "-keep_unreachable_objects",
+              "-command=path2gc 0x80d25780 -numberOfPaths 1",
+              "-format=txt",
+              "-unzip",
+              "-limit=1000",
+              "org.eclipse.mat.api:query",
+              "-vmargs",
+              "-Xmx2g",
+              "-XX:ActiveProcessorCount=2",
+              "-Djava.awt.headless=true",
+              "-Duser.language=en",
+              "-Duser.country=US"
+            ],
+            "observed_wall_seconds": 2.613213956996333,
+            "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-mat-path-4.stdout.log",
+            "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/large-mat-path-4.stderr.log"
+          }
+        ]
+      }
+    }
+  }
+}

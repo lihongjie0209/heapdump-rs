@@ -1,0 +1,28 @@
+{
+  "wall_seconds": 2.76,
+  "user_seconds": 4.66,
+  "system_seconds": 0.31,
+  "peak_rss_kib": 154044,
+  "exit_code": 0,
+  "command": [
+    "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+    "-data",
+    "/tmp/heap-independent-validation-20261212/small/mat-workspace",
+    "/tmp/heap-independent-validation-20261212/small/mat/fixture.hprof",
+    "-keep_unreachable_objects",
+    "-command=oql \"SELECT n.number FROM DumpFixture$Node n WHERE n.@clazz.name LIKE \\\"Node\\\"\"",
+    "-format=txt",
+    "-unzip",
+    "-limit=1000",
+    "org.eclipse.mat.api:query",
+    "-vmargs",
+    "-Xmx2g",
+    "-XX:ActiveProcessorCount=2",
+    "-Djava.awt.headless=true",
+    "-Duser.language=en",
+    "-Duser.country=US"
+  ],
+  "observed_wall_seconds": 2.814259344013408,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/mat-semantic-regex_substring.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/mat-semantic-regex_substring.stderr.log"
+}

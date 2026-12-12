@@ -1,0 +1,28 @@
+{
+  "wall_seconds": 2.07,
+  "user_seconds": 3.64,
+  "system_seconds": 0.17,
+  "peak_rss_kib": 158768,
+  "exit_code": 0,
+  "command": [
+    "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+    "-data",
+    "/tmp/heap-independent-validation-20261212/medium/mat-workspace",
+    "/tmp/heap-independent-validation-20261212/medium/mat/fixture.hprof",
+    "-keep_unreachable_objects",
+    "-command=list_objects 0x8f718a80",
+    "-format=txt",
+    "-unzip",
+    "-limit=1000",
+    "org.eclipse.mat.api:query",
+    "-vmargs",
+    "-Xmx2g",
+    "-XX:ActiveProcessorCount=2",
+    "-Djava.awt.headless=true",
+    "-Duser.language=en",
+    "-Duser.country=US"
+  ],
+  "observed_wall_seconds": 2.0938486569793895,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-mat-object-4.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/medium-mat-object-4.stderr.log"
+}

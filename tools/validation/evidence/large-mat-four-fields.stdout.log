@@ -1,0 +1,17 @@
+
+[INFO] Started opening dump /tmp/heap-independent-validation-20261212/large/mat/fixture.hprof at 2026-12-12T06:16:54.002053462Z[UTC]
+[Task: Reopening parsed heap dump file
+[.........]
+
+Subtask: Single Query
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+SELECT n.number, n.next, n.shared, n.payload FROM OBJECTS 0x80d25780 n 
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+SELECT n.number, n.next, n.shared, n.payload FROM OBJECTS 0x80d25780 n : Selecting
+[

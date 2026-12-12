@@ -1,0 +1,22 @@
+{
+  "wall_seconds": 3.49,
+  "user_seconds": 1.7,
+  "system_seconds": 0.51,
+  "peak_rss_kib": 172608,
+  "exit_code": 0,
+  "command": [
+    "/root/code/heapdump-rs/target/static/release/heapdump",
+    "--format",
+    "json",
+    "--catalog-dir",
+    "/tmp/heap-independent-validation-20261212/offline/catalog",
+    "import",
+    "/tmp/heap-parser-java.tCqqIO/fixture.hprof",
+    "--output",
+    "/tmp/heap-independent-validation-20261212/offline/heap.duckdb",
+    "--force"
+  ],
+  "observed_wall_seconds": 3.5055183270014822,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/no-runtime-import.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/no-runtime-import.stderr.log"
+}

@@ -1,0 +1,3 @@
+Your Query did not yield any result.
+
+SELECT n.number FROM DumpFixture$Node n WHERE (n.@clazz.name LIKE "Node")

@@ -1,0 +1,11 @@
+Class Name                                               | Shallow Heap | Retained Heap
+----------------------------------------------------------------------------------------
+ScaleFixture$Node @ 0x8f718a80                           |           32 |            80
+|- [0] ScaleFixture$Node[200000] @ 0x80000000            |      800,016 |     7,350,016
+|  |- ROOT class ScaleFixture @ 0x8f7179c0               |           16 |     7,350,504
+|  |  |- [0] java.lang.Object[1] @ 0x8f717a48 Unreachable|           24 |            24
+|  |  '- Total: 1 entry                                  |              |              
+|  '- Total: 1 entry                                     |              |              
+'- Total: 1 entry                                        |              |              
+Total: 1 entry                                           |              |              
+----------------------------------------------------------------------------------------

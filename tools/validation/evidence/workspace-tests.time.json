@@ -1,0 +1,19 @@
+{
+  "wall_seconds": 19.16,
+  "user_seconds": 22.77,
+  "system_seconds": 6.64,
+  "peak_rss_kib": 1247644,
+  "exit_code": 0,
+  "command": [
+    "cargo",
+    "test",
+    "--workspace",
+    "--locked",
+    "--no-default-features",
+    "-j",
+    "2"
+  ],
+  "observed_wall_seconds": 19.1711266549828,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/workspace-tests.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/workspace-tests.stderr.log"
+}

@@ -1,0 +1,11 @@
+Class Name                                                                   | Shallow Heap | Retained Heap
+------------------------------------------------------------------------------------------------------------
+ScaleFixture$Node @ 0x80d25780                                               |           32 |            80
+|- [0] ScaleFixture$Node[1000000] @ 0x80000000                               |    4,000,016 |    36,750,016
+|  |- ROOT class ScaleFixture @ 0x80dc0018                                   |           16 |    36,750,504
+|  |  |- appClass class sun.launcher.LauncherHelper @ 0xffebbbe0 System Class|          112 |           904
+|  |  '- Total: 1 entry                                                      |              |              
+|  '- Total: 1 entry                                                         |              |              
+'- Total: 1 entry                                                            |              |              
+Total: 1 entry                                                               |              |              
+------------------------------------------------------------------------------------------------------------

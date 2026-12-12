@@ -1,0 +1,20 @@
+{
+  "wall_seconds": 0.26,
+  "user_seconds": 0.27,
+  "system_seconds": 0.08,
+  "peak_rss_kib": 92484,
+  "exit_code": 0,
+  "command": [
+    "java",
+    "-Xmx2g",
+    "-XX:ActiveProcessorCount=2",
+    "-cp",
+    "/tmp/heap-independent-validation-20261212",
+    "ScaleFixture",
+    "1000000",
+    "/tmp/heap-independent-validation-20261212/large.hprof"
+  ],
+  "observed_wall_seconds": 0.26865968099446036,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/generate-large.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/generate-large.stderr.log"
+}

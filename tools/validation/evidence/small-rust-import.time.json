@@ -1,0 +1,23 @@
+{
+  "wall_seconds": 0.86,
+  "user_seconds": 0.63,
+  "system_seconds": 0.08,
+  "peak_rss_kib": 157152,
+  "exit_code": 0,
+  "command": [
+    "/root/code/heapdump-rs/target/static/release/heapdump",
+    "--catalog-dir",
+    "/tmp/heap-independent-validation-20261212/small/rust/catalog",
+    "--format",
+    "json",
+    "import",
+    "/tmp/heap-independent-validation-20261212/small.hprof",
+    "--output",
+    "/tmp/heap-independent-validation-20261212/small/rust/fixture.duckdb",
+    "--name",
+    "benchmark"
+  ],
+  "observed_wall_seconds": 0.9174860699858982,
+  "stdout": "/tmp/heap-independent-validation-20261212/small/rust-import.stdout.log",
+  "stderr": "/tmp/heap-independent-validation-20261212/small/rust-import.stderr.log"
+}

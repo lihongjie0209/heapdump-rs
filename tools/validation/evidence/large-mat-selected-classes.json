@@ -1,0 +1,12 @@
+[
+  {
+    "class_name": "ScaleFixture$Node",
+    "count": "1000000",
+    "shallow_size": "32000000"
+  },
+  {
+    "class_name": "ScaleFixture$Node[]",
+    "count": "1",
+    "shallow_size": "4000016"
+  }
+]

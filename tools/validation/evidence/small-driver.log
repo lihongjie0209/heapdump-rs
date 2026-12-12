@@ -1,0 +1,19 @@
+{
+  "output": "/tmp/heap-independent-validation-20261212/small",
+  "mat_first": 2.49960634400486,
+  "mat_reopen": {
+    "runs": 5,
+    "wall_p50_seconds": 2.004520971997408,
+    "wall_p95_seconds": 2.3424802079971414,
+    "peak_rss_max_kib": 158352
+  },
+  "selected_classes": [
+    {
+      "class_name": "DumpFixture$Node",
+      "count": "3",
+      "shallow_size": "96"
+    }
+  ],
+  "rust_measured": true,
+  "performance_gate": "not_evaluated_due_to_semantic_and_output_differences"
+}

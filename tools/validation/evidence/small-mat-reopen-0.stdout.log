@@ -1,0 +1,17 @@
+
+[INFO] Started opening dump /tmp/heap-independent-validation-20261212/small/mat/fixture.hprof at 2026-12-12T06:11:13.107274662Z[UTC]
+[Task: Reopening parsed heap dump file
+[.........]
+
+Subtask: Single Query
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+Histogram 'DumpFixture.* '
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+Histogram 'DumpFixture.* ': building histogram
+[

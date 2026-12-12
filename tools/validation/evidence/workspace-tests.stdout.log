@@ -1,0 +1,164 @@
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 18 tests
+test all_unsigned_id_bits_are_preserved ... ok
+test cancellation_is_a_partial_query_outcome ... ok
+test dangling_edges_roots_and_missing_classes_are_diagnosed ... ok
+test depth_and_visit_limits_are_distinct_from_unreachable ... ok
+test depth_boundary_without_unseen_predecessors_is_not_truncated ... ok
+test analysis_honors_cancellation_after_work_has_started ... ok
+test empty_snapshot_is_a_valid_empty_analysis ... ok
+test histogram_covers_unreachable_objects_but_retained_does_not ... ok
+test histogram_size_overflow_returns_a_typed_error ... ok
+test invalid_identity_is_rejected_without_panicking ... ok
+test multi_root_diamond_cycles_duplicates_and_weak_edges_match_removal_definition ... ok
+test deterministic_random_graphs_match_independent_dominator_and_retained_oracle ... ok
+test root_target_has_zero_edge_path_with_one_visit ... ok
+test shortest_root_path_excludes_a_weak_shortcut_and_preserves_edge_labels ... ok
+test unknown_target_is_an_error ... ok
+test unreachable_marker_is_not_a_root_under_either_reference_policy ... ok
+test zero_visit_budget_does_not_visit_even_a_root ... ok
+test one_hundred_thousand_node_chain_does_not_recurse ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+
+
+running 8 tests
+test app::tests::addresses_are_not_rounded_through_f64 ... ok
+test args::tests::sql_and_oql_are_exclusive ... ok
+test args::tests::pagination_is_bounded_and_global_flags_work_after_commands ... ok
+test catalog::tests::corrupt_catalog_is_not_silently_replaced ... ok
+test args::tests::standalone_query_parser_needs_no_database ... ok
+test catalog::tests::duplicate_names_do_not_replace_another_entry ... ok
+test catalog::tests::registry_survives_reopen_and_preserves_u64 ... ok
+test catalog::tests::unregister_does_not_remove_data ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 4 tests
+test depth_limits_are_explicit_and_do_not_mean_unreachable ... ok
+test query_languages_reach_common_ir_and_errors_keep_envelope ... ok
+test import_reopen_query_arrays_without_source_or_runtime_environment ... ok
+test repeated_import_reuses_database_and_bad_force_preserves_old_results ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.24s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 16 tests
+test all_primitive_types_preserve_signed_values_nan_infinity_and_null_slots ... ok
+test all_standard_and_supported_android_roots_keep_context_and_duplicates ... ok
+test cancellation_is_typed_and_array_reader_checks_record_identity ... ok
+test constant_pool_signers_protection_loader_and_reserved_class_references_are_retained ... ok
+test bad_inheritance_and_instance_lengths_are_rejected ... ok
+test empty_arrays_and_oversized_payload_counts_are_checked_without_allocating_payloads ... ok
+test four_and_eight_byte_ids_inheritance_static_fields_and_parallel_array_edges ... ok
+test modified_utf8_names_preserve_null_and_supplementary_characters ... ok
+test invalid_identifier_width_unknown_heap_tag_and_unterminated_segments_fail ... ok
+test newer_hprof_header_variants_and_unknown_framed_records_are_safe ... ok
+test reference_referent_is_weak_but_same_named_application_field_is_strong ... ok
+test segmented_and_multiple_snapshots_do_not_merge_objects ... ok
+test stack_frames_traces_threads_and_ended_threads_are_retained ... ok
+test string_previews_handle_legacy_char_latin1_and_utf16_only_with_known_byte_order ... ok
+test thread_names_are_resolved_from_thread_fields_when_start_thread_record_is_absent ... ok
+test record_headers_and_payload_truncations_return_errors_without_panics ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 15 tests
+test addresses_preserve_all_u64_bits_and_normalize ... ok
+test class_patterns_arrays_and_special_attributes ... ok
+test bounded_nesting_and_input_size ... ok
+test languages_produce_equivalent_scalar_ir ... ok
+test mat_internal_ids_and_class_objects_are_explicitly_unsupported ... ok
+test mat_like_is_regex_while_sql_like_is_wildcard ... ok
+test mat_null_equality_lowers_without_changing_sql_unknown_semantics ... ok
+test mat_relational_like_binds_more_tightly_than_equality ... ok
+test precedence_is_boolean_then_comparison_then_arithmetic ... ok
+test strings_comments_unicode_and_exact_decimals ... ok
+test supported_sql_tables_aliases_null_and_functions ... ok
+test unsupported_oql_and_malformed_inputs_are_diagnostic ... ok
+test unsupported_sql_never_becomes_executable_ir ... ok
+test wildcard_function_arity_and_dereferences_are_rejected ... ok
+test deterministic_malformed_utf8_corpus_does_not_panic ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 13 tests
+test cancellation_during_import_rolls_back_and_removes_partial_database ... ok
+test cancellation_existing_output_and_bad_schema_do_not_destroy_data ... ok
+test ir_limit_is_a_total_window_and_cursor_is_relative_to_it ... ok
+test ir_or_predicate_cannot_escape_snapshot_and_unsupported_regex_is_explicit ... ok
+test numeric_fields_use_types_for_comparison_order_aggregate_and_null ... ok
+test oql_group_by_direct_field_has_consistent_projection_semantics ... ok
+test parser_style_class_fields_are_persisted_only_once ... ok
+test persisted_analysis_duplicates_and_weak_policy_are_correct ... ok
+test query_ir_executes_bound_literals_and_rejects_raw_sql ... ok
+test query_pagination_and_invalid_parameters_are_explicit ... ok
+test reopen_and_query_all_payloads_without_source ... ok
+test snapshot_ids_are_isolated_in_one_database ... ok
+test to_string_requires_complete_decoded_values_for_the_whole_source ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.52s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

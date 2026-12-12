@@ -1,0 +1,20 @@
+{
+  "wall_seconds": 0.07,
+  "user_seconds": 0.06,
+  "system_seconds": 0.01,
+  "peak_rss_kib": 20080,
+  "exit_code": 0,
+  "command": [
+    "/usr/bin/python3",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "tools/benchmark",
+    "-p",
+    "test_*.py"
+  ],
+  "observed_wall_seconds": 0.11476242399658076,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/benchmark-tests.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/benchmark-tests.stderr.log"
+}

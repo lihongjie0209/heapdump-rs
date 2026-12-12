@@ -1,0 +1,17 @@
+{
+  "wall_seconds": 1.44,
+  "user_seconds": 0.84,
+  "system_seconds": 0.57,
+  "peak_rss_kib": 49940,
+  "exit_code": 0,
+  "command": [
+    "/usr/bin/python3",
+    "/root/code/heapdump-rs/tools/qa/review_cli.py",
+    "--binary",
+    "/root/code/heapdump-rs/target/static/release/heapdump",
+    "--fault-publication"
+  ],
+  "observed_wall_seconds": 1.4817640819819644,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/fault-review.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/fault-review.stderr.log"
+}

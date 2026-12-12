@@ -1,0 +1,24 @@
+{
+  "output": "/tmp/heap-independent-validation-20261212/large",
+  "mat_first": 7.338502248981968,
+  "mat_reopen": {
+    "runs": 5,
+    "wall_p50_seconds": 2.2388768839882687,
+    "wall_p95_seconds": 2.287976574007189,
+    "peak_rss_max_kib": 186148
+  },
+  "selected_classes": [
+    {
+      "class_name": "ScaleFixture$Node",
+      "count": "1000000",
+      "shallow_size": "32000000"
+    },
+    {
+      "class_name": "ScaleFixture$Node[]",
+      "count": "1",
+      "shallow_size": "4000016"
+    }
+  ],
+  "rust_measured": true,
+  "performance_gate": "not_evaluated_due_to_semantic_and_output_differences"
+}

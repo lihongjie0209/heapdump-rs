@@ -1,0 +1,12 @@
+{
+  "binary": "/root/code/heapdump-rs/target/static/release/heapdump",
+  "binary_sha256": "ba8aef13b2046f27c8644d3a73b8fa5aa11d4e59da980d3720971578189c8fe7",
+  "source_revision": "e2f079e4f7c0144ea134013d92fa9462718c7d46",
+  "cpus": [
+    0,
+    1
+  ],
+  "uname": "Linux LAPTOP-5CGUPN3K 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux\n",
+  "meminfo": "MemTotal:       16208176 kB\nMemFree:         1424508 kB\nMemAvailable:   13513676 kB\nBuffers:          344536 kB\nCached:         11229352 kB\nSwapCached:        49548 kB\nActive:          9633804 kB\nInactive:        3117548 kB\nActive(anon):     538228 kB\nInactive(anon):   656936 kB\nActive(file):    9095576 kB\nInactive(file):  2460612 kB\nUnevictable:          80 kB\nMlocked:              80 kB\nSwapTotal:       4194304 kB\nSwapFree:        1330076 kB\nDirty:            205788 kB\nWriteback:             0 kB\nAnonPages:       1129556 kB\nMapped:           451468 kB\nShmem:             17688 kB\nKReclaimable:     781012 kB\nSlab:            1027152 kB\nSReclaimable:     781012 kB\nSUnreclaim:       246140 kB\nKernelStack:       35536 kB\nPageTables:        64152 kB\nSecPageTables:         0 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:    12298392 kB\nCommitted_AS:   20082552 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:       70540 kB\nVmallocChunk:          0 kB\nPercpu:            26880 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:         0 kB\nShmemHugePages:        0 kB\nShmemPmdMapped:        0 kB\nFileHugePages:    108544 kB\nFilePmdMapped:         0 kB\nBalloon:               0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\nDirectMap4k:      142336 kB\nDirectMap2M:    15415296 kB\nDirectMap1G:     9437184 kB\n",
+  "ldd": "\tlinux-vdso.so.1 (0x00007a0bedb7e000)\n\tlibgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007a0bedb2f000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007a0be9d17000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007a0be9a00000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007a0bedb80000)\n"
+}

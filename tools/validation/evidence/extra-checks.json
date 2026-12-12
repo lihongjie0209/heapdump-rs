@@ -1,0 +1,227 @@
+[
+  {
+    "name": "medium_four_fields",
+    "pass_": true,
+    "details": {
+      "code": "OK",
+      "data": {
+        "items": [
+          {
+            "declaring_class_id": "2406582584",
+            "name": "number",
+            "value": {
+              "type_name": "long",
+              "value": "9223372036854775807"
+            }
+          },
+          {
+            "declaring_class_id": "2406582584",
+            "name": "next",
+            "value": {
+              "type_name": "object",
+              "value": "2406582944"
+            }
+          },
+          {
+            "declaring_class_id": "2406582584",
+            "name": "shared",
+            "value": {
+              "type_name": "object",
+              "value": "2406582912"
+            }
+          },
+          {
+            "declaring_class_id": "2406582584",
+            "name": "payload",
+            "value": {
+              "type_name": "object",
+              "value": "2401214432"
+            }
+          }
+        ],
+        "next_offset": null,
+        "truncated": false
+      },
+      "message": "success"
+    }
+  },
+  {
+    "name": "medium_nodes",
+    "pass_": true,
+    "details": {
+      "code": "OK",
+      "data": {
+        "items": [
+          {
+            "n": "200000"
+          }
+        ],
+        "next_offset": null,
+        "truncated": false
+      },
+      "message": "success"
+    }
+  },
+  {
+    "name": "medium_null_payload",
+    "pass_": true,
+    "details": {
+      "code": "OK",
+      "data": {
+        "items": [
+          {
+            "n": "196875"
+          }
+        ],
+        "next_offset": null,
+        "truncated": false
+      },
+      "message": "success"
+    }
+  },
+  {
+    "name": "large_four_fields",
+    "pass_": true,
+    "details": {
+      "code": "OK",
+      "data": {
+        "items": [
+          {
+            "declaring_class_id": "2161902008",
+            "name": "number",
+            "value": {
+              "type_name": "long",
+              "value": "9223372036854775807"
+            }
+          },
+          {
+            "declaring_class_id": "2161902008",
+            "name": "next",
+            "value": {
+              "type_name": "object",
+              "value": "2161268576"
+            }
+          },
+          {
+            "declaring_class_id": "2161902008",
+            "name": "shared",
+            "value": {
+              "type_name": "object",
+              "value": "2161268608"
+            }
+          },
+          {
+            "declaring_class_id": "2161902008",
+            "name": "payload",
+            "value": {
+              "type_name": "object",
+              "value": "2393953904"
+            }
+          }
+        ],
+        "next_offset": null,
+        "truncated": false
+      },
+      "message": "success"
+    }
+  },
+  {
+    "name": "large_nodes",
+    "pass_": true,
+    "details": {
+      "code": "OK",
+      "data": {
+        "items": [
+          {
+            "n": "1000000"
+          }
+        ],
+        "next_offset": null,
+        "truncated": false
+      },
+      "message": "success"
+    }
+  },
+  {
+    "name": "large_null_payload",
+    "pass_": true,
+    "details": {
+      "code": "OK",
+      "data": {
+        "items": [
+          {
+            "n": "984375"
+          }
+        ],
+        "next_offset": null,
+        "truncated": false
+      },
+      "message": "success"
+    }
+  },
+  {
+    "name": "no_runtime_actual_import",
+    "pass_": true,
+    "details": {
+      "wall_seconds": 3.49,
+      "user_seconds": 1.7,
+      "system_seconds": 0.51,
+      "peak_rss_kib": 172608,
+      "exit_code": 0,
+      "command": [
+        "/root/code/heapdump-rs/target/static/release/heapdump",
+        "--format",
+        "json",
+        "--catalog-dir",
+        "/tmp/heap-independent-validation-20261212/offline/catalog",
+        "import",
+        "/tmp/heap-parser-java.tCqqIO/fixture.hprof",
+        "--output",
+        "/tmp/heap-independent-validation-20261212/offline/heap.duckdb",
+        "--force"
+      ],
+      "observed_wall_seconds": 3.5055183270014822,
+      "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/no-runtime-import.stdout.log",
+      "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/evidence/no-runtime-import.stderr.log"
+    }
+  },
+  {
+    "name": "explicit_delete_preserves_source",
+    "pass_": true,
+    "details": {
+      "code": "OK",
+      "data": {
+        "database_deleted": true,
+        "dump": {
+          "created_at": "1797056193",
+          "database_path": "/tmp/heap-independent-validation-20261212/offline/delete.duckdb",
+          "id": "4a14ffe6-a0fa-4f94-8f6a-04215c32f4e1",
+          "name": "delete-copy",
+          "source_name": "fixture.hprof",
+          "source_sha256": "f702c456a32d2b5734931ff9e9ecfccea0eed031fb1d81270c7ec3eb43bdf8d5",
+          "source_size": "5773512"
+        },
+        "removed": true
+      },
+      "message": "success"
+    }
+  },
+  {
+    "name": "depth_limit_explicit",
+    "pass_": true,
+    "details": {
+      "code": "QUERY_TRUNCATED",
+      "data": {
+        "edges": [],
+        "nodes": [],
+        "reason": "depth_limit",
+        "root": null,
+        "snapshot_index": 0,
+        "status": "depth_limit",
+        "truncated": true,
+        "visited_count": "1"
+      },
+      "message": "search budget reached; result is incomplete"
+    }
+  }
+]

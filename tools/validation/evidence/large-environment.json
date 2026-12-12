@@ -1,0 +1,20 @@
+{
+  "runner_sha256": "153eafbfe38cfab2d98f0138feaa4a17bc90cd632d359ec8d9347a21780d36f8",
+  "created_at_utc": "2026-12-12T06:11:44Z",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu_count": 18,
+  "dump": "/tmp/heap-independent-validation-20261212/large.hprof",
+  "dump_bytes": 71374818,
+  "dump_sha256": "f33b9f07eae3da2d69d0c637fe7994c41630a138839f9d41c7620517253d7273",
+  "mat_home": "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat",
+  "mat_plugin_files": [
+    "org.eclipse.mat.api_1.17.0.202606011933.jar"
+  ],
+  "java": "openjdk version \"21.0.11\" 2026-04-21 LTS\nOpenJDK Runtime Environment Temurin-21.0.11+10 (build 21.0.11+10-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.11+10 (build 21.0.11+10-LTS, mixed mode, sharing)",
+  "mat_xmx": "2g",
+  "mat_active_processor_count": 2,
+  "os_page_cache_flushed": false,
+  "first_copy_not_timed": true,
+  "metrics": "GNU time per child process plus high-resolution Python observed wall; process startup and report rendering included",
+  "comparison_scope": "prefix-filtered histogram retaining unreachable objects; retained root policies/size models must be reconciled separately"
+}
