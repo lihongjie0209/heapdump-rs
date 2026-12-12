@@ -1,0 +1,1 @@
+{"code":"OK","data":{"database_path":"/root/heapdump-rs-validation/20261212/runs/h2-p2-ab-3c88be6-20261212-05/02-a/independent/heap.native","schema_version":2,"snapshot_count":1,"source_name":"heap.hprof","source_sha256":"b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597","source_size":"9974245298"},"message":"success"}
