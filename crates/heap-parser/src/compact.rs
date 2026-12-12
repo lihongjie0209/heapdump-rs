@@ -58,6 +58,9 @@ pub fn scan_file_with_control(
 ) -> Result<CompactDump, ParseError> {
     check_cancel(cancelled)?;
     let mut source = Reader::new(File::open(path)?)?;
+    // File::open provides an independent OS file offset. File::try_clone would
+    // share the offset and let random symbol seeks invalidate the scan buffer.
+    let mut symbol_source = Reader::with_capacity(8192, File::open(path)?)?;
     let header = read_header(&mut source)?;
     let mut metadata = Metadata::default();
     let mut snapshots = Vec::new();
@@ -194,6 +197,7 @@ pub fn scan_file_with_control(
     for raw in snapshots {
         output.push(resolve_snapshot(
             &mut source,
+            &mut symbol_source,
             &header,
             &metadata,
             raw,
@@ -491,6 +495,7 @@ fn optional_symbol(source: &mut Reader, meta: &Metadata, id: u64) -> Result<Stri
 
 fn resolve_snapshot(
     source: &mut Reader,
+    symbol_source: &mut Reader,
     header: &Header,
     meta: &Metadata,
     mut raw: RawSnapshot,
@@ -508,18 +513,18 @@ fn resolve_snapshot(
             .class_names
             .get(&address)
             .ok_or_else(|| invalid(class.offset, "CLASS_DUMP has no LOAD_CLASS name"))?;
-        let name = normalize_class_name(&resolve_symbol(source, meta, name_id)?);
+        let name = normalize_class_name(&resolve_symbol(symbol_source, meta, name_id)?);
         let mut fields = Vec::new();
         for &(name, tag) in &class.fields {
             fields.push(FieldDescriptor {
-                name: resolve_symbol(source, meta, name)?,
+                name: resolve_symbol(symbol_source, meta, name)?,
                 type_name: type_name(tag)?.to_owned(),
             });
         }
         let mut statics = Vec::new();
         for (name, value) in &class.statics {
             statics.push(FieldValue {
-                name: resolve_symbol(source, meta, *name)?,
+                name: resolve_symbol(symbol_source, meta, *name)?,
                 declaring_class_id: address,
                 value: value.clone(),
             });
@@ -562,7 +567,7 @@ fn resolve_snapshot(
             for &(name, tag) in &parent.fields {
                 fields.push(FieldLayout {
                     declaring_class: current,
-                    name: resolve_symbol(source, meta, name)?,
+                    name: resolve_symbol(symbol_source, meta, name)?,
                     type_tag: tag,
                 });
             }
@@ -758,9 +763,9 @@ fn resolve_snapshot(
             id,
             StackFrame {
                 id,
-                method_name: optional_symbol(source, meta, method)?,
-                signature: optional_symbol(source, meta, signature)?,
-                source_file: optional_symbol(source, meta, file)?,
+                method_name: optional_symbol(symbol_source, meta, method)?,
+                signature: optional_symbol(symbol_source, meta, signature)?,
+                source_file: optional_symbol(symbol_source, meta, file)?,
                 class_serial,
                 line_number,
             },
@@ -773,7 +778,7 @@ fn resolve_snapshot(
             HeapThread {
                 serial,
                 object_id,
-                name: optional_symbol(source, meta, name)?,
+                name: optional_symbol(symbol_source, meta, name)?,
                 stack_trace_serial: Some(trace),
             },
         );

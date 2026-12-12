@@ -1166,3 +1166,121 @@ fn compact_lazy_reads_bound_prefetch_to_record_extent_and_small_page_cap() {
     bad.payload_len = 1;
     assert!(heap_parser::compact::read_array(&mut source, &dump.header, &bad, 0, 1).is_err());
 }
+
+#[test]
+fn compact_random_symbol_reads_preserve_scan_offsets_across_snapshots_and_far_metadata() {
+    let mut f = Fixture::new(8);
+    f.string(101, "number-中文");
+    let classes = f.class(10, "example/Node", 0, &[(101, 10), (102, 2)], &[]);
+    // Symbols may appear after class declarations and on opposite sides of the
+    // scan buffer. Metadata resolution must not move the instance reader's FD.
+    f.record(0x77, &vec![0; 1024 * 1024 + 17]);
+    f.string(102, "next");
+    let mut payload = 42i32.to_be_bytes().to_vec();
+    payload.extend(f.id(100));
+    let mut first = classes.clone();
+    first.extend(f.instance(99, 10, &payload));
+    let mut payload = 43i32.to_be_bytes().to_vec();
+    payload.extend(f.id(0));
+    first.extend(f.instance(100, 10, &payload));
+    first.extend(f.root(0xff, 99));
+    f.record(0x1c, &first);
+    f.record(0x2c, &[]);
+    f.record(0x77, &vec![0; 1024 * 1024 + 31]);
+    for (id, name) in [
+        (103, "run-🦀"),
+        (104, "()V"),
+        (105, "File.java"),
+        (106, "worker-中文"),
+    ] {
+        f.string(id, name);
+    }
+    let mut frame = f.id(55);
+    for id in [103, 104, 105] {
+        frame.extend(f.id(id));
+    }
+    frame.extend(1u32.to_be_bytes());
+    frame.extend(7u32.to_be_bytes());
+    f.record(4, &frame);
+    let mut trace = 9u32.to_be_bytes().to_vec();
+    trace.extend(7u32.to_be_bytes());
+    trace.extend(1u32.to_be_bytes());
+    trace.extend(f.id(55));
+    f.record(5, &trace);
+    let mut thread = 7u32.to_be_bytes().to_vec();
+    thread.extend(f.id(199));
+    thread.extend(9u32.to_be_bytes());
+    thread.extend(f.id(106));
+    thread.extend(f.id(0));
+    thread.extend(f.id(0));
+    f.record(0xa, &thread);
+    let mut second = classes;
+    let mut payload = (-17i32).to_be_bytes().to_vec();
+    payload.extend(f.id(0));
+    second.extend(f.instance(199, 10, &payload));
+    second.extend(f.root(8, 199));
+    f.record(0xc, &second);
+    let file = f.write();
+    let oracle = parse_file(file.path()).unwrap();
+    let compact = heap_parser::compact::scan_file_with_control(file.path(), &|| false).unwrap();
+    assert_eq!(compact.snapshots.len(), 2);
+    let mut source = std::io::Cursor::new(f.data);
+    for (snapshot, old) in compact.snapshots.iter().zip(&oracle.snapshots) {
+        assert_eq!(
+            serde_json::to_value(&snapshot.metadata.classes).unwrap(),
+            serde_json::to_value(&old.classes).unwrap()
+        );
+        assert_eq!(
+            serde_json::to_value(&snapshot.metadata.frames).unwrap(),
+            serde_json::to_value(&old.frames).unwrap()
+        );
+        assert_eq!(
+            serde_json::to_value(&snapshot.metadata.threads).unwrap(),
+            serde_json::to_value(&old.threads).unwrap()
+        );
+        assert_eq!(snapshot.metadata.stack_traces, old.stack_traces);
+        for object in snapshot
+            .objects
+            .iter()
+            .filter(|o| o.kind == heap_model::compact::ObjectKind::Instance)
+        {
+            let fields = heap_parser::compact::read_fields(
+                &mut source,
+                &compact.header,
+                &snapshot.metadata,
+                object,
+                0,
+                100,
+            )
+            .unwrap();
+            assert_eq!(
+                serde_json::to_value(&fields).unwrap(),
+                serde_json::to_value(&old.objects[&object.address].fields).unwrap()
+            );
+        }
+        let mut expected: Vec<_> = old
+            .references
+            .iter()
+            .map(|e| (e.source, e.target, e.label.clone(), e.strength.clone()))
+            .collect();
+        let mut actual: Vec<_> = snapshot
+            .edges
+            .iter()
+            .map(|e| {
+                (
+                    e.source,
+                    e.target,
+                    compact_label(e, snapshot),
+                    if e.strength == heap_model::compact::EdgeStrength::Strong {
+                        "strong".to_owned()
+                    } else {
+                        "weak".to_owned()
+                    },
+                )
+            })
+            .collect();
+        expected.sort();
+        actual.sort();
+        assert_eq!(actual, expected);
+    }
+}
