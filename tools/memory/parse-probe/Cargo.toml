@@ -1,0 +1,15 @@
+[package]
+name = "heap-parse-probe"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+
+[features]
+packed-import = []
+
+[dependencies]
+heap-model = { path = "../../../crates/heap-model" }
+heap-parser = { path = "../../../crates/heap-parser" }
+serde_json = "1"
+sha2 = "=0.10.9"

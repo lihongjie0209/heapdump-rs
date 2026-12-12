@@ -6,6 +6,10 @@
 
 原生实现闭环及标签修复已在 `6ef8d8a` 集成，105项工作区测试通过，五次独立真实规模导入/精确签名验收完成。导入和内存改善、通用字段查询退化，见[NATIVE_PERFORMANCE_REPORT.md](NATIVE_PERFORMANCE_REPORT.md)。按用户最新要求不做旧格式兼容；DuckDB已退出当前工作区、依赖与CI。
 
+## 新一轮双Agent优化（进行中）
+
+用户已明确要求内存/速度两个独立Agent。HERDR新工作区perf-memory（wCC）与perf-speed（wCD）均从main620849b建立，保留旧工作区及未提交内容。内存线导入事实压缩契约、速度线私有整数compare单项已经root批准；root负责独立测试和整合。具体边界与只读大样本/小样本完整pipeline验证见[PARALLEL_PERFORMANCE_PLAN.md](PARALLEL_PERFORMANCE_PLAN.md)。以下保留上一轮已完成基线与测量。
+
 ## 当前性能迭代状态
 
 最新代码Q4（`0b163cb`）共127项工作区测试、fmt、all-target clippy、release独立运行及9项故障检查通过。当前格式RHEAP002，采用专用对象/边/CSR/类索引，内嵌原始HPROF；无需Java或DuckDB，不读取旧V1文件。用户允许调整布局与增加索引，不要求旧格式兼容。下文原型相关DuckDB段落仅作为历史。
