@@ -6,6 +6,10 @@
 
 原生实现闭环及标签修复已在 `6ef8d8a` 集成，105项工作区测试通过，五次独立真实规模导入/精确签名验收完成。导入和内存改善、通用字段查询退化，见[NATIVE_PERFORMANCE_REPORT.md](NATIVE_PERFORMANCE_REPORT.md)。按用户最新要求不做旧格式兼容；DuckDB已退出当前工作区、依赖与CI。
 
+## 追加优化已完成
+
+用户继续授权后，在新HERDR perf-memory-next/wCE与perf-speed-next/wCF分别实现writer图列延迟构建和typed字段直接读取。最终组合010383b，150测试/9QA通过；查询单项3.89→3.52秒，242MB完整导入RSS120.625→108.824MiB，导入wall1.26→1.27秒未提速。所有新旧样本保留，10GB完整导入及新版MAT对照仍未测。完整计划和证据见[CONTINUED_OPTIMIZATION_PLAN.md](CONTINUED_OPTIMIZATION_PLAN.md)与[CONTINUED_OPTIMIZATION_REPORT.md](CONTINUED_OPTIMIZATION_REPORT.md)。以下为前轮历史。
+
 ## 新一轮双Agent优化（已完成并独立验证）
 
 用户已明确要求内存/速度两个独立Agent。HERDR新工作区perf-memory（wCC）与perf-speed（wCD）均从main620849b建立，保留旧工作区及未提交内容。内存线导入事实压缩契约、速度线私有整数compare单项已经root批准；root负责独立测试和整合。具体边界与只读大样本/小样本完整pipeline验证见[PARALLEL_PERFORMANCE_PLAN.md](PARALLEL_PERFORMANCE_PLAN.md)。新增导入事实64/24字节与opaque行身份已集成；最终139项workspace测试和9项故障检查通过。10GB解析RSS降低30.86%，242MB完整导入RSS降低25.58%，10GB同库查询用时降低17.05%。10GB完整导入仍未复测，不用阶段结果替代。完整结果见[PARALLEL_PERFORMANCE_REPORT.md](PARALLEL_PERFORMANCE_REPORT.md)。以下保留上一轮已完成基线与测量。

@@ -1,0 +1,3 @@
+# Continued optimization final integration
+
+Product source010383b (typed field getter36f029c + bounded graph-column readback), binary SHAbaeb6ea1151f42c3002b4a78f5d118731be25274d42e45141b943885624ef7da; frozen atvar/perf-writer-columns-010383b/heapdump. Root ran150 workspace tests (one existing intentionally ignored release micro), workspacefmt/all-targetClippy-Dwarnings, release/ldd/nonexistentPATH version and9CLI fault/invariant checks successfully. Raw logs and unchanged fault fixture paths are retained here. No performance claim comes from these tests. Remote query15 and complete pilot16 are separate pinned A/B experiments; no10GB full-import or newMAT result is implied.

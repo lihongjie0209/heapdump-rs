@@ -11,3 +11,5 @@
 writer新窗口显式planned3GiB（六个既知文件合计约2.324GiB加日志余量），startup host>=83GiB/runtime>=80GiB；不是降低运行底线，也不删除旧数据。实际allocated<=3GiB，guest与RAM/swap/900s/owned group guard不变。容量不足就停止，不能静默使用planned0假装只读。root统一远端heavy窗口，cache仍/mnt/wsl-cache，-j2。
 
 此轮只相对各自冻结Rust基线；不复用上一轮时间、阶段结果或MAT倍率。若某项无RSS收益或速度退化，原样报告并决定是否保留实现。
+
+已完成：typed36f029c相对上一轮查询耗时3.89→3.52秒；writer010383b相对typed基线完整pilotRSS120.625→108.824MiB，但wall1.26→1.27秒无提速。最终150测试/9QA通过，全部完整哈希及输出门禁通过。独立原始证据和代价见[CONTINUED_OPTIMIZATION_REPORT.md](CONTINUED_OPTIMIZATION_REPORT.md)。

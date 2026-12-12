@@ -58,5 +58,15 @@
     "bytes": 8668,
     "sha256": "88dbc9933440632db326181e3618698096989742a5dd555e5b8ee4b2ab0c11b6",
     "records": 20
+  },
+  "root-h2-typed-field-ab-20261212-15.jsonl": {
+    "bytes": 9538,
+    "sha256": "e46a42c7d6bda86eb53747c073fe3c73719bcb305b3f7855ffaf9c288dc3edf2",
+    "records": 22
+  },
+  "root-h2-writer-columns-ab-20261212-16.jsonl": {
+    "bytes": 7911,
+    "sha256": "69d248b88caf5752c77d61e18fe5ff7030b79ca539747f012cd7cd0c9b196524",
+    "records": 18
   }
 }
