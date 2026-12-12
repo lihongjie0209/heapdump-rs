@@ -14,7 +14,7 @@ use heap_query::Source;
 use heap_query_exec::{
     ExecutionError, ExecutionErrorKind, QueryContext, QueryRow, QuerySource, RowStream, Scalar,
 };
-use heap_snapshot::{SnapshotFile, SnapshotView};
+use heap_snapshot::{ObjectHandle, SnapshotFile, SnapshotView};
 use serde_json::Value;
 
 use super::{BackendError, Result, native};
@@ -44,6 +44,7 @@ pub(super) fn execute(
         weak,
         analysis: OnceCell::new(),
         fields: RefCell::new(None),
+        object_handle: RefCell::new(None),
         cancelled: Arc::clone(&cancelled),
     };
     let context = QueryContext {
@@ -66,10 +67,24 @@ struct NativeSource<'a> {
     weak: bool,
     analysis: OnceCell<DenseAnalysis>,
     fields: RefCell<Option<(u64, Vec<FieldValue>)>>,
+    object_handle: RefCell<Option<(u32, ObjectHandle<'a>)>>,
     cancelled: Arc<AtomicBool>,
 }
 
 impl NativeSource<'_> {
+    fn object_fact(&self, dense: u32) -> std::result::Result<ObjectFact, ExecutionError> {
+        let cached = self.object_handle.borrow();
+        if let Some((id, handle)) = cached.as_ref()
+            && *id == dense
+        {
+            return Ok(handle.fact().clone());
+        }
+        drop(cached);
+        let handle = self.view.object_handle(dense).map_err(source_error)?;
+        let fact = handle.fact().clone();
+        *self.object_handle.borrow_mut() = Some((dense, handle));
+        Ok(fact)
+    }
     fn check_cancelled(&self) -> std::result::Result<(), ExecutionError> {
         if self.cancelled.load(Ordering::Relaxed) {
             Err(ExecutionError::new(
@@ -98,7 +113,7 @@ impl NativeSource<'_> {
         object_source: bool,
     ) -> std::result::Result<QueryRow, ExecutionError> {
         self.check_cancelled()?;
-        let object = self.view.object(id).map_err(source_error)?;
+        let object = self.object_fact(id)?;
         Ok(QueryRow {
             object_address: Some(object.address),
             columns: BTreeMap::from([
@@ -119,12 +134,12 @@ impl NativeSource<'_> {
                 .map_err(source_error)?
                 .ok_or_else(|| invalid("object not found"))?,
         };
-        Ok((dense, self.view.object(dense).map_err(source_error)?))
+        Ok((dense, self.object_fact(dense)?))
     }
     fn all_fields(&self, dense: u32) -> std::result::Result<Vec<FieldValue>, ExecutionError> {
         self.check_cancelled()?;
         // The supported HPROF field count is class-level and bounded, not a heap-sized allocation.
-        let object = self.view.object(dense).map_err(source_error)?;
+        let object = self.object_fact(dense)?;
         let count = if object.kind == heap_model::compact::ObjectKind::Class {
             self.view
                 .metadata()
@@ -145,10 +160,12 @@ impl NativeSource<'_> {
                 "object field layout exceeds query materialization budget",
             ));
         }
-        let values = self
-            .view
-            .field_values(dense, 0, 65536)
-            .map_err(source_error)?;
+        let cached = self.object_handle.borrow();
+        let (_, handle) = cached
+            .as_ref()
+            .filter(|(id, _)| *id == dense)
+            .ok_or_else(|| source_error("object metadata cache missing"))?;
+        let values = handle.field_values(0, 65536).map_err(source_error)?;
         Ok(values)
     }
     fn field(
@@ -164,7 +181,7 @@ impl NativeSource<'_> {
             .is_none_or(|(cached, _)| *cached != address)
         {
             let dense = if let Some(id) = dense_hint {
-                if self.view.object(id).map_err(source_error)?.address != address {
+                if self.object_fact(id)?.address != address {
                     return Err(invalid(
                         "source object identity does not match its dense index",
                     ));

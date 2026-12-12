@@ -266,12 +266,12 @@ fn several_field_projections_keep_object_identity_across_reference_cycles() {
     h.import();
     fs::remove_file(&h.source).unwrap();
     let data=h.ok(&["query","prod","--oql",
-        "SELECT n.number AS value, n.child.number AS child, n.child.child.number AS cycle FROM example.Node n ORDER BY n.number"]);
+        "SELECT n.number AS value, n.child.child.number AS cycle, n.child.number AS child, n.@objectAddress AS address FROM example.Node n ORDER BY n.number"]);
     assert_eq!(
         data["items"],
         serde_json::json!([
-            {"value":"7","child":"42","cycle":"7"},
-            {"value":"42","child":"7","cycle":"42"},
+            {"value":"7","child":"42","cycle":"7","address": CHILD.to_string()},
+            {"value":"42","child":"7","cycle":"42","address": NODE.to_string()},
         ])
     );
 }
