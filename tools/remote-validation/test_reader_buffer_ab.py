@@ -44,7 +44,7 @@ class ReaderBufferProtocol(unittest.TestCase):
         self.assertEqual(module.DB_BYTES, 16946302855)
         self.assertEqual(module.DB_SHA, '87f71154c750e344ac956894b22e869e390bdd709ea1bbdca56614243e0e6caa')
         self.assertEqual(module.WINDOW, 'root-h2-reader-q4-ab-20261212-09')
-        self.assertIsNone(module.CANDIDATE_SHA)
+        self.assertEqual(module.CANDIDATE_SHA, 'a0728a0e6fa50918806d5f56b2211b636dcb9bc79bcd766aebb8326232fe2c75')
         ast.parse(FILE.read_text())
 
 

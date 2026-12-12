@@ -13,8 +13,8 @@ from fresh_h2_large import GIB, QUERY, require
 from p2_ab import Guard, digest_range
 
 BASELINE_SHA='b549a09cde3c7ff8a6e143c13d6be6486b83bcc7a2be30c60dff9b48fd224fcc'
-CANDIDATE_SHA=None  # Root must freeze Q4 before execution.
-CANDIDATE_SOURCE=None
+CANDIDATE_SHA='a0728a0e6fa50918806d5f56b2211b636dcb9bc79bcd766aebb8326232fe2c75'
+CANDIDATE_SOURCE='0b163cb'
 WINDOW='root-h2-reader-q4-ab-20261212-09'
 DB_SHA='87f71154c750e344ac956894b22e869e390bdd709ea1bbdca56614243e0e6caa'
 DB_BYTES=16946302855

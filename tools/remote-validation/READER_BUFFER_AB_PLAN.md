@@ -38,3 +38,5 @@ python3 reader_buffer_ab.py --baseline FROZEN_M1 --candidate FROZEN_Q4
 ```
 
 本地4项纯测试通过：`python3 -m unittest discover -s tools/remote-validation -p test_reader_buffer_ab.py -v`。没有启动subprocess或远端操作。
+
+正式冻结：Q4 source `0b163cb`，SHA `a0728a0e6fa50918806d5f56b2211b636dcb9bc79bcd766aebb8326232fe2c75`，local `var/perf-q4-0b163cb/heapdump`。127项workspace测试、fmt、all-target clippy、release独立运行检查通过。None常量已固定，仍必须有效window09 lease。
