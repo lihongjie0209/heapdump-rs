@@ -529,3 +529,106 @@ fn cancellation_at_every_build_checkpoint_never_publishes_partial_file() {
         assert_eq!(fs::read_dir(&f.dir).unwrap().count(), 1);
     }
 }
+
+#[test]
+fn graph_and_analysis_control_cancel_before_and_during_dense_work() {
+    let mut f = fixture();
+    let mut bytes = b"JAVA PROFILE 1.0.2\0".to_vec();
+    bytes.extend(8u32.to_be_bytes());
+    bytes.extend(0u64.to_be_bytes());
+    let mut objects = Vec::new();
+    let mut edges = Vec::new();
+    for address in 1..=10000u64 {
+        let record = bytes.len() as u64;
+        bytes.push(0x21);
+        bytes.extend(address.to_be_bytes());
+        bytes.extend(0u32.to_be_bytes());
+        bytes.extend(900u64.to_be_bytes());
+        bytes.extend(0u32.to_be_bytes());
+        objects.push(ObjectFact {
+            address,
+            class_address: Some(900),
+            record_offset: record,
+            payload_offset: bytes.len() as u64,
+            payload_len: 0,
+            array_len: None,
+            kind: ObjectKind::Instance,
+            primitive_type: None,
+            shallow_size: 16,
+        });
+        if address > 1 {
+            edges.push(EdgeFact {
+                source: address - 1,
+                target: address,
+                site: ReferenceSite::Class,
+                strength: EdgeStrength::Strong,
+            });
+        }
+    }
+    fs::write(&f.source, &bytes).unwrap();
+    f.sha = format!("{:x}", Sha256::digest(&bytes));
+    let snapshot = &mut f.dump.snapshots[0];
+    snapshot.objects = objects;
+    snapshot.edges = edges;
+    snapshot.metadata.layouts.insert(900, vec![]);
+    snapshot.metadata.roots.truncate(1);
+    snapshot.metadata.roots[0].object_id = 1;
+    let file = SnapshotFile::create(&f.destination, &f.source, &f.sha, &f.dump, &|| false).unwrap();
+    let view = file.snapshot(0).unwrap();
+    assert!(matches!(
+        view.graph_with_control(false, &|| true),
+        Err(SnapshotError::Cancelled)
+    ));
+    assert!(matches!(
+        view.analysis_with_control(false, &|| true),
+        Err(SnapshotError::Cancelled)
+    ));
+    assert!(matches!(
+        view.analysis_with_control(true, &|| true),
+        Err(SnapshotError::Cancelled)
+    ));
+    let graph_calls = Cell::new(0);
+    let graph = view
+        .graph_with_control(true, &|| {
+            graph_calls.set(graph_calls.get() + 1);
+            false
+        })
+        .unwrap();
+    assert_eq!(graph.addresses.len(), 10000);
+    assert!(graph_calls.get() > 10);
+    let current = Cell::new(0);
+    assert!(matches!(
+        view.graph_with_control(true, &|| {
+            let n = current.get();
+            current.set(n + 1);
+            n >= graph_calls.get() / 2
+        }),
+        Err(SnapshotError::Cancelled)
+    ));
+    let current = Cell::new(0);
+    assert!(matches!(
+        view.analysis_with_control(false, &|| {
+            let n = current.get();
+            current.set(n + 1);
+            n >= 2
+        }),
+        Err(SnapshotError::Cancelled)
+    ));
+    let current = Cell::new(0);
+    assert!(
+        matches!(
+            view.analysis_with_control(true, &|| {
+                let n = current.get();
+                current.set(n + 1);
+                n >= graph_calls.get() + 2
+            }),
+            Err(SnapshotError::Cancelled)
+        ),
+        "same control reaches dense analyzer after graph construction"
+    );
+    assert_eq!(
+        view.analysis(false).unwrap().retained_sizes[0],
+        Some(160000)
+    );
+    assert_eq!(view.analysis(true).unwrap().retained_sizes[0], Some(160000));
+}

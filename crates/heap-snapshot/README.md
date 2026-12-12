@@ -21,7 +21,10 @@ object. Raw edge addresses deliberately preserve dangling references. Parallel
 edges, reference origins, strength and input order within adjacency are retained.
 Graph analysis excludes dangling edges and unreachable root markers, and records
 warnings. Strong analysis is persisted; including weak edges recomputes analysis
-read-only. The source fingerprint is verified while copying.
+read-only. `graph_with_control` and `analysis_with_control` check cancellation
+at entry and every 4,096 records during graph construction or analysis page reads,
+and pass the same control into dense analysis. Existing wrappers use an always
+false control. The source fingerprint is verified while copying.
 
 Opening loads only the bounded directory, including class/root/thread metadata,
 histogram and warnings. Object/edge/payload reads use at most 32 cached 16-KiB

@@ -1,4 +1,4 @@
-use crate::{Result, SnapshotError, SnapshotFileMetadata, format::*, invalid};
+use crate::{Result, SnapshotError, SnapshotFileMetadata, check, format::*, invalid};
 use heap_model::{FieldValue, Header, HeapValue, HistogramRow, compact::*};
 use sha2::{Digest, Sha256};
 use std::{
@@ -309,27 +309,39 @@ impl SnapshotView<'_> {
         Ok(count)
     }
     pub fn graph(&self, include_weak: bool) -> Result<DenseGraph> {
+        self.graph_with_control(include_weak, &|| false)
+    }
+    pub fn graph_with_control(
+        &self,
+        include_weak: bool,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<DenseGraph> {
+        check(cancelled)?;
+        const STEP: usize = 4096;
         let mut graph = DenseGraph::default();
         let n = self.object_count();
         graph.addresses.reserve(n);
         graph.shallow_sizes.reserve(n);
-        for start in (0..n).step_by(MAX_PAGE_ITEMS) {
-            for object in self.objects(start, MAX_PAGE_ITEMS)? {
+        for start in (0..n).step_by(STEP) {
+            check(cancelled)?;
+            for object in self.objects(start, STEP)? {
                 graph.addresses.push(object.address);
                 graph.shallow_sizes.push(object.shallow_size);
             }
         }
-        let ids: HashMap<u64, u32> = graph
-            .addresses
-            .iter()
-            .enumerate()
-            .map(|(i, a)| (*a, i as u32))
-            .collect();
+        let mut ids = HashMap::with_capacity(n);
+        for (i, address) in graph.addresses.iter().enumerate() {
+            if i % STEP == 0 {
+                check(cancelled)?;
+            }
+            ids.insert(*address, i as u32);
+        }
         let mut pairs = Vec::new();
         let mut out = vec![0u64; n + 1];
         let mut incoming = vec![0u64; n + 1];
-        for start in (0..self.dir().edges.count).step_by(MAX_PAGE_ITEMS) {
-            let count = (self.dir().edges.count - start).min(MAX_PAGE_ITEMS as u64) as usize;
+        for start in (0..self.dir().edges.count).step_by(STEP) {
+            check(cancelled)?;
+            let count = (self.dir().edges.count - start).min(STEP as u64) as usize;
             let bytes = self
                 .file
                 .read_at(self.dir().edges.at(start)?, count * EDGE_SIZE as usize)?;
@@ -346,14 +358,25 @@ impl SnapshotView<'_> {
             }
         }
         for i in 0..n {
+            if i % STEP == 0 {
+                check(cancelled)?;
+            }
             out[i + 1] += out[i];
             incoming[i + 1] += incoming[i];
         }
         graph.out_targets = vec![0; pairs.len()];
         graph.in_sources = vec![0; pairs.len()];
-        let mut oc = out.clone();
-        let mut ic = incoming.clone();
-        for (s, t) in pairs {
+        let mut oc = Vec::with_capacity(out.len());
+        let mut ic = Vec::with_capacity(incoming.len());
+        for (o, i) in out.chunks(STEP).zip(incoming.chunks(STEP)) {
+            check(cancelled)?;
+            oc.extend_from_slice(o);
+            ic.extend_from_slice(i);
+        }
+        for (index, (s, t)) in pairs.into_iter().enumerate() {
+            if index % STEP == 0 {
+                check(cancelled)?;
+            }
             graph.out_targets[oc[s as usize] as usize] = t;
             oc[s as usize] += 1;
             graph.in_sources[ic[t as usize] as usize] = s;
@@ -361,18 +384,38 @@ impl SnapshotView<'_> {
         }
         graph.out_offsets = out;
         graph.in_offsets = incoming;
-        graph.roots = self
-            .metadata()
-            .roots
-            .iter()
-            .filter(|r| r.kind != "unreachable")
-            .filter_map(|r| ids.get(&r.object_id).copied())
-            .collect();
+        for (index, root) in self.metadata().roots.iter().enumerate() {
+            if index % STEP == 0 {
+                check(cancelled)?;
+            }
+            if root.kind != "unreachable"
+                && let Some(&id) = ids.get(&root.object_id)
+            {
+                graph.roots.push(id);
+            }
+        }
+        check(cancelled)?;
         Ok(graph)
     }
     pub fn analysis(&self, include_weak: bool) -> Result<DenseAnalysis> {
+        self.analysis_with_control(include_weak, &|| false)
+    }
+    pub fn analysis_with_control(
+        &self,
+        include_weak: bool,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<DenseAnalysis> {
+        check(cancelled)?;
         if include_weak {
-            let mut result = heap_analyzer::analyze_dense(&self.graph(true)?, &|| false)?;
+            let mut result =
+                heap_analyzer::analyze_dense(&self.graph_with_control(true, cancelled)?, cancelled)
+                    .map_err(|error| {
+                        if matches!(error, heap_analyzer::AnalysisError::Cancelled) {
+                            SnapshotError::Cancelled
+                        } else {
+                            SnapshotError::Analysis(error)
+                        }
+                    })?;
             result.warnings.extend(self.dir().analysis_warnings.clone());
             return Ok(result);
         }
@@ -380,8 +423,9 @@ impl SnapshotView<'_> {
             warnings: self.dir().analysis_warnings.clone(),
             ..DenseAnalysis::default()
         };
-        for start in (0..self.object_count()).step_by(MAX_PAGE_ITEMS) {
-            let count = (self.object_count() - start).min(MAX_PAGE_ITEMS);
+        for start in (0..self.object_count()).step_by(4096) {
+            check(cancelled)?;
+            let count = (self.object_count() - start).min(4096);
             let bytes = self.file.read_at(
                 self.dir().analysis.at(start as u64)?,
                 count * ANALYSIS_SIZE as usize,
@@ -402,6 +446,7 @@ impl SnapshotView<'_> {
                 result.reachable.push(reachable);
             }
         }
+        check(cancelled)?;
         Ok(result)
     }
     pub fn histogram(&self) -> Result<Vec<HistogramRow>> {
