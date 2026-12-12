@@ -16,10 +16,18 @@
 
 | 阶段 | 单独修改 | 当前状态 |
 | --- | --- | --- |
-| P0 | 仅按需字段/数组buffer按记录范围限制，最大8KiB；import扫描仍1MiB | 54e0f53；106项测试通过，独立查询A/B待执行 |
-| W1 | 提前释放构建staging、复用offsets、复用端点get | b684ff4；107项测试通过，独立导入A/B待执行 |
-| W2 | 消费CompactDump所有权；写对象后释放原Vec，再映射一次边端点，释放原edges/map后建立CSR/LT | 独立实现中，尚未集成或声称收益 |
+| P0 | 仅按需字段/数组buffer按记录范围限制，最大8KiB；import扫描仍1MiB | 独立A/B完成：NULL 22.27→2.80秒；longmax 23.43→2.66秒 |
+| W1 | 提前释放构建staging、复用offsets、复用端点get | 独立A/B完成：RSS 551.2→401.5MiB，导入5.37→5.35秒，无明确速度收益 |
+| W2 | 消费CompactDump所有权；写对象后释放原Vec，再映射一次边端点，释放原edges/map后建立CSR/LT | 独立A/B完成：导入6.21→4.84秒，RSS 401.54→264.16MiB；文件大小不变 |
 
 每步冻结可执行体、源码和输入指纹，交错重复。P0先只比较查询，W1对照P0比较完整导入；W2另做同等验收。采样轮次的耗时不作为无采样发布性能。目标验收记录全部重复值、user/sys、RSS、文件大小及失败；不删除慢样本。
 
 完整导入包含CLI指纹、解析、内嵌原始数据、图分析、文件同步与发布；不把只解析时间称为导入。移除外部dump、只搬一个文件后的精确字段/数组/引用/根路径/idom是硬性门槛。缓存状态、共享WSL上其它项目负载和MAT输出/策略差异必须保留说明。
+
+## W2 当前验收结果
+
+独立新MAT对照见 [W2_FRESH_MAT_REPORT.md](../tools/validation/W2_FRESH_MAT_REPORT.md)。同一阶段原生完整导入中位4.04秒；导入加直方图流程4.05秒，对照MAT 11.89秒，两个中位数之比2.936倍。完整类扫描longmax投影4.71秒，对照MAT 7.31秒，仅1.552倍。不能把流程收益推广到全部查询，也不能用配对倍数的中位数替换两个中位数之比。
+
+300MiB目标已达到；约3秒导入和代表查询2倍目标尚未达到。文件353.39MiB，对照MAT原始dump加索引130.11MiB，约2.72倍。
+
+W2后火焰图与内核归因见 [NATIVE_FLAMEGRAPH.md](NATIVE_FLAMEGRAPH.md)，交互并排页见 [comparison.html](../tools/profiling/native/evidence/20261212-after-w2/comparison.html)。下一轮单独验证：Q1复用扫描时已有dense ID，W3复用连续引用的源端点映射，P1为metadata符号使用独立8KiB reader。它们尚无独立性能结论。保留fsync与原子发布保证。
