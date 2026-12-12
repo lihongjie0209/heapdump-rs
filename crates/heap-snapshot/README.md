@@ -77,3 +77,11 @@ Opening validates the class directory/section bounds and complete disjoint bucke
 coverage. Reads reject out-of-range or unsorted IDs (including page-boundary
 neighbors) and incorrect class membership. No full class vector is restored on
 open. Callers handle cancellation between bounded pages.
+
+A compact import may defer its missing-target warning to the writer. The runtime
+marker supplies the insertion position in metadata warnings; it is never stored.
+The writer reuses the existing mapped target result across all raw edges,
+including weak/parallel references, preserves the checked parser's exact warning
+text/order and validates the insertion position. Missing sources alone do not
+count as missing targets. Default checked imports and deferred imports with the
+same diagnostic produce identical V2 bytes.

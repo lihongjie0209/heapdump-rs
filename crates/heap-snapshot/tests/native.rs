@@ -1128,3 +1128,155 @@ fn v2_class_directory_and_lazy_members_reject_corrupt_bounds_order_and_membershi
         "page boundary duplicate rejected"
     );
 }
+
+#[test]
+fn deferred_target_diagnostic_is_byte_exact_with_prevalidated_warnings() {
+    let f = fixture();
+    let mut deferred = f.dump.clone();
+    let snapshot = &mut deferred.snapshots[0];
+    snapshot.metadata.warnings = vec![
+        "before-0".into(),
+        "before-1".into(),
+        "after-0".into(),
+        "after-1".into(),
+    ];
+    snapshot.deferred_reference_warning = Some(2);
+    let weak = EdgeFact {
+        source: BIG,
+        target: 9999,
+        site: ReferenceSite::Reserved(7),
+        strength: EdgeStrength::Weak,
+    };
+    snapshot.edges.extend([
+        weak,
+        weak,
+        EdgeFact {
+            source: 8888,
+            target: 9999,
+            ..weak
+        },
+    ]);
+    let mut known = snapshot.clone();
+    known.edges.retain(|e| e.target != 9999);
+    known.deferred_reference_warning = Some(known.metadata.warnings.len());
+    deferred.snapshots.push(known);
+    let mut first = f.dump.snapshots[0].clone();
+    first.metadata.warnings = vec!["later".into()];
+    first.deferred_reference_warning = Some(0);
+    deferred.snapshots.push(first);
+    let mut empty = f.dump.snapshots[0].clone();
+    empty.edges.clear();
+    empty.metadata.warnings.clear();
+    empty.deferred_reference_warning = Some(0);
+    deferred.snapshots.push(empty);
+    let mut validated = deferred.clone();
+    for snapshot in &mut validated.snapshots {
+        let slot = snapshot.deferred_reference_warning.take().unwrap();
+        // Independent pre-P2 oracle: target existence only, across all policies,
+        // keeping raw edge multiplicity and ignoring source membership entirely.
+        let count = snapshot
+            .edges
+            .iter()
+            .filter(|edge| {
+                !snapshot
+                    .objects
+                    .iter()
+                    .any(|object| object.address == edge.target)
+            })
+            .count();
+        if count != 0 {
+            snapshot.metadata.warnings.insert(
+                slot,
+                format!("{count} references target objects not present in this snapshot"),
+            );
+        }
+    }
+    let baseline = f.dir.join("prevalidated.native");
+    let first = SnapshotFile::create(&baseline, &f.source, &f.sha, validated, &|| false).unwrap();
+    let second =
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, deferred, &|| false).unwrap();
+    assert_eq!(
+        fs::read(&baseline).unwrap(),
+        fs::read(&f.destination).unwrap(),
+        "runtime pending marker must not change V2 bytes"
+    );
+    assert_eq!(
+        second.snapshot(0).unwrap().metadata().warnings,
+        vec![
+            "before-0",
+            "before-1",
+            "4 references target objects not present in this snapshot",
+            "after-0",
+            "after-1"
+        ]
+    );
+    assert_eq!(
+        second.snapshot(1).unwrap().metadata().warnings,
+        vec!["before-0", "before-1", "after-0", "after-1"],
+        "known target with missing source is not a missing-target warning"
+    );
+    assert_eq!(
+        second.snapshot(2).unwrap().metadata().warnings,
+        vec![
+            "1 references target objects not present in this snapshot",
+            "later"
+        ]
+    );
+    for index in 0..4 {
+        assert_eq!(
+            first.snapshot(index).unwrap().edge_count(),
+            second.snapshot(index).unwrap().edge_count()
+        );
+        assert_eq!(
+            first
+                .snapshot(index)
+                .unwrap()
+                .analysis(true)
+                .unwrap()
+                .retained_sizes,
+            second
+                .snapshot(index)
+                .unwrap()
+                .analysis(true)
+                .unwrap()
+                .retained_sizes
+        );
+    }
+}
+#[test]
+fn deferred_warning_invalid_slot_fails_typed_and_cancellation_cleans_up() {
+    let f = fixture();
+    for slot in [1, usize::MAX] {
+        let mut dump = f.dump.clone();
+        dump.snapshots[0].deferred_reference_warning = Some(slot);
+        assert!(
+            matches!(SnapshotFile::create(&f.destination,&f.source,&f.sha,dump,&||false),Err(SnapshotError::Invalid(message))if message.contains("warning index"))
+        );
+        assert!(!f.destination.exists());
+        assert_eq!(fs::read_dir(&f.dir).unwrap().count(), 1);
+    }
+    let mut dump = f.dump.clone();
+    dump.snapshots[0].deferred_reference_warning = Some(0);
+    let total = Cell::new(0);
+    drop(
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, dump.clone(), &|| {
+            total.set(total.get() + 1);
+            false
+        })
+        .unwrap(),
+    );
+    fs::remove_file(&f.destination).unwrap();
+    for stop in 0..total.get() {
+        let calls = Cell::new(0);
+        assert!(matches!(
+            SnapshotFile::create(&f.destination, &f.source, &f.sha, dump.clone(), &|| {
+                let n = calls.get();
+                calls.set(n + 1);
+                n >= stop
+            }),
+            Err(SnapshotError::Cancelled)
+        ));
+        assert!(!f.destination.exists());
+        assert_eq!(fs::read_dir(&f.dir).unwrap().count(), 1);
+    }
+}

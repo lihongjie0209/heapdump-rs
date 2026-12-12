@@ -178,9 +178,9 @@ fn write_snapshot(
         edges,
         deferred_reference_warning,
     } = snapshot;
-    if deferred_reference_warning.is_some() {
+    if deferred_reference_warning.is_some_and(|index| index > metadata.warnings.len()) {
         return Err(invalid(
-            "deferred reference validation is not supported by this builder",
+            "deferred reference warning index exceeds warning count",
         ));
     }
     let n = objects.len();
@@ -305,6 +305,7 @@ fn write_snapshot(
     let edge_section = section(file, edges.len() as u64, EDGE_SIZE)?;
     let mut mapped = Vec::with_capacity(edges.len());
     let mut dangling = 0u64;
+    let mut missing_targets = 0usize;
     let mut last_source: Option<(u64, u32)> = None;
     for (index, edge) in edges.iter().enumerate() {
         if index % BUILD_STEP == 0 {
@@ -320,6 +321,9 @@ fn write_snapshot(
             }
         };
         let target = ids.get(&edge.target).copied().unwrap_or(UNKNOWN);
+        if deferred_reference_warning.is_some() && target == UNKNOWN {
+            missing_targets += 1;
+        }
         if source == UNKNOWN || target == UNKNOWN {
             dangling += 1;
         }
@@ -330,6 +334,14 @@ fn write_snapshot(
         });
     }
     drop(edges);
+    if let Some(index) = deferred_reference_warning
+        && missing_targets != 0
+    {
+        metadata.warnings.insert(
+            index,
+            format!("{missing_targets} references target objects not present in this snapshot"),
+        );
+    }
     let mut missing_roots = 0usize;
     for (index, root) in metadata.roots.iter().enumerate() {
         if index % BUILD_STEP == 0 {
