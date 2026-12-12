@@ -9,11 +9,14 @@ pub(crate) struct Reader<R: Read + Seek = File> {
     boundary: u64,
 }
 impl<R: Read + Seek> Reader<R> {
-    pub(crate) fn new(mut file: R) -> Result<Self, ParseError> {
+    pub(crate) fn new(file: R) -> Result<Self, ParseError> {
+        Self::with_capacity(1024 * 1024, file)
+    }
+    pub(crate) fn with_capacity(capacity: usize, mut file: R) -> Result<Self, ParseError> {
         let length = file.seek(SeekFrom::End(0))?;
         file.seek(SeekFrom::Start(0))?;
         Ok(Self {
-            source: BufReader::with_capacity(1024 * 1024, file),
+            source: BufReader::with_capacity(capacity, file),
             position: 0,
             length,
             boundary: length,

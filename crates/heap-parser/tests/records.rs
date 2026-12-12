@@ -1082,3 +1082,87 @@ fn compact_metadata_class_edges_and_invalid_instance_values_are_validated() {
     bad.record(0xc, &heap);
     assert!(heap_parser::compact::scan_file_with_control(bad.write().path(), &|| false).is_err());
 }
+
+struct RecordingSource {
+    inner: std::io::Cursor<Vec<u8>>,
+    largest_read: usize,
+}
+impl std::io::Read for RecordingSource {
+    fn read(&mut self, bytes: &mut [u8]) -> std::io::Result<usize> {
+        self.largest_read = self.largest_read.max(bytes.len());
+        std::io::Read::read(&mut self.inner, bytes)
+    }
+}
+impl std::io::Seek for RecordingSource {
+    fn seek(&mut self, from: std::io::SeekFrom) -> std::io::Result<u64> {
+        std::io::Seek::seek(&mut self.inner, from)
+    }
+}
+
+#[test]
+fn compact_lazy_reads_bound_prefetch_to_record_extent_and_small_page_cap() {
+    use heap_model::compact::ObjectKind;
+    let f = populated(8);
+    let file = f.write();
+    let dump = heap_parser::compact::scan_file_with_control(file.path(), &|| false).unwrap();
+    let snapshot = &dump.snapshots[0];
+    let bytes = fs::read(file.path()).unwrap();
+    file.close().unwrap();
+    for address in [1000, 2000, 3000] {
+        let object = snapshot
+            .objects
+            .iter()
+            .find(|o| o.address == address)
+            .unwrap();
+        let mut source = RecordingSource {
+            inner: std::io::Cursor::new(bytes.clone()),
+            largest_read: 0,
+        };
+        if object.kind == ObjectKind::Instance {
+            let fields = heap_parser::compact::read_fields(
+                &mut source,
+                &dump.header,
+                &snapshot.metadata,
+                object,
+                0,
+                10,
+            )
+            .unwrap();
+            assert_eq!(fields.len(), 3);
+            assert_eq!(fields[2].value.value, "42");
+        } else {
+            let values =
+                heap_parser::compact::read_array(&mut source, &dump.header, object, 0, 10).unwrap();
+            assert!(!values.is_empty());
+        }
+        let extent = object.payload_offset + object.payload_len - object.record_offset;
+        assert!(
+            source.largest_read <= extent as usize,
+            "record extent={extent}, read request={}",
+            source.largest_read
+        );
+    }
+    let mut f = Fixture::new(8);
+    let heap = f.primitive_array(99, 8, 20000, &vec![42; 20000]);
+    f.record(0xc, &heap);
+    let dump = heap_parser::compact::scan_file_with_control(f.write().path(), &|| false).unwrap();
+    let object = &dump.snapshots[0].objects[0];
+    let mut source = RecordingSource {
+        inner: std::io::Cursor::new(f.data),
+        largest_read: 0,
+    };
+    let values =
+        heap_parser::compact::read_array(&mut source, &dump.header, object, 10000, 3).unwrap();
+    assert_eq!(
+        values
+            .iter()
+            .map(|value| value.value.as_str())
+            .collect::<Vec<_>>(),
+        vec!["42", "42", "42"]
+    );
+    assert!(source.largest_read <= 8192);
+    let mut bad = object.clone();
+    bad.payload_offset = u64::MAX;
+    bad.payload_len = 1;
+    assert!(heap_parser::compact::read_array(&mut source, &dump.header, &bad, 0, 1).is_err());
+}

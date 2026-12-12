@@ -813,7 +813,7 @@ pub fn read_fields<R: Read + Seek>(
     if !matches!(object.kind, ObjectKind::Instance | ObjectKind::Class) {
         return Ok(Vec::new());
     }
-    let mut source = Reader::new(source)?;
+    let mut source = Reader::with_capacity(lazy_capacity(object)?, source)?;
     source.seek(object.record_offset)?;
     let tag = source.u8()?;
     if (object.kind == ObjectKind::Class && tag != 0x20)
@@ -968,6 +968,22 @@ pub fn read_array<R: Read + Seek>(
         fields: Vec::new(),
         display: None,
     };
-    let mut input = Reader::new(source)?;
+    let mut input = Reader::with_capacity(lazy_capacity(object)?, source)?;
     crate::read_array(&mut input, header, &legacy, start, limit)
+}
+
+// A Node record is often only a few dozen bytes. Creating a 1MiB scan buffer for
+// each lazy read zeroes orders of magnitude more memory than the requested data.
+// Bound the private buffer by the validated record extent, with a small page cap;
+// the public readers still validate their actual record tags, IDs and lengths.
+fn lazy_capacity(object: &ObjectFact) -> Result<usize, ParseError> {
+    let end = object
+        .payload_offset
+        .checked_add(object.payload_len)
+        .ok_or_else(|| invalid(object.record_offset, "object payload end overflow"))?;
+    let extent = end
+        .checked_sub(object.record_offset)
+        .ok_or_else(|| invalid(object.record_offset, "object payload precedes record"))?;
+    usize::try_from(extent.clamp(1, 8192))
+        .map_err(|_| invalid(object.record_offset, "lazy reader capacity overflow"))
 }
