@@ -55,6 +55,16 @@ impl Database {
     ) -> Result<Self> {
         let dump =
             heap_parser::compact::scan_file_for_native_storage_with_control(source, cancelled)?;
+        Self::create_from_dump(path, source, sha, dump, cancelled)
+    }
+
+    pub(crate) fn create_from_dump(
+        path: &Path,
+        source: &Path,
+        sha: &str,
+        dump: heap_model::compact::CompactDump,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<Self> {
         Ok(Self(SnapshotFile::create(
             path, source, sha, dump, cancelled,
         )?))

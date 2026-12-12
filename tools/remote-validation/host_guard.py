@@ -20,8 +20,8 @@ WINDOWS_COMMAND = ('powershell.exe -NoProfile -NonInteractive -EncodedCommand '
 
 
 def budget_allows(free_bytes, min_free_gib, planned_write_gib, first_ok):
-    if min_free_gib not in (80, 160) or (min_free_gib == 80 and planned_write_gib not in (0, 3, 5, 20, 115)):
-        raise ValueError('80GiB mode requires explicit planned-write-gib0 (read-only),3/5 (small imports),20 (one diagnostic),or115')
+    if min_free_gib not in (80, 160) or (min_free_gib == 80 and planned_write_gib not in (0, 1, 2, 3, 5, 20, 115)):
+        raise ValueError('80GiB mode requires explicit planned-write-gib0 (read-only),1/2/3/5 (small imports),20 (one diagnostic),or115')
     required = min_free_gib + (planned_write_gib if min_free_gib == 80 and first_ok else 0)
     return type(free_bytes) is int and free_bytes >= required * 1024**3
 
@@ -32,7 +32,7 @@ def main():
     parser.add_argument('--log', type=Path, required=True)
     parser.add_argument('--done-file', type=Path, required=True, help='Local controller file created only after workload cleanup')
     parser.add_argument('--min-free-gib', type=int, choices=[80,160], default=160)
-    parser.add_argument('--planned-write-gib', type=int, choices=[0,3,5,20,115])
+    parser.add_argument('--planned-write-gib', type=int, choices=[0,1,2,3,5,20,115])
     args = parser.parse_args()
     budget_allows(0, args.min_free_gib, args.planned_write_gib, True)
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,95}', args.window):

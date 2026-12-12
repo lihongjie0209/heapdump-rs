@@ -220,6 +220,35 @@ fn hash_source(path: &Path, cancelled: &AtomicBool) -> Result<(String, u64)> {
     Ok((format!("{:x}", hash.finalize()), bytes))
 }
 
+// New-sized, large imports overlap the first hash and scan. Same-sized catalog
+// entries retain hash-first reuse, avoiding speculative heap-sized allocations.
+fn prepare_fresh_import(
+    source: &Path,
+    cancelled: &AtomicBool,
+) -> Result<(String, u64, heap_model::compact::CompactDump)> {
+    std::thread::scope(|scope| {
+        let hashing = std::thread::Builder::new()
+            .name("heap-source-hash".into())
+            .spawn_scoped(scope, || hash_source(source, cancelled))?;
+        let dump = heap_parser::compact::scan_file_for_native_storage_with_control(source, &|| {
+            cancelled.load(Ordering::Relaxed)
+        });
+        // Join even after a parse error. Hash/cancellation errors retain their
+        // hash-first precedence, and no background work can outlive the import.
+        let (hash, size) = hashing
+            .join()
+            .map_err(|_| CliError::new("INTERNAL_ERROR", "source hash worker panicked", 1))??;
+        let dump = dump.map_err(|error| {
+            if cancelled.load(Ordering::Relaxed) {
+                CliError::cancelled()
+            } else {
+                store_error(error)
+            }
+        })?;
+        Ok((hash, size, dump))
+    })
+}
+
 struct TemporaryDatabase(PathBuf);
 impl Drop for TemporaryDatabase {
     fn drop(&mut self) {
@@ -237,7 +266,19 @@ fn import(
     if !quiet {
         eprintln!("Hashing {}", source.display());
     }
-    let (hash, size) = hash_source(&source, cancelled)?;
+    let source_size = fs::metadata(&source)?.len();
+    let fresh_large = source_size >= 64 * 1024 * 1024
+        && !LockedCatalog::open(directory)?
+            .entries()
+            .iter()
+            .any(|entry| entry.source_size == source_size);
+    let (hash, size, prepared) = if fresh_large {
+        let (hash, size, dump) = prepare_fresh_import(&source, cancelled)?;
+        (hash, size, Some(dump))
+    } else {
+        let (hash, size) = hash_source(&source, cancelled)?;
+        (hash, size, None)
+    };
     let (id, name, destination, previous) = {
         let catalog = LockedCatalog::open(directory)?;
         let existing = catalog.by_hash(&hash).cloned();
@@ -294,10 +335,13 @@ fn import(
     if !quiet {
         eprintln!("Indexing HPROF into a self-contained native snapshot");
     }
-    let database = Database::create(&temporary.0, &source, &hash, &|| {
-        cancelled.load(Ordering::Relaxed)
-    })
-    .map_err(|error| {
+    let control = || cancelled.load(Ordering::Relaxed);
+    let created = if let Some(dump) = prepared {
+        Database::create_from_dump(&temporary.0, &source, &hash, dump, &control)
+    } else {
+        Database::create(&temporary.0, &source, &hash, &control)
+    };
+    let database = created.map_err(|error| {
         if cancelled.load(Ordering::Relaxed) {
             CliError::cancelled()
         } else {
@@ -534,5 +578,59 @@ mod tests {
         assert_eq!(parse_id("9007199254740993").unwrap(), 9007199254740993);
         assert!(parse_id("18446744073709551616").is_err());
         assert!(parse_id("-1").is_err());
+    }
+    #[test]
+    fn parallel_prepare_preserves_exact_fingerprint_and_snapshot_bytes() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("source.hprof");
+        let mut bytes = b"JAVA PROFILE 1.0.2\0".to_vec();
+        bytes.extend_from_slice(&4_u32.to_be_bytes());
+        bytes.extend_from_slice(&0_u64.to_be_bytes());
+        let mut array = vec![0x23];
+        array.extend_from_slice(&1_u32.to_be_bytes());
+        array.extend_from_slice(&0_u32.to_be_bytes());
+        array.extend_from_slice(&3_u32.to_be_bytes());
+        array.extend_from_slice(&[8, 1, 2, 3]);
+        for (tag, payload) in [(0x1c, array.as_slice()), (0x2c, &[][..])] {
+            bytes.push(tag);
+            bytes.extend_from_slice(&0_u32.to_be_bytes());
+            bytes.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+            bytes.extend_from_slice(payload);
+        }
+        fs::write(&source, &bytes).unwrap();
+        let cancelled = AtomicBool::new(false);
+        let (hash, size, dump) = prepare_fresh_import(&source, &cancelled).unwrap();
+        assert_eq!(hash, format!("{:x}", Sha256::digest(&bytes)));
+        assert_eq!(size, bytes.len() as u64);
+        let serial = dir.path().join("serial.heap");
+        let parallel = dir.path().join("parallel.heap");
+        Database::create(&serial, &source, &hash, &|| false).unwrap();
+        Database::create_from_dump(&parallel, &source, &hash, dump, &|| false).unwrap();
+        assert_eq!(fs::read(serial).unwrap(), fs::read(parallel).unwrap());
+        cancelled.store(true, Ordering::Relaxed);
+        assert_eq!(
+            prepare_fresh_import(&source, &cancelled)
+                .err()
+                .unwrap()
+                .code,
+            "CANCELLED"
+        );
+        cancelled.store(false, Ordering::Relaxed);
+        fs::write(&source, b"invalid hprof").unwrap();
+        assert_eq!(
+            prepare_fresh_import(&source, &cancelled)
+                .err()
+                .unwrap()
+                .code,
+            "STORAGE_ERROR"
+        );
+        fs::remove_file(&source).unwrap();
+        assert_eq!(
+            prepare_fresh_import(&source, &cancelled)
+                .err()
+                .unwrap()
+                .code,
+            "IO_ERROR"
+        );
     }
 }

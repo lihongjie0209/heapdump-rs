@@ -43,7 +43,14 @@ class BudgetGuardTests(unittest.TestCase):
     def test_query_only_requires_explicit_zero_and_floor(self):
         self.assertTrue(host_guard.budget_allows(80*GIB,80,0,True))
         self.assertFalse(host_guard.budget_allows(80*GIB-1,80,0,True))
-        with self.assertRaises(ValueError):host_guard.budget_allows(200*GIB,80,1,True)
+        with self.assertRaises(ValueError):host_guard.budget_allows(200*GIB,80,4,True)
+
+    def test_explicit_one_and_two_gib_import_budgets_keep_runtime_floor(self):
+        for budget in [1, 2]:
+            self.assertFalse(host_guard.budget_allows((80+budget)*GIB-1, 80, budget, True))
+            self.assertTrue(host_guard.budget_allows((80+budget)*GIB, 80, budget, True))
+            self.assertTrue(host_guard.budget_allows(80*GIB, 80, budget, False))
+            self.assertFalse(host_guard.budget_allows(80*GIB-1, 80, budget, False))
 
     def test_small_import_budget85_then_runtime80(self):
         self.assertFalse(host_guard.budget_allows(85*GIB-1,80,5,True))
