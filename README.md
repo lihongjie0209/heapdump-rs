@@ -13,7 +13,7 @@ target/release/heapdump query app --oql 'SELECT * FROM java.lang.String LIMIT 10
 target/release/heapdump query app --sql 'SELECT * FROM histogram ORDER BY shallow_size DESC LIMIT 10'
 ```
 
-运行单元/集成测试：`cargo test --workspace --locked`；发布和动态依赖检查：`tools/build/release.sh`（输出 `target/native/release/heapdump`）。
+运行单元/集成测试：`cargo test --workspace --locked`；发布和动态依赖检查：`tools/build/release.sh`（打印实际输出位置，遵循Cargo target-dir配置，见[构建缓存](docs/BUILD_CACHE.md)）。上面示例路径适用于没有自定义target-dir的环境。
 
 - [开发计划与任务拆分](docs/DEVELOPMENT_PLAN.md)
 - [CLI 命令和数据契约](docs/CLI.md)

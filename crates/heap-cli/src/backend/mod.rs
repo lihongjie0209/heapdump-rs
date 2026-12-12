@@ -55,7 +55,7 @@ impl Database {
     ) -> Result<Self> {
         let dump = heap_parser::compact::scan_file_with_control(source, cancelled)?;
         Ok(Self(SnapshotFile::create(
-            path, source, sha, &dump, cancelled,
+            path, source, sha, dump, cancelled,
         )?))
     }
 

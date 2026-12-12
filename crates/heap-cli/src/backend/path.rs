@@ -210,7 +210,7 @@ mod tests {
                 &dir.path().join(format!("graph-{case}.heap")),
                 &source,
                 &sha,
-                &dump,
+                dump,
                 &|| false,
             )
             .unwrap();

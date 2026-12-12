@@ -2,9 +2,10 @@
 set -euo pipefail
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$repo"
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$repo/target/native}"
+# Respect Cargo's environment, project and global target-dir configuration.
+target_dir=$(cargo metadata --no-deps --format-version 1 --locked | python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')
 cargo build -p heap-cli --release --no-default-features --locked -j 2
-binary="$CARGO_TARGET_DIR/release/heapdump"
+binary="$target_dir/release/heapdump"
 dependencies=$(ldd "$binary")
 if [[ "$dependencies" == *libduckdb* || "$dependencies" == *libstdc++* || "$dependencies" == *'not found'* ]]; then
   printf 'Unexpected runtime dependency:\n%s\n' "$dependencies" >&2
