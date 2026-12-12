@@ -1,0 +1,64 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 725  of event 'cpu-clock:u'
+# Event count (approx.): 3643215625
+#
+# Overhead  Command   Shared Object     Symbol                                                                                                                                                                     
+# ........  ........  ................  ...........................................................................................................................................................................
+#
+    49.79%  heapdump  heapdump          [.] heap_snapshot::writer::write_snapshot
+    10.62%  heapdump  heapdump          [.] <core::iter::adapters::filter::Filter<I,P> as core::iter::traits::iterator::Iterator>::count
+     6.76%  heapdump  heapdump          [.] hashbrown::map::HashMap<K,V,S,A>::insert
+     6.48%  heapdump  heapdump          [.] core::slice::sort::unstable::quicksort::quicksort
+     4.28%  heapdump  heapdump          [.] sha2::sha256::x86::digest_blocks
+     3.45%  heapdump  heapdump          [.] heap_analyzer::eval
+     3.17%  heapdump  heapdump          [.] heap_analyzer::dominators
+     1.38%  heapdump  heapdump          [.] heap_parser::compact::scan_heap
+     1.10%  heapdump  heapdump          [.] heap_parser::compact::scan_file_with_control
+     0.97%  heapdump  heapdump          [.] heap_parser::reader::Reader<R>::id
+     0.97%  heapdump  heapdump          [.] heap_snapshot::writer::write_numbers
+     0.97%  heapdump  libc.so.6         [.] 0x0000000000188d07
+     0.83%  heapdump  heapdump          [.] <std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read_exact
+     0.55%  heapdump  heapdump          [.] alloc::collections::btree::search::<impl alloc::collections::btree::node::NodeRef<BorrowType,K,V,alloc::collections::btree::node::marker::LeafOrInternal>>::search_tree
+     0.55%  heapdump  heapdump          [.] core::slice::sort::unstable::ipnsort
+     0.55%  heapdump  heapdump          [.] heap_parser::reader::Reader<R>::seek
+     0.41%  heapdump  heapdump          [.] alloc::collections::btree::map::BTreeMap<K,V,A>::get
+     0.41%  heapdump  heapdump          [.] core::iter::traits::iterator::Iterator::try_fold
+     0.41%  heapdump  heapdump          [.] heap_analyzer::dense::validate
+     0.41%  heapdump  heapdump          [.] heap_parser::compact::edge
+     0.41%  heapdump  libc.so.6         [.] 0x0000000000188a00
+     0.41%  heapdump  libc.so.6         [.] 0x0000000000188a35
+     0.28%  heapdump  heapdump          [.] alloc::collections::btree::map::BTreeMap<K,V,A>::entry
+     0.28%  heapdump  heapdump          [.] alloc::collections::btree::map::BTreeMap<K,V,A>::insert
+     0.28%  heapdump  heapdump          [.] alloc::collections::btree::map::entry::Entry<K,V,A>::or_default
+     0.28%  heapdump  heapdump          [.] alloc::collections::btree::map::entry::VacantEntry<K,V,A>::insert_entry
+     0.28%  heapdump  heapdump          [.] core::iter::traits::iterator::Iterator::try_fold
+     0.28%  heapdump  heapdump          [.] core::slice::sort::shared::smallsort::small_sort_general
+     0.28%  heapdump  heapdump          [.] heap_analyzer::dense::analyze_dense
+     0.28%  heapdump  heapdump          [.] heap_parser::type_width
+     0.28%  heapdump  libc.so.6         [.] 0x0000000000188a04
+     0.28%  heapdump  libc.so.6         [.] 0x0000000000188a85
+     0.28%  heapdump  libc.so.6         [.] 0x00000000001894ca
+     0.14%  heapdump  heapdump          [.] <serde_json::read::SliceRead as serde_json::read::Read>::parse_str
+     0.14%  heapdump  heapdump          [.] alloc::collections::btree::map::BTreeMap<K,V,A>::get
+     0.14%  heapdump  heapdump          [.] alloc::collections::btree::map::BTreeMap<K,V,A>::insert
+     0.14%  heapdump  heapdump          [.] core::slice::sort::shared::pivot::median3_rec
+     0.14%  heapdump  heapdump          [.] heap_parser::compact::resolve_symbol
+     0.14%  heapdump  heapdump          [.] heap_parser::reader::Reader<R>::skip
+     0.14%  heapdump  heapdump          [.] heap_parser::reader::Reader<R>::u32
+     0.14%  heapdump  heapdump          [.] heap_parser::reader::Reader<R>::u8
+     0.14%  heapdump  libc.so.6         [.] 0x0000000000098320
+     0.14%  heapdump  libc.so.6         [.] 0x00000000000a9a31
+     0.14%  heapdump  libc.so.6         [.] 0x0000000000188a38
+     0.14%  heapdump  libc.so.6         [.] 0x0000000000188a8b
+     0.14%  heapdump  libc.so.6         [.] 0x0000000000188adb
+     0.14%  heapdump  libc.so.6         [.] 0x0000000000188bae
+     0.14%  heapdump  libc.so.6         [.] 0x0000000000189400
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

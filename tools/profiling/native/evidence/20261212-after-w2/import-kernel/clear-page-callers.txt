@@ -1,0 +1,93 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 1K of event 'cpu-clock'
+# Event count (approx.): 6577888625
+#
+# Children      Self  Command   Shared Object      Symbol             
+# ........  ........  ........  .................  ...................
+#
+     6.04%     5.50%  heapdump  [kernel.kallsyms]  [k] clear_page_erms
+            |          
+            |--5.04%--0xffffffffffffffff
+            |          heap_snapshot::writer::<impl heap_snapshot::reader::SnapshotFile>::create
+            |          |          
+            |          |--3.44%--heap_snapshot::writer::write_snapshot
+            |          |          |          
+            |          |          |--1.76%--std::io::buffered::bufwriter::BufWriter<W>::write_all_cold
+            |          |          |          _ZN3std2io8buffered9bufwriter18BufWriter$LT$W$GT$9flush_buf17hfb0f18fdfe24194bE.llvm.10113415096931337994
+            |          |          |          _RNvXsb_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io5Write5write
+            |          |          |          write
+            |          |          |          entry_SYSCALL_64_after_hwframe
+            |          |          |          do_syscall_64
+            |          |          |          x64_sys_call
+            |          |          |          __x64_sys_write
+            |          |          |          ksys_write
+            |          |          |          vfs_write
+            |          |          |          ext4_file_write_iter
+            |          |          |          ext4_buffered_write_iter
+            |          |          |          generic_perform_write
+            |          |          |          ext4_da_write_begin
+            |          |          |          __filemap_get_folio
+            |          |          |          filemap_alloc_folio_noprof
+            |          |          |          folio_alloc_noprof
+            |          |          |          alloc_pages_mpol
+            |          |          |          __alloc_frozen_pages_noprof
+            |          |          |          |          
+            |          |          |           --1.68%--clear_page_erms
+            |          |          |          
+            |          |           --0.76%--heap_snapshot::writer::write_numbers
+            |          |                     std::io::buffered::bufwriter::BufWriter<W>::write_all_cold
+            |          |                     _ZN3std2io8buffered9bufwriter18BufWriter$LT$W$GT$9flush_buf17hfb0f18fdfe24194bE.llvm.10113415096931337994
+            |          |                     _RNvXsb_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io5Write5write
+            |          |                     write
+            |          |                     entry_SYSCALL_64_after_hwframe
+            |          |                     do_syscall_64
+            |          |                     x64_sys_call
+            |          |                     __x64_sys_write
+            |          |                     ksys_write
+            |          |                     vfs_write
+            |          |                     ext4_file_write_iter
+            |          |                     ext4_buffered_write_iter
+            |          |                     generic_perform_write
+            |          |                     ext4_da_write_begin
+            |          |                     __filemap_get_folio
+            |          |                     filemap_alloc_folio_noprof
+            |          |                     folio_alloc_noprof
+            |          |                     alloc_pages_mpol
+            |          |                     __alloc_frozen_pages_noprof
+            |          |          
+            |           --1.60%--std::io::buffered::bufwriter::BufWriter<W>::write_all_cold
+            |                     _ZN3std2io8buffered9bufwriter18BufWriter$LT$W$GT$9flush_buf17hfb0f18fdfe24194bE.llvm.10113415096931337994
+            |                     _RNvXsb_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io5Write5write
+            |                     write
+            |                     entry_SYSCALL_64_after_hwframe
+            |                     do_syscall_64
+            |                     x64_sys_call
+            |                     __x64_sys_write
+            |                     ksys_write
+            |                     vfs_write
+            |                     ext4_file_write_iter
+            |                     ext4_buffered_write_iter
+            |                     generic_perform_write
+            |                     ext4_da_write_begin
+            |                     __filemap_get_folio
+            |                     filemap_alloc_folio_noprof
+            |                     folio_alloc_noprof
+            |                     alloc_pages_mpol
+            |                     __alloc_frozen_pages_noprof
+            |                     clear_page_erms
+            |          
+             --0.53%--clear_page_erms
+                       asm_sysvec_hyperv_callback
+                       sysvec_hyperv_callback
+                       irq_exit_rcu
+                       handle_softirqs
+
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

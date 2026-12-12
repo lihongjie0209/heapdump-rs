@@ -1,0 +1,2484 @@
+ Percent |	Source code & Disassembly of heapdump for cpu-clock:u (361 samples, percent: local period)
+----------------------------------------------------------------------------------------------------------
+         :
+         :
+         :
+         : 3      Disassembly of section .text:
+         :
+         : 5      0000000000502510 <heap_snapshot::writer::write_snapshot>:
+    0.00 :   502510: push   %rbp
+    0.00 :   502511: push   %r15
+    0.00 :   502513: push   %r14
+    0.00 :   502515: push   %r13
+    0.00 :   502517: push   %r12
+    0.00 :   502519: push   %rbx
+    0.00 :   50251a: sub    $0x638,%rsp
+    0.00 :   502521: mov    %r9,%r13
+    0.00 :   502524: mov    %r8,%r12
+    0.00 :   502527: mov    %rcx,%r14
+    0.00 :   50252a: mov    %rdx,%rbx
+    0.00 :   50252d: mov    %rsi,%rbp
+    0.00 :   502530: mov    %rdi,(%rsp)
+    0.00 :   502534: lea    0x578(%rsp),%rdi
+    0.00 :   50253c: mov    $0xa8,%edx
+    0.00 :   502541: mov    %rbx,%rsi
+    0.00 :   502544: call   *0x145dfe(%rip)        # 648348 <memcpy@GLIBC_2.14>
+    0.00 :   50254a: mov    0xa8(%rbx),%rax
+    0.00 :   502551: mov    %rax,0xe8(%rsp)
+    0.00 :   502559: mov    0xb0(%rbx),%rax
+    0.00 :   502560: mov    %rax,0x40(%rsp)
+    0.00 :   502565: mov    0xb8(%rbx),%r15
+    0.00 :   50256c: mov    0xc0(%rbx),%rax
+    0.00 :   502573: mov    %rax,0xe0(%rsp)
+    0.00 :   50257b: mov    0xc8(%rbx),%rax
+    0.00 :   502582: mov    %rax,0xd8(%rsp)
+    0.00 :   50258a: mov    $0xfffffffe,%eax
+    0.00 :   50258f: cmp    %rax,%r15
+    0.00 :   502592: jbe    502612 <heap_snapshot::writer::write_snapshot+0x102>
+    0.00 :   502594: call   *0x145dd6(%rip)        # 648370 <_DYNAMIC+0x268>
+    0.00 :   50259a: mov    $0x2a,%ebp
+    0.00 :   50259f: mov    $0x1,%r13d
+    0.00 :   5025a5: mov    $0x2a,%edi
+    0.00 :   5025aa: mov    $0x1,%esi
+    0.00 :   5025af: call   *0x145dc3(%rip)        # 648378 <_DYNAMIC+0x270>
+    0.00 :   5025b5: test   %rax,%rax
+    0.00 :   5025b8: je     50506d <heap_snapshot::writer::write_snapshot+0x2b5d>
+    0.00 :   5025be: movups -0x3f7359(%rip),%xmm0        # 10b26c <anon.2adc93de4c526170abf60c832f3df69b.141.llvm.8840413562064147648+0x66f>
+    0.00 :   5025c5: movups %xmm0,0x1a(%rax)
+    0.00 :   5025c9: movups -0x3f736e(%rip),%xmm0        # 10b262 <anon.2adc93de4c526170abf60c832f3df69b.141.llvm.8840413562064147648+0x665>
+    0.00 :   5025d0: movups %xmm0,0x10(%rax)
+    0.00 :   5025d4: movdqu -0x3f738a(%rip),%xmm0        # 10b252 <anon.2adc93de4c526170abf60c832f3df69b.141.llvm.8840413562064147648+0x655>
+    0.00 :   5025dc: movdqu %xmm0,(%rax)
+    0.00 :   5025e0: movabs $0x8000000000000000,%rsi
+    0.00 :   5025ea: lea    0x5(%rsi),%rcx
+    0.00 :   5025ee: mov    (%rsp),%rdx
+    0.00 :   5025f2: mov    %rcx,0x8(%rdx)
+    0.00 :   5025f6: movq   $0x2a,0x10(%rdx)
+    0.00 :   5025fe: mov    %rax,0x18(%rdx)
+    0.00 :   502602: mov    %rdx,%rax
+    0.00 :   502605: mov    $0x2a,%ebx
+    0.00 :   50260a: mov    $0x20,%r13d
+    0.00 :   502610: jmp    502690 <heap_snapshot::writer::write_snapshot+0x180>
+    0.00 :   502612: mov    0xd0(%rbx),%rax
+    0.00 :   502619: mov    %rax,0x30(%rsp)
+    0.00 :   50261e: mov    %r13,0x20(%rsp)
+    0.00 :   502623: mov    0x28(%r13),%rax
+    0.00 :   502627: mov    %r12,%rdi
+    0.00 :   50262a: mov    %rax,0x3f8(%rsp)
+    0.00 :   502632: call   *%rax
+    0.00 :   502634: movabs $0x8000000000000000,%rcx
+    0.00 :   50263e: lea    0x7(%rcx),%rbx
+    0.00 :   502642: mov    $0x8,%r13d
+    0.00 :   502648: test   %al,%al
+    0.00 :   50264a: je     50265c <heap_snapshot::writer::write_snapshot+0x14c>
+    0.00 :   50264c: mov    (%rsp),%rax
+    0.00 :   502650: movabs $0x8000000000000000,%rsi
+    0.00 :   50265a: jmp    502690 <heap_snapshot::writer::write_snapshot+0x180>
+    0.00 :   50265c: lea    0x57(%rsp),%rax
+    0.00 :   502661: mov    %rax,0x110(%rsp)
+    0.00 :   502669: cmp    $0x2,%r15
+    0.00 :   50266d: jae    5047f3 <heap_snapshot::writer::write_snapshot+0x22e3>
+    0.00 :   502673: mov    %r12,%rdi
+    0.00 :   502676: mov    0x20(%rsp),%rax
+    0.00 :   50267b: call   *0x28(%rax)
+    0.00 :   50267e: test   %al,%al
+    0.00 :   502680: mov    (%rsp),%rax
+    0.00 :   502684: movabs $0x8000000000000000,%rsi
+    0.00 :   50268e: je     502707 <heap_snapshot::writer::write_snapshot+0x1f7>
+    0.00 :   502690: mov    %rbx,(%rax,%r13,1)
+    0.00 :   502694: mov    %rsi,(%rax)
+    0.00 :   502697: mov    0xe0(%rsp),%rax
+    0.00 :   50269f: test   %rax,%rax
+    0.00 :   5026a2: je     5026bf <heap_snapshot::writer::write_snapshot+0x1af>
+    0.00 :   5026a4: shl    $0x3,%rax
+    0.00 :   5026a8: lea    (%rax,%rax,4),%rsi
+    0.00 :   5026ac: mov    $0x8,%edx
+    0.00 :   5026b1: mov    0xd8(%rsp),%rdi
+    0.00 :   5026b9: call   *0x145cc9(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   5026bf: mov    0xe8(%rsp),%rcx
+    0.00 :   5026c7: test   %rcx,%rcx
+    0.00 :   5026ca: mov    0x40(%rsp),%rdi
+    0.00 :   5026cf: je     5026e4 <heap_snapshot::writer::write_snapshot+0x1d4>
+    0.00 :   5026d1: shl    $0x4,%rcx
+    0.00 :   5026d5: lea    (%rcx,%rcx,4),%rsi
+    0.00 :   5026d9: mov    $0x8,%edx
+    0.00 :   5026de: call   *0x145ca4(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   5026e4: lea    0x578(%rsp),%rdi
+    0.00 :   5026ec: call   505910 <core::ptr::drop_in_place<heap_model::compact::SnapshotMetadata>>
+    0.00 :   5026f1: mov    (%rsp),%rax
+    0.00 :   5026f5: add    $0x638,%rsp
+    0.00 :   5026fc: pop    %rbx
+    0.00 :   5026fd: pop    %r12
+    0.00 :   5026ff: pop    %r13
+    0.00 :   502701: pop    %r14
+    0.00 :   502703: pop    %r15
+    0.00 :   502705: pop    %rbp
+    0.00 :   502706: ret
+    0.00 :   502707: mov    %rbp,0x38(%rsp)
+    0.00 :   50270c: test   %r15,%r15
+    0.00 :   50270f: mov    %r12,0x18(%rsp)
+    0.00 :   502714: je     502770 <heap_snapshot::writer::write_snapshot+0x260>
+    0.00 :   502716: lea    0x0(,%r15,8),%rbp
+    0.00 :   50271e: call   *0x145c4c(%rip)        # 648370 <_DYNAMIC+0x268>
+    0.00 :   502724: mov    $0x8,%r13d
+    0.00 :   50272a: mov    $0x8,%esi
+    0.00 :   50272f: mov    %rbp,%rdi
+    0.00 :   502732: call   *0x145c40(%rip)        # 648378 <_DYNAMIC+0x270>
+    0.00 :   502738: test   %rax,%rax
+    0.00 :   50273b: je     50506d <heap_snapshot::writer::write_snapshot+0x2b5d>
+    0.00 :   502741: mov    %rax,%rbx
+    0.00 :   502744: call   *0x145c26(%rip)        # 648370 <_DYNAMIC+0x268>
+    0.00 :   50274a: mov    $0x8,%esi
+    0.00 :   50274f: mov    %rbp,%rdi
+    0.00 :   502752: call   *0x145c20(%rip)        # 648378 <_DYNAMIC+0x270>
+    0.00 :   502758: test   %rax,%rax
+    0.00 :   50275b: jne    50277a <heap_snapshot::writer::write_snapshot+0x26a>
+    0.00 :   50275d: mov    $0x8,%edi
+    0.00 :   502762: mov    %rbp,%rsi
+    0.00 :   502765: call   *0x145c25(%rip)        # 648390 <_DYNAMIC+0x288>
+    0.00 :   50276b: jmp    505237 <heap_snapshot::writer::write_snapshot+0x2d27>
+    0.00 :   502770: mov    $0x8,%ebx
+    0.00 :   502775: mov    $0x8,%eax
+    0.00 :   50277a: mov    %r15,0x268(%rsp)
+    0.00 :   502782: mov    %rbx,0x270(%rsp)
+    0.00 :   50278a: movq   $0x0,0x278(%rsp)
+    0.00 :   502796: mov    %r15,0x280(%rsp)
+    0.00 :   50279e: mov    %rax,0x288(%rsp)
+    0.00 :   5027a6: pxor   %xmm0,%xmm0
+    0.00 :   5027aa: movdqu %xmm0,0x290(%rsp)
+    0.00 :   5027b3: movq   $0x8,0x2a0(%rsp)
+    0.00 :   5027bf: movdqu %xmm0,0x2a8(%rsp)
+    0.00 :   5027c8: movq   $0x4,0x2b8(%rsp)
+    0.00 :   5027d4: movdqu %xmm0,0x2c0(%rsp)
+    0.00 :   5027dd: movq   $0x8,0x2d0(%rsp)
+    0.00 :   5027e9: movdqu %xmm0,0x2d8(%rsp)
+    0.00 :   5027f2: movq   $0x4,0x2e8(%rsp)
+    0.00 :   5027fe: movdqu %xmm0,0x2f0(%rsp)
+    0.00 :   502807: movq   $0x4,0x300(%rsp)
+    0.00 :   502813: movq   $0x0,0x308(%rsp)
+    0.00 :   50281f: movq   $0x0,0x250(%rsp)
+    0.00 :   50282b: movq   $0x0,0x260(%rsp)
+    0.00 :   502837: movq   $0x0,0x200(%rsp)
+    0.00 :   502843: mov    $0x1,%bpl
+    0.00 :   502846: mov    $0x1,%r13b
+    0.00 :   502849: mov    0x38(%rsp),%rdi
+    0.00 :   50284e: call   5139e0 <std::io::buffered::bufwriter::BufWriter<W>::flush_buf>
+    0.00 :   502853: test   %rax,%rax
+    0.00 :   502856: je     502905 <heap_snapshot::writer::write_snapshot+0x3f5>
+    0.00 :   50285c: mov    %rax,0x1f8(%rsp)
+    0.00 :   502864: mov    $0x1,%eax
+    0.00 :   502869: test   $0x1,%al
+    0.00 :   50286b: je     50292e <heap_snapshot::writer::write_snapshot+0x41e>
+    0.00 :   502871: movq   0x1f8(%rsp),%xmm0
+    0.00 :   50287a: movabs $0x8000000000000000,%rsi
+    0.00 :   502884: lea    0x4(%rsi),%rax
+    0.00 :   502888: mov    (%rsp),%rdx
+    0.00 :   50288c: mov    %rcx,0x20(%rdx)
+    0.00 :   502890: mov    %rax,0x8(%rdx)
+    0.00 :   502894: movdqu %xmm0,0x10(%rdx)
+    0.00 :   502899: mov    %rsi,(%rdx)
+    0.00 :   50289c: mov    $0x1,%bpl
+    0.00 :   50289f: mov    $0x1,%r13b
+    0.00 :   5028a2: mov    0x250(%rsp),%rcx
+    0.00 :   5028aa: test   %rcx,%rcx
+    0.00 :   5028ad: je     50432f <heap_snapshot::writer::write_snapshot+0x1e1f>
+    0.00 :   5028b3: mov    0x258(%rsp),%rdx
+    0.00 :   5028bb: mov    0x260(%rsp),%rax
+    0.00 :   5028c3: movq   $0x0,0x118(%rsp)
+    0.00 :   5028cf: mov    %rcx,0x120(%rsp)
+    0.00 :   5028d7: mov    %rdx,0x128(%rsp)
+    0.00 :   5028df: movq   $0x0,0x138(%rsp)
+    0.00 :   5028eb: mov    %rcx,0x140(%rsp)
+    0.00 :   5028f3: mov    %rdx,0x148(%rsp)
+    0.00 :   5028fb: mov    $0x1,%ecx
+    0.00 :   502900: jmp    504333 <heap_snapshot::writer::write_snapshot+0x1e23>
+    0.00 :   502905: mov    0x38(%rsp),%rax
+    0.00 :   50290a: lea    0x1c(%rax),%rdi
+    0.00 :   50290e: mov    $0x2,%esi
+    0.00 :   502913: mov    $0x1,%r13b
+    0.00 :   502916: xor    %edx,%edx
+    0.00 :   502918: call   *0x147c1a(%rip)        # 64a538 <_DYNAMIC+0x2430>
+    0.00 :   50291e: mov    %rdx,0x1f8(%rsp)
+    0.00 :   502926: test   $0x1,%al
+    0.00 :   502928: jne    502871 <heap_snapshot::writer::write_snapshot+0x361>
+    0.00 :   50292e: mov    %r15,%rax
+    0.00 :   502931: shl    $0x6,%rax
+    0.00 :   502935: add    0x1f8(%rsp),%rax
+    0.00 :   50293d: jb     504b95 <heap_snapshot::writer::write_snapshot+0x2685>
+    0.00 :   502943: mov    %rax,0x118(%rsp)
+    0.00 :   50294b: test   %r15,%r15
+    0.00 :   50294e: je     502c3e <heap_snapshot::writer::write_snapshot+0x72e>
+    0.00 :   502954: mov    0x18(%rsp),%rdi
+    0.00 :   502959: mov    0x20(%rsp),%rax
+    0.00 :   50295e: call   *0x28(%rax)
+    0.00 :   502961: test   %al,%al
+    0.00 :   502963: je     502983 <heap_snapshot::writer::write_snapshot+0x473>
+    0.00 :   502965: movabs $0x8000000000000000,%rdx
+    0.00 :   50296f: lea    0x7(%rdx),%rax
+    0.00 :   502973: mov    (%rsp),%rcx
+    0.00 :   502977: mov    %rax,0x8(%rcx)
+    0.00 :   50297b: mov    %rdx,(%rcx)
+    0.00 :   50297e: jmp    50289c <heap_snapshot::writer::write_snapshot+0x38c>
+    0.00 :   502983: mov    0x40(%rsp),%r11
+    0.00 :   502988: mov    0x20(%r11),%r13
+    0.00 :   50298c: test   %r13,%r13
+    0.00 :   50298f: je     504261 <heap_snapshot::writer::write_snapshot+0x1d51>
+    0.00 :   502995: mov    0x28(%r11),%rax
+    0.00 :   502999: cmp    %r14,%rax
+    0.00 :   50299c: jae    5029bc <heap_snapshot::writer::write_snapshot+0x4ac>
+    0.00 :   50299e: mov    0x30(%r11),%rcx
+    0.00 :   5029a2: mov    0x38(%r11),%rdx
+    0.00 :   5029a6: mov    %rdx,%rsi
+    0.00 :   5029a9: add    %rcx,%rsi
+    0.00 :   5029ac: setb   %dil
+    0.00 :   5029b0: cmp    %r14,%rsi
+    0.00 :   5029b3: seta   %sil
+    0.00 :   5029b7: or     %dil,%sil
+    0.00 :   5029ba: je     502a2c <heap_snapshot::writer::write_snapshot+0x51c>
+    0.00 :   5029bc: call   *0x1459ae(%rip)        # 648370 <_DYNAMIC+0x268>
+    0.00 :   5029c2: mov    $0x22,%ebx
+    0.00 :   5029c7: mov    $0x22,%edi
+    0.00 :   5029cc: mov    $0x1,%esi
+    0.00 :   5029d1: call   *0x1459a1(%rip)        # 648378 <_DYNAMIC+0x270>
+    0.00 :   5029d7: test   %rax,%rax
+    0.00 :   5029da: je     505161 <heap_snapshot::writer::write_snapshot+0x2c51>
+    0.00 :   5029e0: movups -0x3f77a7(%rip),%xmm0        # 10b240 <anon.2adc93de4c526170abf60c832f3df69b.141.llvm.8840413562064147648+0x643>
+    0.00 :   5029e7: movups %xmm0,0x10(%rax)
+    0.00 :   5029eb: movdqu -0x3f77c3(%rip),%xmm0        # 10b230 <anon.2adc93de4c526170abf60c832f3df69b.141.llvm.8840413562064147648+0x633>
+    0.00 :   5029f3: movdqu %xmm0,(%rax)
+    0.00 :   5029f7: movw   $0x6563,0x20(%rax)
+    0.00 :   5029fd: movabs $0x8000000000000000,%rsi
+    0.00 :   502a07: lea    0x5(%rsi),%rcx
+    0.00 :   502a0b: mov    (%rsp),%rdx
+    0.00 :   502a0f: mov    %rcx,0x8(%rdx)
+    0.00 :   502a13: movq   $0x22,0x10(%rdx)
+    0.00 :   502a1b: mov    %rax,0x18(%rdx)
+    0.00 :   502a1f: movq   $0x22,0x20(%rdx)
+    0.00 :   502a27: jmp    502899 <heap_snapshot::writer::write_snapshot+0x389>
+    0.00 :   502a2c: movw   $0x0,0x14e(%rsp)
+    0.00 :   502a36: movl   $0x0,0x14a(%rsp)
+    0.00 :   502a41: xor    %esi,%esi
+    0.00 :   502a43: cmpb   $0x0,(%r11)
+    0.00 :   502a47: je     502a4f <heap_snapshot::writer::write_snapshot+0x53f>
+    0.00 :   502a49: mov    0x8(%r11),%rdi
+    0.00 :   502a4d: jmp    502a51 <heap_snapshot::writer::write_snapshot+0x541>
+    0.00 :   502a4f: xor    %edi,%edi
+    0.00 :   502a51: cmpb   $0x0,0x10(%r11)
+    0.00 :   502a56: mov    $0xffffffffffffffff,%r8
+    0.00 :   502a5d: je     502a63 <heap_snapshot::writer::write_snapshot+0x553>
+    0.00 :   502a5f: mov    0x18(%r11),%r8
+    0.00 :   502a63: mov    0x40(%r11),%r9
+    0.00 :   502a67: movzbl 0x4a(%r11),%r10d
+    0.00 :   502a6c: cmpb   $0x0,0x48(%r11)
+    0.00 :   502a71: movzbl 0x49(%r11),%r11d
+    0.00 :   502a76: cmovne %r11d,%esi
+    0.00 :   502a7a: mov    %r13,0x110(%rsp)
+    0.00 :   502a82: mov    %rdi,0x118(%rsp)
+    0.00 :   502a8a: mov    %rax,0x120(%rsp)
+    0.00 :   502a92: mov    %rcx,0x128(%rsp)
+    0.00 :   502a9a: mov    %rdx,0x130(%rsp)
+    0.00 :   502aa2: mov    %r8,0x138(%rsp)
+    0.00 :   502aaa: mov    %r9,0x140(%rsp)
+    0.00 :   502ab2: mov    %r10b,0x148(%rsp)
+    0.00 :   502aba: mov    %sil,0x149(%rsp)
+    0.00 :   502ac2: mov    0x38(%rsp),%rdi
+    0.00 :   502ac7: mov    (%rdi),%rcx
+    0.00 :   502aca: mov    0x10(%rdi),%rax
+    0.00 :   502ace: sub    %rax,%rcx
+    0.00 :   502ad1: cmp    $0x40,%rcx
+    0.00 :   502ad5: jbe    505032 <heap_snapshot::writer::write_snapshot+0x2b22>
+    0.00 :   502adb: mov    0x8(%rdi),%rcx
+    0.00 :   502adf: movdqu 0x110(%rsp),%xmm0
+    0.00 :   502ae8: movdqu 0x120(%rsp),%xmm1
+    0.00 :   502af1: movdqu 0x130(%rsp),%xmm2
+    0.00 :   502afa: movups 0x140(%rsp),%xmm3
+    0.00 :   502b02: movups %xmm3,0x30(%rcx,%rax,1)
+    0.00 :   502b07: movdqu %xmm2,0x20(%rcx,%rax,1)
+    0.00 :   502b0d: movdqu %xmm1,0x10(%rcx,%rax,1)
+    0.00 :   502b13: movdqu %xmm0,(%rcx,%rax,1)
+    0.00 :   502b18: add    $0x40,%rax
+    0.00 :   502b1c: mov    %rax,0x10(%rdi)
+    0.00 :   502b20: mov    0x278(%rsp),%rbx
+    0.00 :   502b28: cmp    0x268(%rsp),%rbx
+    0.00 :   502b30: jne    502b40 <heap_snapshot::writer::write_snapshot+0x630>
+    0.00 :   502b32: lea    0x268(%rsp),%rdi
+    0.00 :   502b3a: call   *0x147a40(%rip)        # 64a580 <_DYNAMIC+0x2478>
+    0.00 :   502b40: mov    0x270(%rsp),%rax
+    0.00 :   502b48: mov    %r13,(%rax,%rbx,8)
+    0.00 :   502b4c: inc    %rbx
+    0.00 :   502b4f: mov    %rbx,0x278(%rsp)
+    0.00 :   502b57: mov    0x40(%rsp),%rax
+    0.00 :   502b5c: mov    0x40(%rax),%rbx
+    0.00 :   502b60: mov    0x290(%rsp),%r12
+    0.00 :   502b68: cmp    0x280(%rsp),%r12
+    0.00 :   502b70: jne    502b80 <heap_snapshot::writer::write_snapshot+0x670>
+    0.00 :   502b72: lea    0x280(%rsp),%rdi
+    0.00 :   502b7a: call   *0x147a00(%rip)        # 64a580 <_DYNAMIC+0x2478>
+    0.00 :   502b80: mov    0x288(%rsp),%rax
+    0.00 :   502b88: mov    %rbx,(%rax,%r12,8)
+    0.00 :   502b8c: inc    %r12
+    0.00 :   502b8f: mov    %r12,0x290(%rsp)
+    0.00 :   502b97: mov    0x40(%rsp),%rdi
+    0.00 :   502b9c: mov    (%rdi),%rax
+    0.00 :   502b9f: test   %rax,%rax
+    0.00 :   502ba2: je     502bb3 <heap_snapshot::writer::write_snapshot+0x6a3>
+    0.00 :   502ba4: movq   $0x0,0x48(%rsp)
+    0.00 :   502bad: xor    %esi,%esi
+    0.00 :   502baf: xor    %ecx,%ecx
+    0.00 :   502bb1: jmp    502bd8 <heap_snapshot::writer::write_snapshot+0x6c8>
+    0.00 :   502bb3: movq   $0x1,0x200(%rsp)
+    0.00 :   502bbf: movzbl 0x4a(%rdi),%ecx
+    0.00 :   502bc3: inc    %cl
+    0.00 :   502bc5: movzbl 0x48(%rdi),%esi
+    0.00 :   502bc9: movzbl 0x49(%rdi),%edx
+    0.00 :   502bcd: mov    $0x1,%r8d
+    0.00 :   502bd3: mov    %r8,0x48(%rsp)
+    0.00 :   502bd8: mov    0x8(%rdi),%rdi
+    0.00 :   502bdc: mov    %rax,0x70(%rsp)
+    0.00 :   502be1: mov    %rdi,0x78(%rsp)
+    0.00 :   502be6: mov    %sil,0x80(%rsp)
+    0.00 :   502bee: mov    %dl,0x81(%rsp)
+    0.00 :   502bf5: mov    %cl,0x82(%rsp)
+    0.00 :   502bfc: lea    0x110(%rsp),%rdi
+    0.00 :   502c04: lea    0x250(%rsp),%rsi
+    0.00 :   502c0c: lea    0x70(%rsp),%rdx
+    0.00 :   502c11: call   5159c0 <alloc::collections::btree::map::BTreeMap<K,V,A>::entry>
+    0.00 :   502c16: lea    0x110(%rsp),%rdi
+    0.00 :   502c1e: call   517af0 <alloc::collections::btree::map::entry::Entry<K,V,A>::or_default>
+    0.00 :   502c23: incq   (%rax)
+    0.00 :   502c26: add    0x8(%rax),%rbx
+    0.00 :   502c2a: jb     504ff2 <heap_snapshot::writer::write_snapshot+0x2ae2>
+    0.00 :   502c30: mov    %rbx,0x8(%rax)
+    0.00 :   502c34: cmp    $0x1,%r15
+    0.00 :   502c38: jne    503f55 <heap_snapshot::writer::write_snapshot+0x1a45>
+    0.00 :   502c3e: mov    0xe8(%rsp),%rax
+    0.00 :   502c46: test   %rax,%rax
+    0.00 :   502c49: je     502c63 <heap_snapshot::writer::write_snapshot+0x753>
+    0.00 :   502c4b: shl    $0x4,%rax
+    0.00 :   502c4f: lea    (%rax,%rax,4),%rsi
+    0.00 :   502c53: mov    $0x8,%edx
+    0.00 :   502c58: mov    0x40(%rsp),%rdi
+    0.00 :   502c5d: call   *0x145725(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   502c63: xor    %r13d,%r13d
+    0.00 :   502c66: lea    0x13fdeb(%rip),%rdi        # 642a58 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x200>
+    0.00 :   502c6d: call   513f80 <std::thread::local::LocalKey<T>::with>
+    0.00 :   502c72: mov    %rdx,%rcx
+    0.00 :   502c75: xor    %r13d,%r13d
+    0.00 :   502c78: lea    0x110(%rsp),%rdi
+    0.00 :   502c80: mov    %r15,%rsi
+    0.00 :   502c83: mov    %rax,%rdx
+    0.00 :   502c86: call   5145a0 <hashbrown::map::HashMap<K,V,S>::with_capacity_and_hasher>
+    0.00 :   502c8b: mov    %r15,0x10(%rsp)
+    0.00 :   502c90: movdqu 0x110(%rsp),%xmm0
+    0.00 :   502c99: movdqu 0x120(%rsp),%xmm1
+    0.00 :   502ca2: movdqu 0x130(%rsp),%xmm2
+    0.00 :   502cab: movdqa %xmm2,0x360(%rsp)
+    0.00 :   502cb4: movdqa %xmm1,0x350(%rsp)
+    0.00 :   502cbd: movdqa %xmm0,0x340(%rsp)
+    0.00 :   502cc6: mov    0x270(%rsp),%rbp
+    0.00 :   502cce: mov    0x278(%rsp),%r12
+    0.00 :   502cd6: shl    $0x3,%r12
+    0.00 :   502cda: xor    %r15d,%r15d
+    0.00 :   502cdd: lea    0x340(%rsp),%rbx
+    0.00 :   502ce5: jmp    502d0b <heap_snapshot::writer::write_snapshot+0x7fb>
+    0.00 :   502ce7: nopw   0x0(%rax,%rax,1)
+    0.00 :   502cf0: add    $0xfffffffffffffff8,%r12
+    0.00 :   502cf4: mov    %r15,%r14
+    0.00 :   502cf7: inc    %r14
+    0.00 :   502cfa: mov    %rbx,%rdi
+    0.00 :   502cfd: mov    %r13,%rsi
+    0.00 :   502d00: mov    %r15d,%edx
+    0.00 :   502d03: call   514750 <hashbrown::map::HashMap<K,V,S,A>::insert>
+    0.00 :   502d08: mov    %r14,%r15
+    0.00 :   502d0b: test   %r12,%r12
+    0.00 :   502d0e: je     502d4d <heap_snapshot::writer::write_snapshot+0x83d>
+    0.00 :   502d10: mov    0x0(%rbp,%r15,8),%r13
+    0.00 :   502d15: test   $0xfff,%r15d
+    0.00 :   502d1c: jne    502cf0 <heap_snapshot::writer::write_snapshot+0x7e0>
+    0.00 :   502d1e: mov    0x18(%rsp),%rdi
+    0.00 :   502d23: mov    0x20(%rsp),%rax
+    0.00 :   502d28: call   *0x28(%rax)
+    0.00 :   502d2b: test   %al,%al
+    0.00 :   502d2d: je     502cf0 <heap_snapshot::writer::write_snapshot+0x7e0>
+    0.00 :   502d2f: movabs $0x8000000000000000,%rdx
+    0.00 :   502d39: lea    0x7(%rdx),%rax
+    0.00 :   502d3d: mov    (%rsp),%rcx
+    0.00 :   502d41: mov    %rax,0x8(%rcx)
+    0.00 :   502d45: mov    %rdx,(%rcx)
+    0.00 :   502d48: jmp    50339f <heap_snapshot::writer::write_snapshot+0xe8f>
+    0.00 :   502d4d: lea    0x110(%rsp),%rdi
+    0.00 :   502d55: mov    $0x20,%ecx
+    0.00 :   502d5a: mov    0x38(%rsp),%rsi
+    0.00 :   502d5f: mov    0x30(%rsp),%rbx
+    0.00 :   502d64: mov    %rbx,%rdx
+    0.00 :   502d67: call   505650 <heap_snapshot::writer::section>
+    0.00 :   502d6c: mov    0x110(%rsp),%rax
+    0.00 :   502d74: movabs $0x8000000000000000,%rsi
+    0.00 :   502d7e: lea    0xb(%rsi),%rdx
+    0.00 :   502d82: movups 0x118(%rsp),%xmm0
+    0.00 :   502d8a: movaps %xmm0,0x70(%rsp)
+    0.00 :   502d8f: mov    0x128(%rsp),%rcx
+    0.00 :   502d97: mov    %rcx,0x80(%rsp)
+    0.00 :   502d9f: cmp    %rdx,%rax
+    0.00 :   502da2: jne    50337d <heap_snapshot::writer::write_snapshot+0xe6d>
+    0.00 :   502da8: mov    %rdx,0x370(%rsp)
+    0.00 :   502db0: mov    0x80(%rsp),%rax
+    0.00 :   502db8: mov    %rax,0x410(%rsp)
+    0.00 :   502dc0: movdqa 0x70(%rsp),%xmm0
+    0.00 :   502dc6: movdqa %xmm0,0x400(%rsp)
+    0.00 :   502dcf: lea    0x110(%rsp),%rdi
+    0.00 :   502dd7: mov    $0x4,%ecx
+    0.00 :   502ddc: mov    $0xc,%r8d
+    0.00 :   502de2: mov    %rbx,%rsi
+    0.00 :   502de5: xor    %edx,%edx
+    0.00 :   502de7: call   514430 <alloc::raw_vec::RawVecInner<A>::try_allocate_in>
+    0.00 :   502dec: mov    0x118(%rsp),%rdi
+    0.00 :   502df4: cmpl   $0x1,0x110(%rsp)
+    0.00 :   502dfc: je     504fc1 <heap_snapshot::writer::write_snapshot+0x2ab1>
+    0.00 :   502e02: mov    0x120(%rsp),%rax
+    0.00 :   502e0a: mov    %rdi,0x58(%rsp)
+    0.00 :   502e0f: mov    %rax,0x60(%rsp)
+    0.00 :   502e14: movq   $0x0,0x68(%rsp)
+    0.00 :   502e1d: movq   $0x0,0x240(%rsp)
+    0.00 :   502e29: test   %rbx,%rbx
+    0.00 :   502e2c: je     5033a7 <heap_snapshot::writer::write_snapshot+0xe97>
+    0.00 :   502e32: lea    (%rbx,%rbx,4),%rax
+    0.00 :   502e36: mov    0xd8(%rsp),%rbx
+    0.00 :   502e3e: lea    (%rbx,%rax,8),%rax
+    0.00 :   502e42: mov    %rax,0x30(%rsp)
+    0.00 :   502e47: xor    %ebp,%ebp
+    0.00 :   502e49: jmp    502e7c <heap_snapshot::writer::write_snapshot+0x96c>
+    0.00 :   502e4b: add    $0x28,%rbx
+    0.28 :   502e4f: inc    %rbp
+    0.00 :   502e52: mov    0x60(%rsp),%rax
+    0.00 :   502e57: lea    (%r12,%r12,2),%rcx
+    0.00 :   502e5b: mov    %r15d,(%rax,%rcx,4)
+    0.00 :   502e5f: mov    %r14d,0x4(%rax,%rcx,4)
+    0.00 :   502e64: mov    %r13b,0x8(%rax,%rcx,4)
+    0.00 :   502e69: inc    %r12
+    0.00 :   502e6c: mov    %r12,0x68(%rsp)
+    0.28 :   502e71: cmp    0x30(%rsp),%rbx
+    0.00 :   502e76: je     5033a7 <heap_snapshot::writer::write_snapshot+0xe97>
+    0.00 :   502e7c: test   $0xfff,%ebp
+    0.00 :   502e82: jne    502e99 <heap_snapshot::writer::write_snapshot+0x989>
+    0.00 :   502e84: mov    0x18(%rsp),%rdi
+    0.00 :   502e89: mov    0x20(%rsp),%rax
+    0.00 :   502e8e: call   *0x28(%rax)
+    0.00 :   502e91: test   %al,%al
+    0.00 :   502e93: jne    503f32 <heap_snapshot::writer::write_snapshot+0x1a22>
+    0.00 :   502e99: movzbl (%rbx),%eax
+    0.00 :   502e9c: movzbl %al,%ecx
+    0.28 :   502e9f: lea    -0x3f7c9e(%rip),%rdx        # 10b208 <anon.2adc93de4c526170abf60c832f3df69b.141.llvm.8840413562064147648+0x60b>
+    0.00 :   502ea6: movslq (%rdx,%rcx,4),%rcx
+    0.00 :   502eaa: add    %rdx,%rcx
+    0.00 :   502ead: jmp    *%rcx
+    0.00 :   502eaf: xor    %ecx,%ecx
+    0.00 :   502eb1: jmp    502ec2 <heap_snapshot::writer::write_snapshot+0x9b2>
+    0.28 :   502eb3: mov    0x4(%rbx),%ecx
+    0.00 :   502eb6: jmp    502ec2 <heap_snapshot::writer::write_snapshot+0x9b2>
+    0.00 :   502eb8: movzbl 0x1(%rbx),%ecx
+    0.00 :   502ebc: jmp    502ec2 <heap_snapshot::writer::write_snapshot+0x9b2>
+    0.00 :   502ebe: mov    0x8(%rbx),%rcx
+    0.55 :   502ec2: movdqu 0x10(%rbx),%xmm0
+    0.00 :   502ec7: movzbl 0x20(%rbx),%edx
+    0.00 :   502ecb: movdqa %xmm0,0x110(%rsp)
+    0.00 :   502ed4: mov    %rcx,0x120(%rsp)
+    0.00 :   502edc: mov    %al,0x128(%rsp)
+    0.00 :   502ee3: mov    %dl,0x129(%rsp)
+    0.00 :   502eea: lea    0x12a(%rsp),%rax
+    0.00 :   502ef2: movw   $0x0,0x4(%rax)
+    0.00 :   502ef8: movl   $0x0,(%rax)
+    0.00 :   502efe: mov    0x38(%rsp),%rdi
+    0.00 :   502f03: mov    (%rdi),%rcx
+    0.00 :   502f06: mov    0x10(%rdi),%rax
+    0.00 :   502f0a: sub    %rax,%rcx
+    0.00 :   502f0d: cmp    $0x20,%rcx
+    0.00 :   502f11: jbe    50333f <heap_snapshot::writer::write_snapshot+0xe2f>
+    0.00 :   502f17: mov    0x8(%rdi),%rcx
+    0.00 :   502f1b: movdqa 0x110(%rsp),%xmm0
+    0.00 :   502f24: movdqa 0x120(%rsp),%xmm1
+    1.94 :   502f2d: movdqu %xmm1,0x10(%rcx,%rax,1)
+    0.28 :   502f33: movdqu %xmm0,(%rcx,%rax,1)
+    0.00 :   502f38: add    $0x20,%rax
+    0.00 :   502f3c: mov    %rax,0x10(%rdi)
+    0.00 :   502f40: mov    $0xffffffff,%eax
+    0.00 :   502f45: cmpq   $0x0,0x358(%rsp)
+    0.00 :   502f4e: je     5032f4 <heap_snapshot::writer::write_snapshot+0xde4>
+    0.00 :   502f54: mov    0x360(%rsp),%rcx
+    0.00 :   502f5c: mov    0x368(%rsp),%r8
+    0.00 :   502f64: mov    %rcx,%rdx
+    0.00 :   502f67: movabs $0x736f6d6570736575,%rax
+    0.00 :   502f71: xor    %rax,%rdx
+    0.00 :   502f74: mov    %r8,%r9
+    0.00 :   502f77: movabs $0x646f72616e646f6d,%rax
+    0.00 :   502f81: xor    %rax,%r9
+    0.00 :   502f84: movabs $0x6c7967656e657261,%rax
+    0.00 :   502f8e: xor    %rax,%rcx
+    0.00 :   502f91: mov    0x10(%rbx),%r10
+    0.00 :   502f95: mov    %r8,%rax
+    0.00 :   502f98: xor    %r10,%rax
+    0.00 :   502f9b: movabs $0x7465646279746573,%rsi
+    0.00 :   502fa5: xor    %rsi,%rax
+    0.00 :   502fa8: lea    (%rax,%rcx,1),%rsi
+    0.00 :   502fac: rol    $0x10,%rax
+    0.28 :   502fb0: xor    %rsi,%rax
+    0.00 :   502fb3: add    %r9,%rdx
+    0.00 :   502fb6: rol    $0xd,%r9
+    0.00 :   502fba: xor    %rdx,%r9
+    0.00 :   502fbd: rol    $0x20,%rdx
+    0.00 :   502fc1: lea    (%rax,%rdx,1),%rdi
+    0.28 :   502fc5: mov    %rdi,%r14
+    0.00 :   502fc8: add    %r9,%rsi
+    0.00 :   502fcb: mov    %rsi,%r13
+    0.00 :   502fce: rol    $0x20,%r13
+    0.00 :   502fd2: xor    %r10,%r14
+    0.00 :   502fd5: rol    $0x15,%rax
+    0.00 :   502fd9: movabs $0x800000000000000,%r12
+    0.00 :   502fe3: xor    %r12,%rdi
+    0.00 :   502fe6: xor    %rax,%rdi
+    0.00 :   502fe9: mov    %r9,%r11
+    0.00 :   502fec: rol    $0x11,%r11
+    0.00 :   502ff0: xor    %r11,%rsi
+    0.00 :   502ff3: add    %rsi,%r14
+    0.28 :   502ff6: rol    $0xd,%rsi
+    0.00 :   502ffa: add    %rdi,%r13
+    0.00 :   502ffd: xor    %r14,%rsi
+    0.00 :   503000: rol    $0x10,%rdi
+    0.00 :   503004: xor    %r13,%rdi
+    0.00 :   503007: rol    $0x20,%r14
+    0.00 :   50300b: add    %rsi,%r13
+    0.00 :   50300e: add    %rdi,%r14
+    0.00 :   503011: rol    $0x11,%rsi
+    0.00 :   503015: xor    %r13,%rsi
+    0.00 :   503018: rol    $0x15,%rdi
+    0.00 :   50301c: rol    $0x20,%r13
+    0.28 :   503020: xor    %r14,%rdi
+    0.00 :   503023: xor    %r12,%r14
+    0.00 :   503026: xor    $0xff,%r13
+    0.00 :   50302d: add    %rsi,%r14
+    0.00 :   503030: add    %rdi,%r13
+    0.00 :   503033: rol    $0xd,%rsi
+    0.00 :   503037: xor    %r14,%rsi
+    0.00 :   50303a: rol    $0x10,%rdi
+    0.00 :   50303e: rol    $0x20,%r14
+    0.00 :   503042: xor    %r13,%rdi
+    0.00 :   503045: add    %rsi,%r13
+    0.00 :   503048: rol    $0x11,%rsi
+    0.00 :   50304c: add    %rdi,%r14
+    0.00 :   50304f: xor    %r13,%rsi
+    0.00 :   503052: rol    $0x15,%rdi
+    0.28 :   503056: xor    %r14,%rdi
+    0.28 :   503059: rol    $0x20,%r13
+    0.00 :   50305d: add    %rsi,%r14
+    0.00 :   503060: add    %rdi,%r13
+    0.00 :   503063: rol    $0xd,%rsi
+    0.00 :   503067: xor    %r14,%rsi
+    0.00 :   50306a: rol    $0x10,%rdi
+    0.00 :   50306e: rol    $0x20,%r14
+    0.00 :   503072: xor    %r13,%rdi
+    0.00 :   503075: add    %rsi,%r13
+    0.00 :   503078: rol    $0x11,%rsi
+    0.00 :   50307c: add    %rdi,%r14
+    0.00 :   50307f: xor    %r13,%rsi
+    0.00 :   503082: rol    $0x15,%rdi
+    0.28 :   503086: xor    %r14,%rdi
+    0.00 :   503089: rol    $0x20,%r13
+    0.28 :   50308d: add    %rsi,%r14
+    0.00 :   503090: add    %rdi,%r13
+    0.00 :   503093: rol    $0xd,%rsi
+    0.00 :   503097: xor    %r14,%rsi
+    0.00 :   50309a: rol    $0x10,%rdi
+    0.00 :   50309e: xor    %r13,%rdi
+    0.00 :   5030a1: add    %rsi,%r13
+    0.00 :   5030a4: rol    $0x11,%rsi
+    0.00 :   5030a8: rol    $0x15,%rdi
+    0.00 :   5030ac: mov    %r13,%r14
+    0.00 :   5030af: rol    $0x20,%r14
+    0.00 :   5030b3: xor    %rsi,%rdi
+    0.00 :   5030b6: xor    %r13,%r14
+    0.00 :   5030b9: xor    %rdi,%r14
+    0.00 :   5030bc: mov    %r14,%rax
+    0.00 :   5030bf: shr    $0x39,%rax
+    0.00 :   5030c3: mov    0x340(%rsp),%rsi
+    0.00 :   5030cb: mov    0x348(%rsp),%rdi
+    0.00 :   5030d3: movd   %eax,%xmm0
+    0.00 :   5030d7: punpcklbw %xmm0,%xmm0
+    0.00 :   5030db: pshuflw $0x0,%xmm0,%xmm0
+    0.00 :   5030e0: pshufd $0x44,%xmm0,%xmm0
+    0.00 :   5030e5: xor    %r15d,%r15d
+    0.00 :   5030e8: and    %rdi,%r14
+    0.00 :   5030eb: movdqu (%rsi,%r14,1),%xmm1
+   18.56 :   5030f1: movdqa %xmm1,%xmm2
+    0.00 :   5030f5: pcmpeqb %xmm0,%xmm2
+    0.00 :   5030f9: pmovmskb %xmm2,%r12d
+    0.00 :   5030fe: test   %r12d,%r12d
+    0.00 :   503101: je     50312c <heap_snapshot::writer::write_snapshot+0xc1c>
+    0.00 :   503103: tzcnt  %r12d,%eax
+    0.00 :   503108: add    %r14,%rax
+    0.00 :   50310b: and    %rdi,%rax
+    0.00 :   50310e: shl    $0x4,%rax
+    0.00 :   503112: mov    %rsi,%r13
+    0.00 :   503115: sub    %rax,%r13
+    0.00 :   503118: cmp    -0x10(%r13),%r10
+   18.01 :   50311c: je     50314f <heap_snapshot::writer::write_snapshot+0xc3f>
+    0.00 :   50311e: lea    -0x1(%r12),%eax
+    0.00 :   503123: and    %r12w,%ax
+    0.00 :   503127: mov    %eax,%r12d
+    0.00 :   50312a: jne    503103 <heap_snapshot::writer::write_snapshot+0xbf3>
+    0.00 :   50312c: pcmpeqd %xmm2,%xmm2
+    0.00 :   503130: pcmpeqb %xmm2,%xmm1
+    0.00 :   503134: pmovmskb %xmm1,%eax
+    0.00 :   503138: mov    $0xffffffff,%r12d
+    0.00 :   50313e: test   %eax,%eax
+    0.00 :   503140: jne    503153 <heap_snapshot::writer::write_snapshot+0xc43>
+    0.00 :   503142: add    %r15,%r14
+    0.00 :   503145: add    $0x10,%r14
+    0.00 :   503149: add    $0x10,%r15
+    0.00 :   50314d: jmp    5030e8 <heap_snapshot::writer::write_snapshot+0xbd8>
+    5.82 :   50314f: mov    -0x8(%r13),%r12d
+    0.55 :   503153: mov    0x18(%rbx),%r10
+    0.00 :   503157: xor    %r10,%r8
+    0.00 :   50315a: movabs $0x7465646279746573,%rax
+    0.00 :   503164: xor    %rax,%r8
+    0.00 :   503167: add    %r8,%rcx
+    0.00 :   50316a: rol    $0x10,%r8
+    0.00 :   50316e: xor    %rcx,%r8
+    0.00 :   503171: add    %r8,%rdx
+    0.00 :   503174: mov    %rdx,%r14
+    0.00 :   503177: xor    %r10,%r14
+    0.00 :   50317a: add    %r9,%rcx
+    0.00 :   50317d: mov    %rcx,%r9
+    0.00 :   503180: rol    $0x20,%r9
+    0.00 :   503184: rol    $0x15,%r8
+    0.00 :   503188: xor    %r11,%rcx
+    0.00 :   50318b: movabs $0x800000000000000,%rax
+    0.00 :   503195: xor    %rax,%rdx
+    0.00 :   503198: xor    %r8,%rdx
+    0.00 :   50319b: add    %rcx,%r14
+    0.00 :   50319e: add    %rdx,%r9
+    0.00 :   5031a1: rol    $0xd,%rcx
+    0.00 :   5031a5: xor    %r14,%rcx
+    0.00 :   5031a8: rol    $0x10,%rdx
+    0.00 :   5031ac: rol    $0x20,%r14
+    0.00 :   5031b0: xor    %r9,%rdx
+    0.00 :   5031b3: add    %rcx,%r9
+    0.00 :   5031b6: rol    $0x11,%rcx
+    0.00 :   5031ba: add    %rdx,%r14
+    0.00 :   5031bd: xor    %r9,%rcx
+    0.28 :   5031c0: rol    $0x15,%rdx
+    0.00 :   5031c4: xor    %r14,%rdx
+    0.00 :   5031c7: rol    $0x20,%r9
+    0.00 :   5031cb: xor    %rax,%r14
+    0.00 :   5031ce: xor    $0xff,%r9
+    0.00 :   5031d5: add    %rcx,%r14
+    0.00 :   5031d8: rol    $0xd,%rcx
+    0.00 :   5031dc: add    %rdx,%r9
+    0.00 :   5031df: xor    %r14,%rcx
+    0.00 :   5031e2: rol    $0x10,%rdx
+    0.00 :   5031e6: xor    %r9,%rdx
+    0.00 :   5031e9: rol    $0x20,%r14
+    0.00 :   5031ed: add    %rcx,%r9
+    0.00 :   5031f0: add    %rdx,%r14
+    0.00 :   5031f3: rol    $0x11,%rcx
+    0.00 :   5031f7: xor    %r9,%rcx
+    0.00 :   5031fa: rol    $0x15,%rdx
+    0.28 :   5031fe: rol    $0x20,%r9
+    0.00 :   503202: xor    %r14,%rdx
+    0.00 :   503205: add    %rcx,%r14
+    0.00 :   503208: rol    $0xd,%rcx
+    0.00 :   50320c: add    %rdx,%r9
+    0.00 :   50320f: xor    %r14,%rcx
+    0.00 :   503212: rol    $0x10,%rdx
+    0.00 :   503216: xor    %r9,%rdx
+    0.00 :   503219: rol    $0x20,%r14
+    0.00 :   50321d: add    %rcx,%r9
+    0.00 :   503220: add    %rdx,%r14
+    0.00 :   503223: rol    $0x11,%rcx
+    0.00 :   503227: xor    %r9,%rcx
+    0.00 :   50322a: rol    $0x15,%rdx
+    0.00 :   50322e: rol    $0x20,%r9
+    0.00 :   503232: xor    %r14,%rdx
+    0.00 :   503235: add    %rcx,%r14
+    0.00 :   503238: rol    $0xd,%rcx
+    0.00 :   50323c: add    %rdx,%r9
+    0.00 :   50323f: xor    %r14,%rcx
+    0.00 :   503242: rol    $0x10,%rdx
+    0.00 :   503246: xor    %r9,%rdx
+    0.00 :   503249: add    %rcx,%r9
+    0.00 :   50324c: rol    $0x11,%rcx
+    0.00 :   503250: rol    $0x15,%rdx
+    0.28 :   503254: mov    %r9,%r8
+    0.00 :   503257: rol    $0x20,%r8
+    0.00 :   50325b: xor    %rcx,%r8
+    0.00 :   50325e: xor    %rdx,%r8
+    0.00 :   503261: xor    %r9,%r8
+    0.00 :   503264: mov    %r8,%rax
+    0.00 :   503267: shr    $0x39,%rax
+    0.00 :   50326b: movd   %eax,%xmm0
+    0.00 :   50326f: punpcklbw %xmm0,%xmm0
+    0.00 :   503273: pshuflw $0x0,%xmm0,%xmm0
+    0.00 :   503278: pshufd $0x44,%xmm0,%xmm0
+    0.00 :   50327d: xor    %eax,%eax
+    0.00 :   50327f: and    %rdi,%r8
+    0.28 :   503282: movdqu (%rsi,%r8,1),%xmm1
+   11.08 :   503288: movdqa %xmm1,%xmm2
+    0.00 :   50328c: pcmpeqb %xmm0,%xmm2
+    0.00 :   503290: pmovmskb %xmm2,%ecx
+    0.00 :   503294: test   %ecx,%ecx
+    0.00 :   503296: je     5032bd <heap_snapshot::writer::write_snapshot+0xdad>
+    0.28 :   503298: tzcnt  %ecx,%r9d
+    0.00 :   50329d: add    %r8,%r9
+    0.00 :   5032a0: and    %rdi,%r9
+    0.00 :   5032a3: shl    $0x4,%r9
+    0.28 :   5032a7: mov    %rsi,%rdx
+    0.00 :   5032aa: sub    %r9,%rdx
+    0.00 :   5032ad: cmp    -0x10(%rdx),%r10
+   17.17 :   5032b1: je     5032da <heap_snapshot::writer::write_snapshot+0xdca>
+    0.00 :   5032b3: lea    -0x1(%rcx),%edx
+    0.00 :   5032b6: and    %cx,%dx
+    0.00 :   5032b9: mov    %edx,%ecx
+    0.00 :   5032bb: jne    503298 <heap_snapshot::writer::write_snapshot+0xd88>
+    0.00 :   5032bd: pcmpeqd %xmm2,%xmm2
+    0.00 :   5032c1: pcmpeqb %xmm2,%xmm1
+    0.00 :   5032c5: pmovmskb %xmm1,%ecx
+    0.00 :   5032c9: test   %ecx,%ecx
+    0.00 :   5032cb: jne    5032fc <heap_snapshot::writer::write_snapshot+0xdec>
+    0.00 :   5032cd: add    %rax,%r8
+    0.00 :   5032d0: add    $0x10,%r8
+    0.00 :   5032d4: add    $0x10,%rax
+    0.00 :   5032d8: jmp    50327f <heap_snapshot::writer::write_snapshot+0xd6f>
+   12.74 :   5032da: mov    -0x8(%rdx),%r14d
+    0.00 :   5032de: cmp    $0xffffffff,%r12d
+    0.00 :   5032e2: je     503306 <heap_snapshot::writer::write_snapshot+0xdf6>
+    0.00 :   5032e4: mov    %r12d,%r15d
+    0.00 :   5032e7: cmp    $0xffffffff,%r14d
+    0.28 :   5032eb: mov    $0xffffffff,%eax
+    0.00 :   5032f0: jne    50331a <heap_snapshot::writer::write_snapshot+0xe0a>
+    0.00 :   5032f2: jmp    50330f <heap_snapshot::writer::write_snapshot+0xdff>
+    0.00 :   5032f4: mov    $0xffffffff,%r15d
+    0.00 :   5032fa: jmp    50330f <heap_snapshot::writer::write_snapshot+0xdff>
+    0.00 :   5032fc: mov    %r12d,%r15d
+    0.00 :   5032ff: mov    $0xffffffff,%eax
+    0.00 :   503304: jmp    50330f <heap_snapshot::writer::write_snapshot+0xdff>
+    0.00 :   503306: mov    $0xffffffff,%r15d
+    0.00 :   50330c: mov    %r14d,%eax
+    0.00 :   50330f: incq   0x240(%rsp)
+    0.00 :   503317: mov    %eax,%r14d
+    0.00 :   50331a: movzbl 0x20(%rbx),%r13d
+    0.00 :   50331f: mov    0x68(%rsp),%r12
+    0.28 :   503324: cmp    0x58(%rsp),%r12
+    0.00 :   503329: jne    502e4b <heap_snapshot::writer::write_snapshot+0x93b>
+    0.00 :   50332f: lea    0x58(%rsp),%rdi
+    0.00 :   503334: call   *0x1472c6(%rip)        # 64a600 <_DYNAMIC+0x24f8>
+    0.00 :   50333a: jmp    502e4b <heap_snapshot::writer::write_snapshot+0x93b>
+    0.00 :   50333f: mov    $0x20,%edx
+    0.00 :   503344: lea    0x110(%rsp),%rsi
+    0.00 :   50334c: call   *0x14725e(%rip)        # 64a5b0 <_DYNAMIC+0x24a8>
+    0.00 :   503352: test   %rax,%rax
+    0.00 :   503355: je     502f40 <heap_snapshot::writer::write_snapshot+0xa30>
+    0.00 :   50335b: movabs $0x8000000000000000,%rsi
+    0.00 :   503365: lea    0x4(%rsi),%rcx
+    0.00 :   503369: mov    (%rsp),%rdx
+    0.00 :   50336d: mov    %rcx,0x8(%rdx)
+    0.00 :   503371: mov    %rax,0x10(%rdx)
+    0.00 :   503375: mov    %rsi,(%rdx)
+    0.00 :   503378: jmp    503f4b <heap_snapshot::writer::write_snapshot+0x1a3b>
+    0.00 :   50337d: mov    0x80(%rsp),%rcx
+    0.00 :   503385: mov    (%rsp),%rdx
+    0.00 :   503389: mov    %rcx,0x20(%rdx)
+    0.00 :   50338d: movdqa 0x70(%rsp),%xmm0
+    0.00 :   503393: movdqu %xmm0,0x10(%rdx)
+    0.00 :   503398: mov    %rax,0x8(%rdx)
+    0.00 :   50339c: mov    %rsi,(%rdx)
+    0.00 :   50339f: mov    $0x1,%bpl
+    0.00 :   5033a2: jmp    50430e <heap_snapshot::writer::write_snapshot+0x1dfe>
+    0.00 :   5033a7: mov    0xe0(%rsp),%rax
+    0.00 :   5033af: test   %rax,%rax
+    0.00 :   5033b2: je     5033d3 <heap_snapshot::writer::write_snapshot+0xec3>
+    0.00 :   5033b4: lea    0x0(,%rax,8),%rax
+    0.00 :   5033bc: lea    (%rax,%rax,4),%rsi
+    0.00 :   5033c0: mov    $0x8,%edx
+    0.00 :   5033c5: mov    0xd8(%rsp),%rdi
+    0.00 :   5033cd: call   *0x144fb5(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   5033d3: movq   $0x0,0x248(%rsp)
+    0.00 :   5033df: mov    0x588(%rsp),%rax
+    0.00 :   5033e7: test   %rax,%rax
+    0.00 :   5033ea: je     5036b5 <heap_snapshot::writer::write_snapshot+0x11a5>
+    0.00 :   5033f0: mov    0x580(%rsp),%rbx
+    0.00 :   5033f8: lea    (%rax,%rax,2),%r13
+    0.00 :   5033fc: shl    $0x4,%r13
+    0.00 :   503400: add    %rbx,%r13
+    0.00 :   503403: xor    %ebp,%ebp
+    0.00 :   503405: jmp    5034af <heap_snapshot::writer::write_snapshot+0xf9f>
+    0.00 :   50340a: and    %rdx,%rdi
+    0.00 :   50340d: movdqu (%rcx,%rdi,1),%xmm1
+    0.00 :   503412: movdqa %xmm1,%xmm2
+    0.00 :   503416: pcmpeqb %xmm0,%xmm2
+    0.00 :   50341a: pmovmskb %xmm2,%r8d
+    0.00 :   50341f: test   %r8d,%r8d
+    0.00 :   503422: je     50344c <heap_snapshot::writer::write_snapshot+0xf3c>
+    0.00 :   503424: tzcnt  %r8d,%r10d
+    0.00 :   503429: add    %rdi,%r10
+    0.00 :   50342c: and    %rdx,%r10
+    0.00 :   50342f: shl    $0x4,%r10
+    0.00 :   503433: mov    %rcx,%r9
+    0.00 :   503436: sub    %r10,%r9
+    0.00 :   503439: cmp    -0x10(%r9),%rax
+    0.00 :   50343d: je     50346f <heap_snapshot::writer::write_snapshot+0xf5f>
+    0.00 :   50343f: lea    -0x1(%r8),%r9d
+    0.00 :   503443: and    %r8w,%r9w
+    0.00 :   503447: mov    %r9d,%r8d
+    0.00 :   50344a: jne    503424 <heap_snapshot::writer::write_snapshot+0xf14>
+    0.00 :   50344c: pcmpeqd %xmm2,%xmm2
+    0.00 :   503450: pcmpeqb %xmm2,%xmm1
+    0.00 :   503454: pmovmskb %xmm1,%r8d
+    0.00 :   503459: test   %r8d,%r8d
+    0.00 :   50345c: jne    50369d <heap_snapshot::writer::write_snapshot+0x118d>
+    0.00 :   503462: add    %rsi,%rdi
+    0.00 :   503465: add    $0x10,%rdi
+    0.00 :   503469: add    $0x10,%rsi
+    0.00 :   50346d: jmp    50340a <heap_snapshot::writer::write_snapshot+0xefa>
+    0.00 :   50346f: mov    -0x8(%r9),%r12d
+    0.00 :   503473: mov    0x308(%rsp),%r14
+    0.00 :   50347b: cmp    0x2f8(%rsp),%r14
+    0.00 :   503483: jne    503493 <heap_snapshot::writer::write_snapshot+0xf83>
+    0.00 :   503485: lea    0x2f8(%rsp),%rdi
+    0.00 :   50348d: call   *0x1470dd(%rip)        # 64a570 <_DYNAMIC+0x2468>
+    0.00 :   503493: mov    0x300(%rsp),%rax
+    0.00 :   50349b: mov    %r12d,(%rax,%r14,4)
+    0.00 :   50349f: inc    %r14
+    0.00 :   5034a2: mov    %r14,0x308(%rsp)
+    0.00 :   5034aa: jmp    5036a5 <heap_snapshot::writer::write_snapshot+0x1195>
+    0.00 :   5034af: test   $0xfff,%ebp
+    0.00 :   5034b5: jne    5034cc <heap_snapshot::writer::write_snapshot+0xfbc>
+    0.00 :   5034b7: mov    0x18(%rsp),%rdi
+    0.00 :   5034bc: mov    0x20(%rsp),%rax
+    0.00 :   5034c1: call   *0x28(%rax)
+    0.00 :   5034c4: test   %al,%al
+    0.00 :   5034c6: jne    5042cb <heap_snapshot::writer::write_snapshot+0x1dbb>
+    0.00 :   5034cc: cmpq   $0xb,0x10(%rbx)
+    0.00 :   5034d1: jne    503501 <heap_snapshot::writer::write_snapshot+0xff1>
+    0.00 :   5034d3: mov    0x8(%rbx),%rax
+    0.00 :   5034d7: mov    (%rax),%rcx
+    0.00 :   5034da: movabs $0x6168636165726e75,%rdx
+    0.00 :   5034e4: xor    %rdx,%rcx
+    0.00 :   5034e7: mov    0x3(%rax),%rax
+    0.00 :   5034eb: movabs $0x656c626168636165,%rdx
+    0.00 :   5034f5: xor    %rdx,%rax
+    0.00 :   5034f8: or     %rcx,%rax
+    0.00 :   5034fb: je     5036a5 <heap_snapshot::writer::write_snapshot+0x1195>
+    0.00 :   503501: cmpq   $0x0,0x358(%rsp)
+    0.00 :   50350a: je     50369d <heap_snapshot::writer::write_snapshot+0x118d>
+    0.00 :   503510: mov    0x28(%rbx),%rax
+    0.00 :   503514: mov    0x360(%rsp),%rsi
+    0.00 :   50351c: mov    0x368(%rsp),%rcx
+    0.00 :   503524: mov    %rsi,%rdx
+    0.00 :   503527: movabs $0x736f6d6570736575,%rdi
+    0.00 :   503531: xor    %rdi,%rdx
+    0.00 :   503534: movabs $0x6c7967656e657261,%rdi
+    0.00 :   50353e: xor    %rdi,%rsi
+    0.00 :   503541: mov    %rax,%r8
+    0.00 :   503544: xor    %rcx,%r8
+    0.00 :   503547: movabs $0x646f72616e646f6d,%rdi
+    0.00 :   503551: xor    %rdi,%rcx
+    0.00 :   503554: movabs $0x7465646279746573,%rdi
+    0.00 :   50355e: xor    %rdi,%r8
+    0.00 :   503561: add    %r8,%rsi
+    0.00 :   503564: rol    $0x10,%r8
+    0.00 :   503568: xor    %rsi,%r8
+    0.00 :   50356b: add    %rcx,%rdx
+    0.00 :   50356e: rol    $0xd,%rcx
+    0.00 :   503572: xor    %rdx,%rcx
+    0.00 :   503575: rol    $0x20,%rdx
+    0.00 :   503579: add    %r8,%rdx
+    0.00 :   50357c: mov    %rdx,%rdi
+    0.00 :   50357f: add    %rcx,%rsi
+    0.00 :   503582: rol    $0x11,%rcx
+    0.00 :   503586: xor    %rsi,%rcx
+    0.00 :   503589: rol    $0x20,%rsi
+    0.00 :   50358d: xor    %rax,%rdi
+    0.00 :   503590: rol    $0x15,%r8
+    0.00 :   503594: movabs $0x800000000000000,%r9
+    0.00 :   50359e: xor    %r9,%rdx
+    0.00 :   5035a1: xor    %r8,%rdx
+    0.00 :   5035a4: add    %rcx,%rdi
+    0.00 :   5035a7: rol    $0xd,%rcx
+    0.00 :   5035ab: add    %rdx,%rsi
+    0.00 :   5035ae: xor    %rdi,%rcx
+    0.00 :   5035b1: rol    $0x10,%rdx
+    0.00 :   5035b5: xor    %rsi,%rdx
+    0.00 :   5035b8: rol    $0x20,%rdi
+    0.00 :   5035bc: add    %rcx,%rsi
+    0.00 :   5035bf: add    %rdx,%rdi
+    0.00 :   5035c2: rol    $0x11,%rcx
+    0.00 :   5035c6: xor    %rsi,%rcx
+    0.00 :   5035c9: rol    $0x15,%rdx
+    0.00 :   5035cd: rol    $0x20,%rsi
+    0.00 :   5035d1: xor    %rdi,%rdx
+    0.00 :   5035d4: xor    %r9,%rdi
+    0.00 :   5035d7: xor    $0xff,%rsi
+    0.00 :   5035de: add    %rcx,%rdi
+    0.00 :   5035e1: add    %rdx,%rsi
+    0.00 :   5035e4: rol    $0xd,%rcx
+    0.00 :   5035e8: xor    %rdi,%rcx
+    0.00 :   5035eb: rol    $0x10,%rdx
+    0.00 :   5035ef: rol    $0x20,%rdi
+    0.00 :   5035f3: xor    %rsi,%rdx
+    0.00 :   5035f6: add    %rcx,%rsi
+    0.00 :   5035f9: rol    $0x11,%rcx
+    0.00 :   5035fd: add    %rdx,%rdi
+    0.00 :   503600: xor    %rsi,%rcx
+    0.00 :   503603: rol    $0x15,%rdx
+    0.00 :   503607: xor    %rdi,%rdx
+    0.00 :   50360a: rol    $0x20,%rsi
+    0.00 :   50360e: add    %rcx,%rdi
+    0.00 :   503611: add    %rdx,%rsi
+    0.00 :   503614: rol    $0xd,%rcx
+    0.00 :   503618: xor    %rdi,%rcx
+    0.00 :   50361b: rol    $0x10,%rdx
+    0.00 :   50361f: rol    $0x20,%rdi
+    0.00 :   503623: xor    %rsi,%rdx
+    0.00 :   503626: add    %rcx,%rsi
+    0.00 :   503629: rol    $0x11,%rcx
+    0.00 :   50362d: add    %rdx,%rdi
+    0.00 :   503630: xor    %rsi,%rcx
+    0.00 :   503633: rol    $0x15,%rdx
+    0.00 :   503637: xor    %rdi,%rdx
+    0.00 :   50363a: rol    $0x20,%rsi
+    0.00 :   50363e: add    %rcx,%rdi
+    0.00 :   503641: add    %rdx,%rsi
+    0.00 :   503644: rol    $0xd,%rcx
+    0.00 :   503648: xor    %rdi,%rcx
+    0.00 :   50364b: rol    $0x10,%rdx
+    0.00 :   50364f: xor    %rsi,%rdx
+    0.00 :   503652: add    %rcx,%rsi
+    0.00 :   503655: rol    $0x11,%rcx
+    0.00 :   503659: rol    $0x15,%rdx
+    0.00 :   50365d: mov    %rsi,%rdi
+    0.00 :   503660: rol    $0x20,%rdi
+    0.00 :   503664: xor    %rcx,%rdx
+    0.00 :   503667: xor    %rsi,%rdi
+    0.00 :   50366a: xor    %rdx,%rdi
+    0.00 :   50366d: mov    %rdi,%rsi
+    0.00 :   503670: shr    $0x39,%rsi
+    0.00 :   503674: mov    0x340(%rsp),%rcx
+    0.00 :   50367c: mov    0x348(%rsp),%rdx
+    0.00 :   503684: movd   %esi,%xmm0
+    0.00 :   503688: punpcklbw %xmm0,%xmm0
+    0.00 :   50368c: pshuflw $0x0,%xmm0,%xmm0
+    0.00 :   503691: pshufd $0x44,%xmm0,%xmm0
+    0.00 :   503696: xor    %esi,%esi
+    0.00 :   503698: jmp    50340a <heap_snapshot::writer::write_snapshot+0xefa>
+    0.00 :   50369d: incq   0x248(%rsp)
+    0.00 :   5036a5: add    $0x30,%rbx
+    0.00 :   5036a9: inc    %rbp
+    0.00 :   5036ac: cmp    %r13,%rbx
+    0.00 :   5036af: jne    5034af <heap_snapshot::writer::write_snapshot+0xf9f>
+    0.00 :   5036b5: movdqa 0x340(%rsp),%xmm0
+    0.00 :   5036be: movdqa 0x350(%rsp),%xmm1
+    0.00 :   5036c7: movdqa 0x360(%rsp),%xmm2
+    0.00 :   5036d0: movdqa %xmm2,0x130(%rsp)
+    0.00 :   5036d9: movdqa %xmm1,0x120(%rsp)
+    0.00 :   5036e2: movdqa %xmm0,0x110(%rsp)
+    0.00 :   5036eb: lea    0x110(%rsp),%rdi
+    0.00 :   5036f3: call   514570 <<hashbrown::raw::RawTable<T,A> as core::ops::drop::Drop>::drop>
+    0.00 :   5036f8: mov    0x10(%rsp),%r12
+    0.00 :   5036fd: lea    0x1(%r12),%rbx
+    0.00 :   503702: lea    0x208(%rsp),%rdi
+    0.00 :   50370a: mov    %rbx,%rsi
+    0.00 :   50370d: call   505e90 <<T as alloc::vec::spec_from_elem::SpecFromElem>::from_elem>
+    0.00 :   503712: lea    0x220(%rsp),%rdi
+    0.00 :   50371a: mov    %rbx,%rsi
+    0.00 :   50371d: call   505e90 <<T as alloc::vec::spec_from_elem::SpecFromElem>::from_elem>
+    0.00 :   503722: mov    0x68(%rsp),%rax
+    0.00 :   503727: test   %rax,%rax
+    0.00 :   50372a: je     5037ed <heap_snapshot::writer::write_snapshot+0x12dd>
+    0.00 :   503730: mov    0x60(%rsp),%rbx
+    0.00 :   503735: lea    (%rax,%rax,2),%rax
+    0.00 :   503739: lea    (%rbx,%rax,4),%r14
+    0.00 :   50373d: mov    0x210(%rsp),%rax
+    0.00 :   503745: mov    %rax,0x30(%rsp)
+    0.00 :   50374a: mov    0x218(%rsp),%r15
+    0.00 :   503752: mov    0x228(%rsp),%rax
+    0.00 :   50375a: mov    %rax,0x28(%rsp)
+    0.00 :   50375f: mov    0x230(%rsp),%rax
+    0.00 :   503767: mov    %rax,0x48(%rsp)
+    0.00 :   50376c: xor    %ebp,%ebp
+    0.00 :   50376e: mov    $0xffffffff,%r13d
+    0.00 :   503774: lea    0x13f525(%rip),%rax        # 642ca0 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x448>
+    0.00 :   50377b: mov    %rax,0x8(%rsp)
+    0.00 :   503780: jmp    50378e <heap_snapshot::writer::write_snapshot+0x127e>
+    0.00 :   503782: add    $0xc,%rbx
+    0.00 :   503786: inc    %rbp
+    0.00 :   503789: cmp    %r14,%rbx
+    0.00 :   50378c: je     5037ed <heap_snapshot::writer::write_snapshot+0x12dd>
+    0.00 :   50378e: mov    %rbp,%rax
+    0.00 :   503791: shl    $0x34,%rax
+    0.00 :   503795: jne    5037ac <heap_snapshot::writer::write_snapshot+0x129c>
+    0.00 :   503797: mov    0x18(%rsp),%rdi
+    0.00 :   50379c: mov    0x20(%rsp),%rax
+    0.00 :   5037a1: call   *0x28(%rax)
+    0.00 :   5037a4: test   %al,%al
+    0.00 :   5037a6: jne    5038b4 <heap_snapshot::writer::write_snapshot+0x13a4>
+    0.00 :   5037ac: mov    (%rbx),%eax
+    0.83 :   5037ae: cmp    %r13,%rax
+    0.00 :   5037b1: je     5037ca <heap_snapshot::writer::write_snapshot+0x12ba>
+    0.00 :   5037b3: lea    0x1(%rax),%rcx
+    0.00 :   5037b7: cmp    %r15,%rcx
+    0.00 :   5037ba: jae    5050f7 <heap_snapshot::writer::write_snapshot+0x2be7>
+    0.00 :   5037c0: mov    0x30(%rsp),%rcx
+    0.00 :   5037c5: incq   0x8(%rcx,%rax,8)
+    0.00 :   5037ca: mov    0x4(%rbx),%eax
+    0.00 :   5037cd: cmp    %r13,%rax
+    0.00 :   5037d0: je     503782 <heap_snapshot::writer::write_snapshot+0x1272>
+    0.00 :   5037d2: lea    0x1(%rax),%rcx
+    0.00 :   5037d6: cmp    0x48(%rsp),%rcx
+    0.00 :   5037db: jae    5050df <heap_snapshot::writer::write_snapshot+0x2bcf>
+    0.00 :   5037e1: mov    0x28(%rsp),%rcx
+    0.00 :   5037e6: incq   0x8(%rcx,%rax,8)
+    0.83 :   5037eb: jmp    503782 <heap_snapshot::writer::write_snapshot+0x1272>
+    0.00 :   5037ed: test   %r12,%r12
+    0.00 :   5037f0: je     5038d2 <heap_snapshot::writer::write_snapshot+0x13c2>
+    0.00 :   5037f6: mov    %r12,%rbp
+    0.00 :   5037f9: mov    0x210(%rsp),%rax
+    0.00 :   503801: mov    %rax,0x30(%rsp)
+    0.00 :   503806: mov    0x218(%rsp),%r14
+    0.00 :   50380e: mov    0x228(%rsp),%rax
+    0.00 :   503816: mov    %rax,0x28(%rsp)
+    0.00 :   50381b: mov    0x230(%rsp),%rbx
+    0.00 :   503823: cmp    $0x1,%r14
+    0.00 :   503827: mov    %r14,%r15
+    0.00 :   50382a: adc    $0xffffffffffffffff,%r14
+    0.00 :   50382e: cmp    $0x1,%rbx
+    0.00 :   503832: mov    %rbx,%r13
+    0.00 :   503835: adc    $0xffffffffffffffff,%r13
+    0.00 :   503839: xor    %r12d,%r12d
+    0.00 :   50383c: lea    0x13f3fd(%rip),%rax        # 642c40 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x3e8>
+    0.00 :   503843: mov    %rax,0x8(%rsp)
+    0.00 :   503848: test   $0xfff,%r12d
+    0.00 :   50384f: jne    503862 <heap_snapshot::writer::write_snapshot+0x1352>
+    0.00 :   503851: mov    0x18(%rsp),%rdi
+    0.00 :   503856: mov    0x20(%rsp),%rax
+    0.00 :   50385b: call   *0x28(%rax)
+    0.00 :   50385e: test   %al,%al
+    0.00 :   503860: jne    5038b4 <heap_snapshot::writer::write_snapshot+0x13a4>
+    0.00 :   503862: cmp    %r12,%r15
+    0.00 :   503865: je     50507e <heap_snapshot::writer::write_snapshot+0x2b6e>
+    0.00 :   50386b: lea    0x1(%r12),%rax
+    0.00 :   503870: cmp    %r12,%r14
+    0.00 :   503873: je     505085 <heap_snapshot::writer::write_snapshot+0x2b75>
+    0.00 :   503879: mov    0x30(%rsp),%rdx
+    0.00 :   50387e: mov    (%rdx,%r12,8),%rcx
+    0.28 :   503882: add    %rcx,0x8(%rdx,%r12,8)
+    0.00 :   503887: cmp    %r12,%rbx
+    0.00 :   50388a: je     505098 <heap_snapshot::writer::write_snapshot+0x2b88>
+    0.00 :   503890: cmp    %r12,%r13
+    0.00 :   503893: je     5050ae <heap_snapshot::writer::write_snapshot+0x2b9e>
+    0.00 :   503899: mov    0x28(%rsp),%rdx
+    0.00 :   50389e: mov    (%rdx,%r12,8),%rcx
+    0.00 :   5038a2: add    %rcx,0x8(%rdx,%r12,8)
+    0.00 :   5038a7: mov    %rax,%r12
+    0.00 :   5038aa: cmp    %rax,%rbp
+    0.00 :   5038ad: jne    503848 <heap_snapshot::writer::write_snapshot+0x1338>
+    0.00 :   5038af: mov    %rbp,%r12
+    0.00 :   5038b2: jmp    5038da <heap_snapshot::writer::write_snapshot+0x13ca>
+    0.00 :   5038b4: movabs $0x8000000000000000,%rdx
+    0.00 :   5038be: lea    0x7(%rdx),%rax
+    0.00 :   5038c2: mov    (%rsp),%rcx
+    0.00 :   5038c6: mov    %rax,0x8(%rcx)
+    0.00 :   5038ca: mov    %rdx,(%rcx)
+    0.00 :   5038cd: jmp    503ee7 <heap_snapshot::writer::write_snapshot+0x19d7>
+    0.00 :   5038d2: mov    0x218(%rsp),%r15
+    0.00 :   5038da: cmp    %r15,%r12
+    0.00 :   5038dd: jae    505177 <heap_snapshot::writer::write_snapshot+0x2c67>
+    0.00 :   5038e3: mov    0x210(%rsp),%rax
+    0.00 :   5038eb: mov    %rax,0x30(%rsp)
+    0.00 :   5038f0: mov    (%rax,%r12,8),%rsi
+    0.00 :   5038f4: lea    0x310(%rsp),%rdi
+    0.00 :   5038fc: call   505e90 <<T as alloc::vec::spec_from_elem::SpecFromElem>::from_elem>
+    0.00 :   503901: mov    0x230(%rsp),%rax
+    0.00 :   503909: mov    %rax,0x238(%rsp)
+    0.00 :   503911: cmp    %rax,%r12
+    0.00 :   503914: jae    505188 <heap_snapshot::writer::write_snapshot+0x2c78>
+    0.00 :   50391a: mov    0x228(%rsp),%rax
+    0.00 :   503922: mov    %rax,0x28(%rsp)
+    0.00 :   503927: mov    (%rax,%r12,8),%rsi
+    0.00 :   50392b: lea    0x328(%rsp),%rdi
+    0.00 :   503933: call   505e90 <<T as alloc::vec::spec_from_elem::SpecFromElem>::from_elem>
+    0.00 :   503938: lea    0x388(%rsp),%rdi
+    0.00 :   503940: lea    0x208(%rsp),%rsi
+    0.00 :   503948: call   511460 <<alloc::vec::Vec<T,A> as core::clone::Clone>::clone>
+    0.00 :   50394d: lea    0x3a0(%rsp),%rdi
+    0.00 :   503955: lea    0x220(%rsp),%rsi
+    0.00 :   50395d: call   511460 <<alloc::vec::Vec<T,A> as core::clone::Clone>::clone>
+    0.00 :   503962: mov    0x68(%rsp),%rax
+    0.00 :   503967: test   %rax,%rax
+    0.00 :   50396a: je     503ace <heap_snapshot::writer::write_snapshot+0x15be>
+    0.00 :   503970: mov    0x60(%rsp),%r13
+    0.00 :   503975: lea    (%rax,%rax,2),%rax
+    0.00 :   503979: lea    0x0(,%rax,4),%rax
+    0.00 :   503981: add    %r13,%rax
+    0.00 :   503984: mov    %rax,0x48(%rsp)
+    0.00 :   503989: mov    0x390(%rsp),%rbx
+    0.00 :   503991: mov    0x398(%rsp),%rax
+    0.00 :   503999: mov    %rax,0x8(%rsp)
+    0.00 :   50399e: mov    0x318(%rsp),%rax
+    0.00 :   5039a6: mov    %rax,0x3f0(%rsp)
+    0.00 :   5039ae: mov    0x320(%rsp),%rax
+    0.00 :   5039b6: mov    %rax,0x1f0(%rsp)
+    0.00 :   5039be: mov    0x3a8(%rsp),%r14
+    0.00 :   5039c6: mov    0x3b0(%rsp),%rax
+    0.00 :   5039ce: mov    %rax,0x380(%rsp)
+    0.00 :   5039d6: mov    0x330(%rsp),%rax
+    0.00 :   5039de: mov    %rax,0x3e8(%rsp)
+    0.00 :   5039e6: mov    0x338(%rsp),%rax
+    0.00 :   5039ee: mov    %rax,0x378(%rsp)
+    0.00 :   5039f6: xor    %ebp,%ebp
+    0.00 :   5039f8: lea    0x13f1e1(%rip),%rax        # 642be0 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x388>
+    0.00 :   5039ff: mov    %rax,0x1e8(%rsp)
+    0.00 :   503a07: jmp    503a2b <heap_snapshot::writer::write_snapshot+0x151b>
+    0.28 :   503a09: mov    0x3e8(%rsp),%rcx
+    0.00 :   503a11: mov    %rbp,(%rcx,%rax,8)
+    0.28 :   503a15: incq   (%r14,%rdi,8)
+    0.28 :   503a19: add    $0xc,%r13
+    0.00 :   503a1d: inc    %rbp
+    0.00 :   503a20: cmp    0x48(%rsp),%r13
+    0.00 :   503a25: je     503ace <heap_snapshot::writer::write_snapshot+0x15be>
+    0.00 :   503a2b: mov    %rbp,%rax
+    0.00 :   503a2e: shl    $0x34,%rax
+    0.00 :   503a32: jne    503a49 <heap_snapshot::writer::write_snapshot+0x1539>
+    0.00 :   503a34: mov    0x18(%rsp),%rdi
+    0.00 :   503a39: mov    0x20(%rsp),%rax
+    0.00 :   503a3e: call   *0x28(%rax)
+    0.00 :   503a41: test   %al,%al
+    0.00 :   503a43: jne    5043cf <heap_snapshot::writer::write_snapshot+0x1ebf>
+    0.00 :   503a49: mov    0x0(%r13),%edi
+    0.28 :   503a4d: mov    $0xffffffff,%eax
+    0.00 :   503a52: cmp    %rax,%rdi
+    0.00 :   503a55: je     503a84 <heap_snapshot::writer::write_snapshot+0x1574>
+    0.00 :   503a57: cmp    %rdi,0x8(%rsp)
+    0.00 :   503a5c: jbe    505149 <heap_snapshot::writer::write_snapshot+0x2c39>
+    0.00 :   503a62: mov    (%rbx,%rdi,8),%rax
+    0.00 :   503a66: cmp    0x1f0(%rsp),%rax
+    0.00 :   503a6e: jae    50512a <heap_snapshot::writer::write_snapshot+0x2c1a>
+    0.00 :   503a74: mov    0x3f0(%rsp),%rcx
+    0.00 :   503a7c: mov    %rbp,(%rcx,%rax,8)
+    0.00 :   503a80: incq   (%rbx,%rdi,8)
+    0.00 :   503a84: mov    0x4(%r13),%edi
+    0.00 :   503a88: mov    $0xffffffff,%eax
+    0.00 :   503a8d: cmp    %rax,%rdi
+    0.00 :   503a90: je     503a19 <heap_snapshot::writer::write_snapshot+0x1509>
+    0.00 :   503a92: cmp    %rdi,0x380(%rsp)
+    0.00 :   503a9a: jbe    505114 <heap_snapshot::writer::write_snapshot+0x2c04>
+    0.00 :   503aa0: mov    (%r14,%rdi,8),%rax
+    0.00 :   503aa4: cmp    0x378(%rsp),%rax
+    0.00 :   503aac: jb     503a09 <heap_snapshot::writer::write_snapshot+0x14f9>
+    0.00 :   503ab2: mov    %rax,%rdi
+    0.00 :   503ab5: mov    0x378(%rsp),%rax
+    0.00 :   503abd: mov    %rax,0x8(%rsp)
+    0.00 :   503ac2: lea    0x13f15f(%rip),%rax        # 642c28 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x3d0>
+    0.00 :   503ac9: jmp    505141 <heap_snapshot::writer::write_snapshot+0x2c31>
+    0.00 :   503ace: lea    0x110(%rsp),%rdi
+    0.00 :   503ad6: mov    0x38(%rsp),%rsi
+    0.00 :   503adb: mov    0x30(%rsp),%rdx
+    0.00 :   503ae0: mov    %r15,%r14
+    0.00 :   503ae3: mov    %r15,%rcx
+    0.00 :   503ae6: mov    0x18(%rsp),%r8
+    0.00 :   503aeb: mov    0x20(%rsp),%rax
+    0.00 :   503af0: mov    0x28(%rax),%r9
+    0.00 :   503af4: call   502340 <heap_snapshot::writer::write_numbers>
+    0.00 :   503af9: mov    0x370(%rsp),%rbx
+    0.00 :   503b01: mov    0x110(%rsp),%rax
+    0.00 :   503b09: movups 0x118(%rsp),%xmm0
+    0.00 :   503b11: movaps %xmm0,0x70(%rsp)
+    0.00 :   503b16: mov    0x128(%rsp),%rcx
+    0.00 :   503b1e: mov    %rcx,0x80(%rsp)
+    0.00 :   503b26: cmp    %rbx,%rax
+    0.00 :   503b29: jne    503e2b <heap_snapshot::writer::write_snapshot+0x191b>
+    0.00 :   503b2f: mov    0x80(%rsp),%rax
+    0.00 :   503b37: mov    %rax,0x430(%rsp)
+    0.00 :   503b3f: movdqa 0x70(%rsp),%xmm0
+    0.00 :   503b45: movdqa %xmm0,0x420(%rsp)
+    0.00 :   503b4e: mov    0x318(%rsp),%r15
+    0.00 :   503b56: mov    0x320(%rsp),%rcx
+    0.00 :   503b5e: lea    0x110(%rsp),%rdi
+    0.00 :   503b66: mov    0x38(%rsp),%rsi
+    0.00 :   503b6b: mov    %r15,%rdx
+    0.00 :   503b6e: mov    0x18(%rsp),%r8
+    0.00 :   503b73: mov    0x20(%rsp),%rax
+    0.00 :   503b78: mov    0x28(%rax),%r9
+    0.00 :   503b7c: call   502340 <heap_snapshot::writer::write_numbers>
+    0.00 :   503b81: mov    0x110(%rsp),%rax
+    0.00 :   503b89: movups 0x118(%rsp),%xmm0
+    0.00 :   503b91: movaps %xmm0,0x70(%rsp)
+    0.00 :   503b96: mov    0x128(%rsp),%rcx
+    0.00 :   503b9e: mov    %rcx,0x80(%rsp)
+    0.00 :   503ba6: cmp    %rbx,%rax
+    0.00 :   503ba9: jne    503e2b <heap_snapshot::writer::write_snapshot+0x191b>
+    0.00 :   503baf: mov    0x80(%rsp),%rax
+    0.00 :   503bb7: mov    %rax,0x450(%rsp)
+    0.00 :   503bbf: movdqa 0x70(%rsp),%xmm0
+    0.00 :   503bc5: movdqa %xmm0,0x440(%rsp)
+    0.00 :   503bce: lea    0x110(%rsp),%rdi
+    0.00 :   503bd6: mov    0x38(%rsp),%rsi
+    0.00 :   503bdb: mov    0x28(%rsp),%rdx
+    0.00 :   503be0: mov    0x238(%rsp),%rcx
+    0.00 :   503be8: mov    0x18(%rsp),%r8
+    0.00 :   503bed: mov    0x20(%rsp),%rax
+    0.00 :   503bf2: mov    0x28(%rax),%r9
+    0.00 :   503bf6: call   502340 <heap_snapshot::writer::write_numbers>
+    0.00 :   503bfb: mov    0x110(%rsp),%rax
+    0.00 :   503c03: movups 0x118(%rsp),%xmm0
+    0.00 :   503c0b: movaps %xmm0,0x70(%rsp)
+    0.00 :   503c10: mov    0x128(%rsp),%rcx
+    0.00 :   503c18: mov    %rcx,0x80(%rsp)
+    0.00 :   503c20: cmp    %rbx,%rax
+    0.00 :   503c23: jne    503e2b <heap_snapshot::writer::write_snapshot+0x191b>
+    0.00 :   503c29: mov    0x80(%rsp),%rax
+    0.00 :   503c31: mov    %rax,0x470(%rsp)
+    0.00 :   503c39: movdqa 0x70(%rsp),%xmm0
+    0.00 :   503c3f: movdqa %xmm0,0x460(%rsp)
+    0.00 :   503c48: mov    0x330(%rsp),%rbp
+    0.00 :   503c50: mov    0x338(%rsp),%rcx
+    0.00 :   503c58: lea    0x110(%rsp),%rdi
+    0.00 :   503c60: mov    0x38(%rsp),%rsi
+    0.00 :   503c65: mov    %rbp,%rdx
+    0.00 :   503c68: mov    0x18(%rsp),%r8
+    0.00 :   503c6d: mov    0x20(%rsp),%rax
+    0.00 :   503c72: mov    0x28(%rax),%r9
+    0.00 :   503c76: call   502340 <heap_snapshot::writer::write_numbers>
+    0.00 :   503c7b: mov    0x110(%rsp),%rax
+    0.00 :   503c83: movups 0x118(%rsp),%xmm0
+    0.00 :   503c8b: movaps %xmm0,0x70(%rsp)
+    0.00 :   503c90: mov    0x128(%rsp),%rcx
+    0.00 :   503c98: mov    %rcx,0x80(%rsp)
+    0.00 :   503ca0: cmp    %rbx,%rax
+    0.00 :   503ca3: jne    503e2b <heap_snapshot::writer::write_snapshot+0x191b>
+    0.00 :   503ca9: mov    0x80(%rsp),%rax
+    0.00 :   503cb1: mov    %rax,0x490(%rsp)
+    0.00 :   503cb9: movaps 0x70(%rsp),%xmm0
+    0.00 :   503cbe: movaps %xmm0,0x480(%rsp)
+    0.00 :   503cc6: mov    0x310(%rsp),%rsi
+    0.00 :   503cce: test   %rsi,%rsi
+    0.00 :   503cd1: je     503ce5 <heap_snapshot::writer::write_snapshot+0x17d5>
+    0.00 :   503cd3: shl    $0x3,%rsi
+    0.00 :   503cd7: mov    $0x8,%edx
+    0.00 :   503cdc: mov    %r15,%rdi
+    0.00 :   503cdf: call   *0x1446a3(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   503ce5: mov    0x328(%rsp),%rsi
+    0.00 :   503ced: test   %rsi,%rsi
+    0.00 :   503cf0: je     503d04 <heap_snapshot::writer::write_snapshot+0x17f4>
+    0.00 :   503cf2: shl    $0x3,%rsi
+    0.00 :   503cf6: mov    $0x8,%edx
+    0.00 :   503cfb: mov    %rbp,%rdi
+    0.00 :   503cfe: call   *0x144684(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   503d04: mov    0x388(%rsp),%rsi
+    0.00 :   503d0c: test   %rsi,%rsi
+    0.00 :   503d0f: je     503d28 <heap_snapshot::writer::write_snapshot+0x1818>
+    0.00 :   503d11: mov    0x390(%rsp),%rdi
+    0.00 :   503d19: shl    $0x3,%rsi
+    0.00 :   503d1d: mov    $0x8,%edx
+    0.00 :   503d22: call   *0x144660(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   503d28: mov    0x3a0(%rsp),%rsi
+    0.00 :   503d30: test   %rsi,%rsi
+    0.00 :   503d33: je     503d4c <heap_snapshot::writer::write_snapshot+0x183c>
+    0.00 :   503d35: mov    0x3a8(%rsp),%rdi
+    0.00 :   503d3d: shl    $0x3,%rsi
+    0.00 :   503d41: mov    $0x8,%edx
+    0.00 :   503d46: call   *0x14463c(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   503d4c: shl    $0x3,%r14
+    0.00 :   503d50: mov    0x144fe9(%rip),%rbx        # 648d40 <memset@GLIBC_2.2.5>
+    0.00 :   503d57: mov    0x30(%rsp),%rdi
+    0.00 :   503d5c: xor    %esi,%esi
+    0.00 :   503d5e: mov    %r14,%rdx
+    0.00 :   503d61: call   *%rbx
+    0.00 :   503d63: mov    0x238(%rsp),%rdx
+    0.00 :   503d6b: shl    $0x3,%rdx
+    0.00 :   503d6f: mov    0x28(%rsp),%rdi
+    0.00 :   503d74: xor    %esi,%esi
+    0.00 :   503d76: call   *%rbx
+    0.00 :   503d78: mov    0x298(%rsp),%rsi
+    0.00 :   503d80: test   %rsi,%rsi
+    0.00 :   503d83: je     503d9c <heap_snapshot::writer::write_snapshot+0x188c>
+    0.00 :   503d85: mov    0x2a0(%rsp),%rdi
+    0.00 :   503d8d: shl    $0x3,%rsi
+    0.00 :   503d91: mov    $0x8,%edx
+    0.00 :   503d96: call   *0x1445ec(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   503d9c: mov    0x218(%rsp),%rax
+    0.00 :   503da4: lea    0x298(%rsp),%rcx
+    0.00 :   503dac: mov    %rax,0x10(%rcx)
+    0.00 :   503db0: movups 0x208(%rsp),%xmm0
+    0.00 :   503db8: movups %xmm0,(%rcx)
+    0.00 :   503dbb: mov    0x2c8(%rsp),%rsi
+    0.00 :   503dc3: test   %rsi,%rsi
+    0.00 :   503dc6: je     503ddf <heap_snapshot::writer::write_snapshot+0x18cf>
+    0.00 :   503dc8: mov    0x2d0(%rsp),%rdi
+    0.00 :   503dd0: shl    $0x3,%rsi
+    0.00 :   503dd4: mov    $0x8,%edx
+    0.00 :   503dd9: call   *0x1445a9(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   503ddf: mov    0x230(%rsp),%rax
+    0.00 :   503de7: lea    0x2c8(%rsp),%rcx
+    0.00 :   503def: mov    %rax,0x10(%rcx)
+    0.00 :   503df3: movdqu 0x220(%rsp),%xmm0
+    0.00 :   503dfc: movdqu %xmm0,(%rcx)
+    0.00 :   503e00: mov    0x68(%rsp),%rax
+    0.00 :   503e05: test   %rax,%rax
+    0.00 :   503e08: je     5044a6 <heap_snapshot::writer::write_snapshot+0x1f96>
+    0.00 :   503e0e: mov    0x60(%rsp),%r14
+    0.00 :   503e13: shl    $0x2,%rax
+    0.00 :   503e17: lea    (%rax,%rax,2),%r13
+    0.00 :   503e1b: xor    %ebp,%ebp
+    0.00 :   503e1d: lea    0x13ed8c(%rip),%r15        # 642bb0 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x358>
+    0.00 :   503e24: xor    %ebx,%ebx
+    0.00 :   503e26: jmp    50441b <heap_snapshot::writer::write_snapshot+0x1f0b>
+    0.00 :   503e2b: mov    0x80(%rsp),%rcx
+    0.00 :   503e33: mov    (%rsp),%rdx
+    0.00 :   503e37: mov    %rcx,0x20(%rdx)
+    0.00 :   503e3b: movdqa 0x70(%rsp),%xmm0
+    0.00 :   503e41: movdqu %xmm0,0x10(%rdx)
+    0.00 :   503e46: mov    %rax,0x8(%rdx)
+    0.00 :   503e4a: movabs $0x8000000000000000,%rax
+    0.00 :   503e54: mov    %rax,(%rdx)
+    0.00 :   503e57: mov    0x3a0(%rsp),%rsi
+    0.00 :   503e5f: test   %rsi,%rsi
+    0.00 :   503e62: je     503e7b <heap_snapshot::writer::write_snapshot+0x196b>
+    0.00 :   503e64: mov    0x3a8(%rsp),%rdi
+    0.00 :   503e6c: shl    $0x3,%rsi
+    0.00 :   503e70: mov    $0x8,%edx
+    0.00 :   503e75: call   *0x14450d(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   503e7b: mov    0x388(%rsp),%rsi
+    0.00 :   503e83: test   %rsi,%rsi
+    0.00 :   503e86: je     503e9f <heap_snapshot::writer::write_snapshot+0x198f>
+    0.00 :   503e88: mov    0x390(%rsp),%rdi
+    0.00 :   503e90: shl    $0x3,%rsi
+    0.00 :   503e94: mov    $0x8,%edx
+    0.00 :   503e99: call   *0x1444e9(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   503e9f: mov    0x328(%rsp),%rsi
+    0.00 :   503ea7: test   %rsi,%rsi
+    0.00 :   503eaa: je     503ec3 <heap_snapshot::writer::write_snapshot+0x19b3>
+    0.00 :   503eac: mov    0x330(%rsp),%rdi
+    0.00 :   503eb4: shl    $0x3,%rsi
+    0.00 :   503eb8: mov    $0x8,%edx
+    0.00 :   503ebd: call   *0x1444c5(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   503ec3: mov    0x310(%rsp),%rsi
+    0.00 :   503ecb: test   %rsi,%rsi
+    0.00 :   503ece: je     503ee7 <heap_snapshot::writer::write_snapshot+0x19d7>
+    0.00 :   503ed0: mov    0x318(%rsp),%rdi
+    0.00 :   503ed8: shl    $0x3,%rsi
+    0.00 :   503edc: mov    $0x8,%edx
+    0.00 :   503ee1: call   *0x1444a1(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   503ee7: mov    0x220(%rsp),%rsi
+    0.00 :   503eef: test   %rsi,%rsi
+    0.00 :   503ef2: je     503f08 <heap_snapshot::writer::write_snapshot+0x19f8>
+    0.00 :   503ef4: shl    $0x3,%rsi
+    0.00 :   503ef8: mov    $0x8,%edx
+    0.00 :   503efd: mov    0x28(%rsp),%rdi
+    0.00 :   503f02: call   *0x144480(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   503f08: mov    0x208(%rsp),%rsi
+    0.00 :   503f10: test   %rsi,%rsi
+    0.00 :   503f13: je     503f29 <heap_snapshot::writer::write_snapshot+0x1a19>
+    0.00 :   503f15: shl    $0x3,%rsi
+    0.00 :   503f19: mov    $0x8,%edx
+    0.00 :   503f1e: mov    0x30(%rsp),%rdi
+    0.00 :   503f23: call   *0x14445f(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   503f29: xor    %ebp,%ebp
+    0.00 :   503f2b: xor    %ebx,%ebx
+    0.00 :   503f2d: jmp    5042e8 <heap_snapshot::writer::write_snapshot+0x1dd8>
+    0.00 :   503f32: movabs $0x8000000000000000,%rdx
+    0.00 :   503f3c: lea    0x7(%rdx),%rax
+    0.00 :   503f40: mov    (%rsp),%rcx
+    0.00 :   503f44: mov    %rax,0x8(%rcx)
+    0.00 :   503f48: mov    %rdx,(%rcx)
+    0.00 :   503f4b: mov    $0x1,%bpl
+    0.00 :   503f4e: mov    $0x1,%bl
+    0.00 :   503f50: jmp    5042e8 <heap_snapshot::writer::write_snapshot+0x1dd8>
+    0.00 :   503f55: mov    %r15,%rax
+    0.00 :   503f58: shl    $0x4,%rax
+    0.00 :   503f5c: lea    (%rax,%rax,4),%rax
+    0.00 :   503f60: add    $0xffffffffffffffb0,%rax
+    0.00 :   503f64: mov    %rax,0x1f0(%rsp)
+    0.00 :   503f6c: mov    $0x1,%eax
+    0.00 :   503f71: xor    %ebx,%ebx
+    0.00 :   503f73: mov    %rax,0x28(%rsp)
+    0.00 :   503f78: shl    $0x34,%rax
+    0.00 :   503f7c: jne    503f93 <heap_snapshot::writer::write_snapshot+0x1a83>
+    0.00 :   503f7e: mov    0x18(%rsp),%rdi
+    0.00 :   503f83: mov    0x20(%rsp),%rax
+    0.00 :   503f88: call   *0x28(%rax)
+    0.00 :   503f8b: test   %al,%al
+    0.00 :   503f8d: jne    502965 <heap_snapshot::writer::write_snapshot+0x455>
+    0.00 :   503f93: mov    0x40(%rsp),%r8
+    0.00 :   503f98: mov    0x70(%r8,%rbx,1),%r12
+    0.00 :   503f9d: test   %r12,%r12
+    0.00 :   503fa0: je     504261 <heap_snapshot::writer::write_snapshot+0x1d51>
+    0.00 :   503fa6: cmp    %r12,%r13
+    0.00 :   503fa9: je     504261 <heap_snapshot::writer::write_snapshot+0x1d51>
+    0.00 :   503faf: mov    0x78(%r8,%rbx,1),%rax
+    0.00 :   503fb4: cmp    %r14,%rax
+    0.00 :   503fb7: jae    5029bc <heap_snapshot::writer::write_snapshot+0x4ac>
+    0.00 :   503fbd: mov    0x80(%r8,%rbx,1),%rcx
+    0.00 :   503fc5: mov    0x88(%r8,%rbx,1),%rdx
+    0.00 :   503fcd: mov    %rdx,%rsi
+    0.00 :   503fd0: add    %rcx,%rsi
+    0.00 :   503fd3: setb   %dil
+    0.00 :   503fd7: cmp    %r14,%rsi
+    0.00 :   503fda: seta   %sil
+    0.00 :   503fde: or     %dil,%sil
+    0.00 :   503fe1: jne    5029bc <heap_snapshot::writer::write_snapshot+0x4ac>
+    0.00 :   503fe7: lea    0x14a(%rsp),%rsi
+    0.00 :   503fef: movw   $0x0,0x4(%rsi)
+    0.00 :   503ff5: movl   $0x0,(%rsi)
+    0.00 :   503ffb: cmpb   $0x0,0x50(%r8,%rbx,1)
+    0.00 :   504001: mov    %r8,%r10
+    0.00 :   504004: je     50400d <heap_snapshot::writer::write_snapshot+0x1afd>
+    0.00 :   504006: mov    0x58(%r10,%rbx,1),%rsi
+    0.00 :   50400b: jmp    50400f <heap_snapshot::writer::write_snapshot+0x1aff>
+    0.00 :   50400d: xor    %esi,%esi
+    0.00 :   50400f: cmpb   $0x0,0x60(%r10,%rbx,1)
+    0.00 :   504015: mov    $0xffffffffffffffff,%rdi
+    0.00 :   50401c: je     504023 <heap_snapshot::writer::write_snapshot+0x1b13>
+    0.00 :   50401e: mov    0x68(%r10,%rbx,1),%rdi
+    0.00 :   504023: mov    0x90(%r10,%rbx,1),%r8
+    0.00 :   50402b: movzbl 0x9a(%r10,%rbx,1),%r9d
+    0.00 :   504034: cmpb   $0x0,0x98(%r10,%rbx,1)
+    0.00 :   50403d: movzbl 0x99(%r10,%rbx,1),%r10d
+    0.00 :   504046: mov    $0x0,%r11d
+    0.00 :   50404c: cmove  %r11d,%r10d
+    0.00 :   504050: mov    %r12,0x110(%rsp)
+    0.00 :   504058: mov    %rsi,0x118(%rsp)
+    0.00 :   504060: mov    %rax,0x120(%rsp)
+    0.00 :   504068: mov    %rcx,0x128(%rsp)
+    0.00 :   504070: mov    %rdx,0x130(%rsp)
+    0.00 :   504078: mov    %rdi,0x138(%rsp)
+    0.00 :   504080: mov    %r8,0x140(%rsp)
+    0.00 :   504088: mov    %r9b,0x148(%rsp)
+    0.00 :   504090: mov    %r10b,0x149(%rsp)
+    0.00 :   504098: mov    0x38(%rsp),%rdi
+    0.00 :   50409d: mov    (%rdi),%rcx
+    0.00 :   5040a0: mov    0x10(%rdi),%rax
+    0.00 :   5040a4: sub    %rax,%rcx
+    0.00 :   5040a7: cmp    $0x40,%rcx
+    0.00 :   5040ab: mov    %r12,0x8(%rsp)
+    0.00 :   5040b0: jbe    504240 <heap_snapshot::writer::write_snapshot+0x1d30>
+    0.00 :   5040b6: mov    0x8(%rdi),%rcx
+    0.00 :   5040ba: movdqu 0x110(%rsp),%xmm0
+    0.28 :   5040c3: movdqu 0x120(%rsp),%xmm1
+    0.00 :   5040cc: movdqu 0x130(%rsp),%xmm2
+    0.00 :   5040d5: movups 0x140(%rsp),%xmm3
+    0.00 :   5040dd: movups %xmm3,0x30(%rcx,%rax,1)
+    0.28 :   5040e2: movdqu %xmm2,0x20(%rcx,%rax,1)
+    0.00 :   5040e8: movdqu %xmm1,0x10(%rcx,%rax,1)
+    0.00 :   5040ee: movdqu %xmm0,(%rcx,%rax,1)
+    0.00 :   5040f3: add    $0x40,%rax
+    0.00 :   5040f7: mov    %rax,0x10(%rdi)
+    0.00 :   5040fb: mov    0x278(%rsp),%r12
+    0.00 :   504103: cmp    0x268(%rsp),%r12
+    0.00 :   50410b: jne    50411b <heap_snapshot::writer::write_snapshot+0x1c0b>
+    0.00 :   50410d: lea    0x268(%rsp),%rdi
+    0.00 :   504115: call   *0x146465(%rip)        # 64a580 <_DYNAMIC+0x2478>
+    0.00 :   50411b: mov    0x270(%rsp),%rax
+    0.00 :   504123: mov    0x8(%rsp),%rcx
+    0.00 :   504128: mov    %rcx,(%rax,%r12,8)
+    0.00 :   50412c: inc    %r12
+    0.00 :   50412f: mov    %r12,0x278(%rsp)
+    0.00 :   504137: mov    0x40(%rsp),%rax
+    0.00 :   50413c: mov    0x90(%rax,%rbx,1),%r13
+    0.00 :   504144: mov    0x290(%rsp),%r12
+    0.00 :   50414c: cmp    0x280(%rsp),%r12
+    0.00 :   504154: jne    504164 <heap_snapshot::writer::write_snapshot+0x1c54>
+    0.00 :   504156: lea    0x280(%rsp),%rdi
+    0.00 :   50415e: call   *0x14641c(%rip)        # 64a580 <_DYNAMIC+0x2478>
+    0.00 :   504164: mov    0x288(%rsp),%rax
+    0.28 :   50416c: mov    %r13,(%rax,%r12,8)
+    0.00 :   504170: inc    %r12
+    0.00 :   504173: mov    %r12,0x290(%rsp)
+    0.00 :   50417b: mov    0x40(%rsp),%rdi
+    0.00 :   504180: mov    0x50(%rdi,%rbx,1),%rax
+    0.00 :   504185: test   %rax,%rax
+    0.00 :   504188: je     504190 <heap_snapshot::writer::write_snapshot+0x1c80>
+    0.00 :   50418a: xor    %ecx,%ecx
+    0.00 :   50418c: xor    %edx,%edx
+    0.00 :   50418e: jmp    5041bf <heap_snapshot::writer::write_snapshot+0x1caf>
+    0.00 :   504190: mov    0x48(%rsp),%rdx
+    0.00 :   504195: inc    %rdx
+    0.00 :   504198: mov    %rdx,0x48(%rsp)
+    0.00 :   50419d: mov    %rdx,0x200(%rsp)
+    0.00 :   5041a5: movzbl 0x9a(%rdi,%rbx,1),%edx
+    0.00 :   5041ad: inc    %dl
+    0.00 :   5041af: movzbl 0x98(%rdi,%rbx,1),%ecx
+    0.00 :   5041b7: movzbl 0x99(%rdi,%rbx,1),%esi
+    0.00 :   5041bf: mov    0x58(%rdi,%rbx,1),%rdi
+    0.00 :   5041c4: mov    %rax,0x70(%rsp)
+    0.00 :   5041c9: mov    %rdi,0x78(%rsp)
+    0.00 :   5041ce: mov    %cl,0x80(%rsp)
+    0.28 :   5041d5: mov    %sil,0x81(%rsp)
+    0.00 :   5041dd: mov    %dl,0x82(%rsp)
+    0.00 :   5041e4: lea    0x110(%rsp),%rdi
+    0.00 :   5041ec: lea    0x250(%rsp),%rsi
+    0.00 :   5041f4: lea    0x70(%rsp),%rdx
+    0.00 :   5041f9: call   5159c0 <alloc::collections::btree::map::BTreeMap<K,V,A>::entry>
+    0.00 :   5041fe: lea    0x110(%rsp),%rdi
+    0.00 :   504206: call   517af0 <alloc::collections::btree::map::entry::Entry<K,V,A>::or_default>
+    0.00 :   50420b: incq   (%rax)
+    0.28 :   50420e: add    0x8(%rax),%r13
+    0.00 :   504212: jb     504ff2 <heap_snapshot::writer::write_snapshot+0x2ae2>
+    0.00 :   504218: mov    %r13,0x8(%rax)
+    0.00 :   50421c: add    $0x50,%rbx
+    0.00 :   504220: mov    0x28(%rsp),%rax
+    0.00 :   504225: inc    %rax
+    0.00 :   504228: mov    0x8(%rsp),%r13
+    0.00 :   50422d: cmp    %rbx,0x1f0(%rsp)
+    0.00 :   504235: jne    503f73 <heap_snapshot::writer::write_snapshot+0x1a63>
+    0.00 :   50423b: jmp    502c3e <heap_snapshot::writer::write_snapshot+0x72e>
+    0.00 :   504240: mov    $0x40,%edx
+    0.00 :   504245: lea    0x110(%rsp),%rsi
+    0.00 :   50424d: call   *0x14635d(%rip)        # 64a5b0 <_DYNAMIC+0x24a8>
+    0.00 :   504253: test   %rax,%rax
+    0.00 :   504256: je     5040fb <heap_snapshot::writer::write_snapshot+0x1beb>
+    0.00 :   50425c: jmp    50504e <heap_snapshot::writer::write_snapshot+0x2b3e>
+    0.00 :   504261: call   *0x144109(%rip)        # 648370 <_DYNAMIC+0x268>
+    0.00 :   504267: mov    $0x20,%ebx
+    0.00 :   50426c: mov    $0x20,%edi
+    0.00 :   504271: mov    $0x1,%esi
+    0.00 :   504276: call   *0x1440fc(%rip)        # 648378 <_DYNAMIC+0x270>
+    0.00 :   50427c: test   %rax,%rax
+    0.00 :   50427f: je     505161 <heap_snapshot::writer::write_snapshot+0x2c51>
+    0.00 :   504285: movups -0x45991c(%rip),%xmm0        # aa970 <anon.2482f7e4a4eaf4133cdce4c7492fc745.1.llvm.5374664755226580296+0x1cb0>
+    0.00 :   50428c: movups %xmm0,0x10(%rax)
+    0.00 :   504290: movdqu -0x459938(%rip),%xmm0        # aa960 <anon.2482f7e4a4eaf4133cdce4c7492fc745.1.llvm.5374664755226580296+0x1ca0>
+    0.00 :   504298: movdqu %xmm0,(%rax)
+    0.00 :   50429c: movabs $0x8000000000000000,%rsi
+    0.00 :   5042a6: lea    0x5(%rsi),%rcx
+    0.00 :   5042aa: mov    (%rsp),%rdx
+    0.00 :   5042ae: mov    %rcx,0x8(%rdx)
+    0.00 :   5042b2: movq   $0x20,0x10(%rdx)
+    0.00 :   5042ba: mov    %rax,0x18(%rdx)
+    0.00 :   5042be: movq   $0x20,0x20(%rdx)
+    0.00 :   5042c6: jmp    502899 <heap_snapshot::writer::write_snapshot+0x389>
+    0.00 :   5042cb: movabs $0x8000000000000000,%rdx
+    0.00 :   5042d5: lea    0x7(%rdx),%rax
+    0.00 :   5042d9: mov    (%rsp),%rcx
+    0.00 :   5042dd: mov    %rax,0x8(%rcx)
+    0.00 :   5042e1: mov    %rdx,(%rcx)
+    0.00 :   5042e4: mov    $0x1,%bl
+    0.00 :   5042e6: xor    %ebp,%ebp
+    0.00 :   5042e8: mov    0x58(%rsp),%rax
+    0.00 :   5042ed: test   %rax,%rax
+    0.00 :   5042f0: je     50430a <heap_snapshot::writer::write_snapshot+0x1dfa>
+    0.00 :   5042f2: mov    0x60(%rsp),%rdi
+    0.00 :   5042f7: shl    $0x2,%rax
+    0.00 :   5042fb: lea    (%rax,%rax,2),%rsi
+    0.00 :   5042ff: mov    $0x4,%edx
+    0.00 :   504304: call   *0x14407e(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   50430a: test   %bl,%bl
+    0.00 :   50430c: je     50431b <heap_snapshot::writer::write_snapshot+0x1e0b>
+    0.00 :   50430e: lea    0x340(%rsp),%rdi
+    0.00 :   504316: call   514570 <<hashbrown::raw::RawTable<T,A> as core::ops::drop::Drop>::drop>
+    0.00 :   50431b: xor    %r13d,%r13d
+    0.00 :   50431e: mov    0x250(%rsp),%rcx
+    0.00 :   504326: test   %rcx,%rcx
+    0.00 :   504329: jne    5028b3 <heap_snapshot::writer::write_snapshot+0x3a3>
+    0.00 :   50432f: xor    %ecx,%ecx
+    0.00 :   504331: xor    %eax,%eax
+    0.00 :   504333: mov    %rcx,0x110(%rsp)
+    0.00 :   50433b: mov    %rcx,0x130(%rsp)
+    0.00 :   504343: mov    %rax,0x150(%rsp)
+    0.00 :   50434b: lea    0x70(%rsp),%rbx
+    0.00 :   504350: lea    0x110(%rsp),%r14
+    0.00 :   504358: nopl   0x0(%rax,%rax,1)
+    0.00 :   504360: mov    %rbx,%rdi
+    0.00 :   504363: mov    %r14,%rsi
+    0.00 :   504366: call   516800 <alloc::collections::btree::map::IntoIter<K,V,A>::dying_next>
+    0.00 :   50436b: cmpq   $0x0,0x70(%rsp)
+    0.00 :   504371: jne    504360 <heap_snapshot::writer::write_snapshot+0x1e50>
+    0.00 :   504373: lea    0x268(%rsp),%rdi
+    0.00 :   50437b: call   505750 <core::ptr::drop_in_place<heap_model::compact::DenseGraph>>
+    0.00 :   504380: mov    0xe0(%rsp),%rcx
+    0.00 :   504388: test   %rcx,%rcx
+    0.00 :   50438b: setne  %al
+    0.00 :   50438e: test   %al,%bpl
+    0.00 :   504391: je     5043ae <heap_snapshot::writer::write_snapshot+0x1e9e>
+    0.00 :   504393: shl    $0x3,%rcx
+    0.00 :   504397: lea    (%rcx,%rcx,4),%rsi
+    0.00 :   50439b: mov    $0x8,%edx
+    0.00 :   5043a0: mov    0xd8(%rsp),%rdi
+    0.00 :   5043a8: call   *0x143fda(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   5043ae: mov    0xe8(%rsp),%rcx
+    0.00 :   5043b6: test   %rcx,%rcx
+    0.00 :   5043b9: setne  %al
+    0.00 :   5043bc: test   %al,%r13b
+    0.00 :   5043bf: mov    0x40(%rsp),%rdi
+    0.00 :   5043c4: jne    5026d1 <heap_snapshot::writer::write_snapshot+0x1c1>
+    0.00 :   5043ca: jmp    5026e4 <heap_snapshot::writer::write_snapshot+0x1d4>
+    0.00 :   5043cf: movabs $0x8000000000000000,%rdx
+    0.00 :   5043d9: lea    0x7(%rdx),%rax
+    0.00 :   5043dd: mov    (%rsp),%rcx
+    0.00 :   5043e1: mov    %rax,0x8(%rcx)
+    0.00 :   5043e5: mov    %rdx,(%rcx)
+    0.00 :   5043e8: mov    0x3a0(%rsp),%rsi
+    0.00 :   5043f0: test   %rsi,%rsi
+    0.00 :   5043f3: jne    503e64 <heap_snapshot::writer::write_snapshot+0x1954>
+    0.00 :   5043f9: jmp    503e7b <heap_snapshot::writer::write_snapshot+0x196b>
+    0.00 :   5043fe: mov    0x2d0(%rsp),%rcx
+    0.00 :   504406: incq   0x8(%rcx,%rax,8)
+    0.00 :   50440b: add    $0xc,%rbx
+    0.00 :   50440f: inc    %rbp
+    0.00 :   504412: cmp    %rbx,%r13
+    0.00 :   504415: je     5044a6 <heap_snapshot::writer::write_snapshot+0x1f96>
+    0.00 :   50441b: mov    %rbp,%rax
+    0.00 :   50441e: shl    $0x34,%rax
+    0.00 :   504422: jne    504439 <heap_snapshot::writer::write_snapshot+0x1f29>
+    0.00 :   504424: mov    0x18(%rsp),%rdi
+    0.00 :   504429: mov    0x20(%rsp),%rax
+    0.00 :   50442e: call   *0x28(%rax)
+    0.00 :   504431: test   %al,%al
+    0.00 :   504433: jne    50481c <heap_snapshot::writer::write_snapshot+0x230c>
+    0.00 :   504439: cmpb   $0x0,0x8(%r14,%rbx,1)
+    0.00 :   50443f: jne    50440b <heap_snapshot::writer::write_snapshot+0x1efb>
+    0.28 :   504441: mov    (%r14,%rbx,1),%ecx
+    0.00 :   504445: mov    $0xffffffff,%eax
+    0.00 :   50444a: cmp    %rax,%rcx
+    0.00 :   50444d: je     50440b <heap_snapshot::writer::write_snapshot+0x1efb>
+    0.00 :   50444f: mov    0x4(%r14,%rbx,1),%eax
+    0.00 :   504454: mov    $0xffffffff,%edx
+    0.00 :   504459: cmp    %rdx,%rax
+    0.00 :   50445c: je     50440b <heap_snapshot::writer::write_snapshot+0x1efb>
+    0.00 :   50445e: lea    0x1(%rcx),%rdx
+    0.00 :   504462: mov    0x2a8(%rsp),%rsi
+    0.28 :   50446a: cmp    %rsi,%rdx
+    0.00 :   50446d: jae    5051dc <heap_snapshot::writer::write_snapshot+0x2ccc>
+    0.55 :   504473: mov    0x2a0(%rsp),%rdx
+    0.00 :   50447b: incq   0x8(%rdx,%rcx,8)
+    0.28 :   504480: lea    0x1(%rax),%rcx
+    0.00 :   504484: mov    0x2d8(%rsp),%rsi
+    0.00 :   50448c: cmp    %rsi,%rcx
+    0.00 :   50448f: jb     5043fe <heap_snapshot::writer::write_snapshot+0x1eee>
+    0.00 :   504495: mov    %rcx,0x10(%rsp)
+    0.00 :   50449a: lea    0x13e727(%rip),%r15        # 642bc8 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x370>
+    0.00 :   5044a1: jmp    5051cc <heap_snapshot::writer::write_snapshot+0x2cbc>
+    0.00 :   5044a6: test   %r12,%r12
+    0.00 :   5044a9: je     504545 <heap_snapshot::writer::write_snapshot+0x2035>
+    0.00 :   5044af: xor    %ebx,%ebx
+    0.00 :   5044b1: lea    0x13e698(%rip),%r15        # 642b50 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x2f8>
+    0.00 :   5044b8: lea    0x13e6a9(%rip),%r14        # 642b68 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x310>
+    0.00 :   5044bf: lea    0x13e6ba(%rip),%r13        # 642b80 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x328>
+    0.00 :   5044c6: test   $0xfff,%ebx
+    0.00 :   5044cc: jne    5044e3 <heap_snapshot::writer::write_snapshot+0x1fd3>
+    0.00 :   5044ce: mov    0x18(%rsp),%rdi
+    0.00 :   5044d3: mov    0x20(%rsp),%rax
+    0.00 :   5044d8: call   *0x28(%rax)
+    0.00 :   5044db: test   %al,%al
+    0.00 :   5044dd: jne    50481c <heap_snapshot::writer::write_snapshot+0x230c>
+    0.00 :   5044e3: mov    0x2a8(%rsp),%rsi
+    0.00 :   5044eb: cmp    %rsi,%rbx
+    0.00 :   5044ee: jae    5051a5 <heap_snapshot::writer::write_snapshot+0x2c95>
+    0.00 :   5044f4: lea    0x1(%rbx),%rax
+    0.00 :   5044f8: cmp    %rsi,%rax
+    0.00 :   5044fb: jae    5051ac <heap_snapshot::writer::write_snapshot+0x2c9c>
+    0.00 :   504501: mov    0x2a0(%rsp),%rcx
+    0.00 :   504509: mov    (%rcx,%rbx,8),%rdx
+    0.00 :   50450d: add    %rdx,0x8(%rcx,%rbx,8)
+    0.00 :   504512: mov    0x2d8(%rsp),%rsi
+    0.00 :   50451a: cmp    %rsi,%rbx
+    0.00 :   50451d: jae    5051b6 <heap_snapshot::writer::write_snapshot+0x2ca6>
+    0.00 :   504523: cmp    %rsi,%rax
+    0.00 :   504526: jae    5051c0 <heap_snapshot::writer::write_snapshot+0x2cb0>
+    0.00 :   50452c: mov    0x2d0(%rsp),%rcx
+    0.00 :   504534: mov    (%rcx,%rbx,8),%rdx
+    0.28 :   504538: add    %rdx,0x8(%rcx,%rbx,8)
+    0.00 :   50453d: mov    %rax,%rbx
+    0.00 :   504540: cmp    %rax,%r12
+    0.00 :   504543: jne    5044c6 <heap_snapshot::writer::write_snapshot+0x1fb6>
+    0.00 :   504545: mov    0x2a8(%rsp),%rsi
+    0.00 :   50454d: cmp    %rsi,%r12
+    0.00 :   504550: jae    505239 <heap_snapshot::writer::write_snapshot+0x2d29>
+    0.00 :   504556: mov    0x2a0(%rsp),%rax
+    0.00 :   50455e: mov    (%rax,%r12,8),%rbx
+    0.00 :   504562: lea    0x110(%rsp),%rdi
+    0.00 :   50456a: mov    %rbx,%rsi
+    0.00 :   50456d: call   505f20 <<T as alloc::vec::spec_from_elem::SpecFromElem>::from_elem>
+    0.00 :   504572: mov    0x20(%rsp),%r15
+    0.00 :   504577: mov    0x2b0(%rsp),%rsi
+    0.00 :   50457f: test   %rsi,%rsi
+    0.00 :   504582: je     50459b <heap_snapshot::writer::write_snapshot+0x208b>
+    0.00 :   504584: mov    0x2b8(%rsp),%rdi
+    0.00 :   50458c: shl    $0x2,%rsi
+    0.00 :   504590: mov    $0x4,%edx
+    0.00 :   504595: call   *0x143ded(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   50459b: mov    0x120(%rsp),%rax
+    0.00 :   5045a3: lea    0x298(%rsp),%rcx
+    0.00 :   5045ab: mov    %rax,0x28(%rcx)
+    0.00 :   5045af: movdqu 0x110(%rsp),%xmm0
+    0.00 :   5045b8: movdqu %xmm0,0x18(%rcx)
+    0.00 :   5045bd: lea    0x110(%rsp),%rdi
+    0.00 :   5045c5: mov    %rbx,%rsi
+    0.00 :   5045c8: call   505f20 <<T as alloc::vec::spec_from_elem::SpecFromElem>::from_elem>
+    0.00 :   5045cd: mov    0x2e0(%rsp),%rsi
+    0.00 :   5045d5: test   %rsi,%rsi
+    0.00 :   5045d8: je     5045f1 <heap_snapshot::writer::write_snapshot+0x20e1>
+    0.00 :   5045da: mov    0x2e8(%rsp),%rdi
+    0.00 :   5045e2: shl    $0x2,%rsi
+    0.00 :   5045e6: mov    $0x4,%edx
+    0.00 :   5045eb: call   *0x143d97(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   5045f1: mov    0x120(%rsp),%rax
+    0.00 :   5045f9: lea    0x298(%rsp),%rsi
+    0.00 :   504601: mov    %rax,0x58(%rsi)
+    0.00 :   504605: movdqu 0x110(%rsp),%xmm0
+    0.00 :   50460e: movdqu %xmm0,0x48(%rsi)
+    0.00 :   504613: lea    0x3b8(%rsp),%rdi
+    0.00 :   50461b: call   511460 <<alloc::vec::Vec<T,A> as core::clone::Clone>::clone>
+    0.00 :   504620: lea    0x3d0(%rsp),%rdi
+    0.00 :   504628: lea    0x2c8(%rsp),%rsi
+    0.00 :   504630: call   511460 <<alloc::vec::Vec<T,A> as core::clone::Clone>::clone>
+    0.00 :   504635: mov    0x68(%rsp),%rax
+    0.00 :   50463a: test   %rax,%rax
+    0.00 :   50463d: je     504759 <heap_snapshot::writer::write_snapshot+0x2249>
+    0.00 :   504643: mov    0x60(%rsp),%r13
+    0.00 :   504648: shl    $0x2,%rax
+    0.00 :   50464c: lea    (%rax,%rax,2),%rbp
+    0.00 :   504650: mov    0x3c0(%rsp),%rax
+    0.00 :   504658: mov    %rax,0x30(%rsp)
+    0.00 :   50465d: mov    0x3c8(%rsp),%rax
+    0.00 :   504665: mov    %rax,0x28(%rsp)
+    0.00 :   50466a: mov    0x3d8(%rsp),%r12
+    0.00 :   504672: mov    0x3e0(%rsp),%rax
+    0.00 :   50467a: mov    %rax,0x48(%rsp)
+    0.00 :   50467f: xor    %r14d,%r14d
+    0.00 :   504682: lea    0x13e467(%rip),%rax        # 642af0 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x298>
+    0.00 :   504689: mov    %rax,0x8(%rsp)
+    0.00 :   50468e: xor    %ebx,%ebx
+    0.00 :   504690: jmp    5046b1 <heap_snapshot::writer::write_snapshot+0x21a1>
+    0.00 :   504692: mov    0x2e8(%rsp),%rdx
+    0.00 :   50469a: mov    %edi,(%rdx,%rcx,4)
+    0.00 :   50469d: incq   (%r12,%rax,8)
+    0.00 :   5046a1: add    $0xc,%rbx
+    0.00 :   5046a5: inc    %r14
+    0.00 :   5046a8: cmp    %rbx,%rbp
+    0.00 :   5046ab: je     504759 <heap_snapshot::writer::write_snapshot+0x2249>
+    0.00 :   5046b1: mov    %r14,%rax
+    0.00 :   5046b4: shl    $0x34,%rax
+    0.00 :   5046b8: jne    5046cb <heap_snapshot::writer::write_snapshot+0x21bb>
+    0.00 :   5046ba: mov    0x18(%rsp),%rdi
+    0.00 :   5046bf: call   *0x28(%r15)
+    0.00 :   5046c3: test   %al,%al
+    0.00 :   5046c5: jne    504be4 <heap_snapshot::writer::write_snapshot+0x26d4>
+    0.00 :   5046cb: cmpb   $0x0,0x8(%r13,%rbx,1)
+    0.55 :   5046d1: jne    5046a1 <heap_snapshot::writer::write_snapshot+0x2191>
+    0.00 :   5046d3: mov    0x0(%r13,%rbx,1),%edi
+    0.00 :   5046d8: mov    $0xffffffff,%eax
+    0.00 :   5046dd: cmp    %rax,%rdi
+    0.00 :   5046e0: je     5046a1 <heap_snapshot::writer::write_snapshot+0x2191>
+    0.00 :   5046e2: mov    0x4(%r13,%rbx,1),%eax
+    0.00 :   5046e7: mov    $0xffffffff,%ecx
+    0.00 :   5046ec: cmp    %rcx,%rax
+    0.00 :   5046ef: je     5046a1 <heap_snapshot::writer::write_snapshot+0x2191>
+    0.00 :   5046f1: cmp    %rdi,0x28(%rsp)
+    0.00 :   5046f6: jbe    50520d <heap_snapshot::writer::write_snapshot+0x2cfd>
+    0.00 :   5046fc: mov    0x30(%rsp),%rsi
+    0.00 :   504701: mov    (%rsi,%rdi,8),%rcx
+    0.00 :   504705: mov    0x2c0(%rsp),%rdx
+    0.00 :   50470d: cmp    %rdx,%rcx
+    0.00 :   504710: jae    5051e3 <heap_snapshot::writer::write_snapshot+0x2cd3>
+    0.00 :   504716: mov    0x2b8(%rsp),%rdx
+    0.00 :   50471e: mov    %eax,(%rdx,%rcx,4)
+    0.28 :   504721: incq   (%rsi,%rdi,8)
+    0.00 :   504725: cmp    %rax,0x48(%rsp)
+    0.00 :   50472a: jbe    5051f4 <heap_snapshot::writer::write_snapshot+0x2ce4>
+    0.00 :   504730: mov    (%r12,%rax,8),%rcx
+    0.00 :   504734: mov    0x2f0(%rsp),%rdx
+    0.28 :   50473c: cmp    %rdx,%rcx
+    0.00 :   50473f: jb     504692 <heap_snapshot::writer::write_snapshot+0x2182>
+    0.00 :   504745: mov    %rcx,%rdi
+    0.00 :   504748: mov    %rdx,0x28(%rsp)
+    0.00 :   50474d: lea    0x13e3e4(%rip),%rax        # 642b38 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x2e0>
+    0.00 :   504754: jmp    505208 <heap_snapshot::writer::write_snapshot+0x2cf8>
+    0.00 :   504759: mov    0x58(%rsp),%rax
+    0.00 :   50475e: test   %rax,%rax
+    0.00 :   504761: je     50477b <heap_snapshot::writer::write_snapshot+0x226b>
+    0.00 :   504763: mov    0x60(%rsp),%rdi
+    0.00 :   504768: shl    $0x2,%rax
+    0.00 :   50476c: lea    (%rax,%rax,2),%rsi
+    0.00 :   504770: mov    $0x4,%edx
+    0.00 :   504775: call   *0x143c0d(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   50477b: mov    0x3b8(%rsp),%rsi
+    0.00 :   504783: test   %rsi,%rsi
+    0.00 :   504786: mov    0x18(%rsp),%rbx
+    0.00 :   50478b: je     5047a4 <heap_snapshot::writer::write_snapshot+0x2294>
+    0.00 :   50478d: mov    0x3c0(%rsp),%rdi
+    0.00 :   504795: shl    $0x3,%rsi
+    0.00 :   504799: mov    $0x8,%edx
+    0.00 :   50479e: call   *0x143be4(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   5047a4: mov    0x3d0(%rsp),%rsi
+    0.00 :   5047ac: test   %rsi,%rsi
+    0.00 :   5047af: je     5047c8 <heap_snapshot::writer::write_snapshot+0x22b8>
+    0.00 :   5047b1: mov    0x3d8(%rsp),%rdi
+    0.00 :   5047b9: shl    $0x3,%rsi
+    0.00 :   5047bd: mov    $0x8,%edx
+    0.00 :   5047c2: call   *0x143bc0(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   5047c8: mov    %rbx,%rdi
+    0.00 :   5047cb: call   *0x28(%r15)
+    0.00 :   5047cf: test   %al,%al
+    0.00 :   5047d1: je     50483a <heap_snapshot::writer::write_snapshot+0x232a>
+    0.00 :   5047d3: movabs $0x8000000000000000,%rdx
+    0.00 :   5047dd: lea    0x7(%rdx),%rax
+    0.00 :   5047e1: mov    (%rsp),%rcx
+    0.00 :   5047e5: mov    %rax,0x8(%rcx)
+    0.00 :   5047e9: mov    %rdx,(%rcx)
+    0.00 :   5047ec: xor    %ebp,%ebp
+    0.00 :   5047ee: jmp    50431b <heap_snapshot::writer::write_snapshot+0x1e0b>
+    0.00 :   5047f3: cmp    $0x15,%r15
+    0.00 :   5047f7: jae    5050c4 <heap_snapshot::writer::write_snapshot+0x2bb4>
+    0.00 :   5047fd: lea    0x110(%rsp),%rcx
+    0.00 :   504805: mov    $0x1,%edx
+    0.00 :   50480a: mov    0x40(%rsp),%rdi
+    0.00 :   50480f: mov    %r15,%rsi
+    0.00 :   504812: call   50f130 <core::slice::sort::shared::smallsort::insertion_sort_shift_left>
+    0.00 :   504817: jmp    502673 <heap_snapshot::writer::write_snapshot+0x163>
+    0.00 :   50481c: movabs $0x8000000000000000,%rdx
+    0.00 :   504826: lea    0x7(%rdx),%rax
+    0.00 :   50482a: mov    (%rsp),%rcx
+    0.00 :   50482e: mov    %rax,0x8(%rcx)
+    0.00 :   504832: mov    %rdx,(%rcx)
+    0.00 :   504835: jmp    503f29 <heap_snapshot::writer::write_snapshot+0x1a19>
+    0.00 :   50483a: lea    0x110(%rsp),%rdi
+    0.00 :   504842: lea    0x268(%rsp),%rsi
+    0.00 :   50484a: mov    %rbx,%rdx
+    0.00 :   50484d: mov    %r15,%rcx
+    0.00 :   504850: call   *0x145d4a(%rip)        # 64a5a0 <_DYNAMIC+0x2498>
+    0.00 :   504856: mov    0x110(%rsp),%rcx
+    0.00 :   50485e: mov    0x118(%rsp),%rax
+    0.00 :   504866: movabs $0x8000000000000000,%rdx
+    0.00 :   504870: cmp    %rdx,%rcx
+    0.00 :   504873: jne    50489b <heap_snapshot::writer::write_snapshot+0x238b>
+    0.00 :   504875: movabs $0x8000000000000000,%rcx
+    0.00 :   50487f: cmp    %rcx,%rax
+    0.00 :   504882: jne    504c32 <heap_snapshot::writer::write_snapshot+0x2722>
+    0.00 :   504888: movabs $0x8000000000000000,%rax
+    0.00 :   504892: add    $0x7,%rax
+    0.00 :   504896: jmp    504c61 <heap_snapshot::writer::write_snapshot+0x2751>
+    0.00 :   50489b: mov    0x130(%rsp),%rdx
+    0.00 :   5048a3: movdqu 0x120(%rsp),%xmm0
+    0.00 :   5048ac: movups 0x138(%rsp),%xmm1
+    0.00 :   5048b4: movups %xmm1,0x98(%rsp)
+    0.00 :   5048bc: movups 0x148(%rsp),%xmm1
+    0.00 :   5048c4: movups %xmm1,0xa8(%rsp)
+    0.00 :   5048cc: movdqu 0x158(%rsp),%xmm1
+    0.00 :   5048d5: movdqu %xmm1,0xb8(%rsp)
+    0.00 :   5048de: mov    0x168(%rsp),%rsi
+    0.00 :   5048e6: mov    %rsi,0xc8(%rsp)
+    0.00 :   5048ee: movdqa %xmm0,0x4a0(%rsp)
+    0.00 :   5048f7: mov    %rdx,0x4b0(%rsp)
+    0.00 :   5048ff: movdqu %xmm0,0x80(%rsp)
+    0.00 :   504908: mov    %rdx,0x90(%rsp)
+    0.00 :   504910: mov    %rcx,0x70(%rsp)
+    0.00 :   504915: mov    %rax,0x78(%rsp)
+    0.00 :   50491a: cmpq   $0x0,0x240(%rsp)
+    0.00 :   504923: je     504976 <heap_snapshot::writer::write_snapshot+0x2466>
+    0.00 :   504925: lea    0x240(%rsp),%rax
+    0.00 :   50492d: mov    %rax,0x110(%rsp)
+    0.00 :   504935: mov    0x143d84(%rip),%rax        # 6486c0 <_DYNAMIC+0x5b8>
+    0.00 :   50493c: mov    %rax,0x118(%rsp)
+    0.00 :   504944: lea    -0x4642f6(%rip),%rsi        # a0655 <anon.44fe7a64b7adfdbc74347a046acaa9f8.331.llvm.16073380780137834660+0xbd>
+    0.00 :   50494b: lea    0x530(%rsp),%rdi
+    0.00 :   504953: lea    0x110(%rsp),%rdx
+    0.00 :   50495b: call   *0x143ebf(%rip)        # 648820 <_DYNAMIC+0x718>
+    0.00 :   504961: lea    0xb8(%rsp),%rdi
+    0.00 :   504969: lea    0x530(%rsp),%rsi
+    0.00 :   504971: call   505dc0 <alloc::vec::Vec<T,A>::push_mut>
+    0.00 :   504976: cmpq   $0x0,0x248(%rsp)
+    0.00 :   50497f: je     5049d2 <heap_snapshot::writer::write_snapshot+0x24c2>
+    0.00 :   504981: lea    0x248(%rsp),%rax
+    0.00 :   504989: mov    %rax,0x110(%rsp)
+    0.00 :   504991: mov    0x143f48(%rip),%rax        # 6488e0 <_DYNAMIC+0x7d8>
+    0.00 :   504998: mov    %rax,0x118(%rsp)
+    0.00 :   5049a0: lea    -0x461b50(%rip),%rsi        # a2e57 <anon.5c0091d4a8fd69c59aeb4b0535baefb1.5.llvm.5873042403270193608+0x2e1>
+    0.00 :   5049a7: lea    0x548(%rsp),%rdi
+    0.00 :   5049af: lea    0x110(%rsp),%rdx
+    0.00 :   5049b7: call   *0x143e63(%rip)        # 648820 <_DYNAMIC+0x718>
+    0.00 :   5049bd: lea    0xb8(%rsp),%rdi
+    0.00 :   5049c5: lea    0x548(%rsp),%rsi
+    0.00 :   5049cd: call   505dc0 <alloc::vec::Vec<T,A>::push_mut>
+    0.00 :   5049d2: lea    0x110(%rsp),%rdi
+    0.00 :   5049da: mov    $0x10,%ecx
+    0.00 :   5049df: mov    0x38(%rsp),%rsi
+    0.00 :   5049e4: mov    0x10(%rsp),%rdx
+    0.00 :   5049e9: call   505650 <heap_snapshot::writer::section>
+    0.00 :   5049ee: mov    0x110(%rsp),%rax
+    0.00 :   5049f6: movups 0x118(%rsp),%xmm0
+    0.00 :   5049fe: movaps %xmm0,0xf0(%rsp)
+    0.00 :   504a06: mov    0x128(%rsp),%rcx
+    0.00 :   504a0e: mov    %rcx,0x100(%rsp)
+    0.00 :   504a16: cmp    0x370(%rsp),%rax
+    0.00 :   504a1e: jne    504ca8 <heap_snapshot::writer::write_snapshot+0x2798>
+    0.00 :   504a24: mov    0x100(%rsp),%rax
+    0.00 :   504a2c: mov    %rax,0x4d0(%rsp)
+    0.00 :   504a34: movdqa 0xf0(%rsp),%xmm0
+    0.00 :   504a3d: movdqa %xmm0,0x4c0(%rsp)
+    0.00 :   504a46: mov    0x10(%rsp),%r15
+    0.00 :   504a4b: test   %r15,%r15
+    0.00 :   504a4e: je     504ce8 <heap_snapshot::writer::write_snapshot+0x27d8>
+    0.00 :   504a54: mov    $0x8,%r13d
+    0.00 :   504a5a: xor    %ebx,%ebx
+    0.00 :   504a5c: lea    0x13e045(%rip),%r14        # 642aa8 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x250>
+    0.00 :   504a63: lea    0x13e056(%rip),%r12        # 642ac0 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x268>
+    0.00 :   504a6a: mov    0x145b3f(%rip),%rbp        # 64a5b0 <_DYNAMIC+0x24a8>
+    0.00 :   504a71: test   $0xfff,%ebx
+    0.00 :   504a77: jne    504a8d <heap_snapshot::writer::write_snapshot+0x257d>
+    0.00 :   504a79: mov    0x18(%rsp),%rdi
+    0.00 :   504a7e: call   *0x3f8(%rsp)
+    0.00 :   504a85: test   %al,%al
+    0.00 :   504a87: jne    504fd4 <heap_snapshot::writer::write_snapshot+0x2ac4>
+    0.00 :   504a8d: pxor   %xmm0,%xmm0
+    0.00 :   504a91: movdqa %xmm0,0x110(%rsp)
+    0.00 :   504a9a: mov    0x80(%rsp),%rsi
+    0.00 :   504aa2: cmp    %rsi,%rbx
+    0.00 :   504aa5: jae    50522b <heap_snapshot::writer::write_snapshot+0x2d1b>
+    0.00 :   504aab: mov    0x78(%rsp),%rcx
+    0.00 :   504ab0: mov    $0xffffffff,%eax
+    0.00 :   504ab5: cmpb   $0x0,(%rcx,%rbx,8)
+    0.00 :   504ab9: je     504abf <heap_snapshot::writer::write_snapshot+0x25af>
+    0.00 :   504abb: mov    0x4(%rcx,%rbx,8),%eax
+    0.28 :   504abf: mov    %eax,0x110(%rsp)
+    0.00 :   504ac6: mov    0xb0(%rsp),%rsi
+    0.00 :   504ace: cmp    %rsi,%rbx
+    0.00 :   504ad1: jae    50521f <heap_snapshot::writer::write_snapshot+0x2d0f>
+    0.00 :   504ad7: mov    0x98(%rsp),%rsi
+    0.00 :   504adf: mov    0xa8(%rsp),%rax
+    0.00 :   504ae7: movzbl (%rax,%rbx,1),%eax
+    0.00 :   504aeb: mov    %al,0x114(%rsp)
+    0.00 :   504af2: cmp    %rsi,%rbx
+    0.00 :   504af5: jae    505224 <heap_snapshot::writer::write_snapshot+0x2d14>
+    0.00 :   504afb: mov    0x90(%rsp),%rax
+    0.00 :   504b03: cmpl   $0x1,-0x8(%rax,%r13,1)
+    0.00 :   504b09: jne    504b11 <heap_snapshot::writer::write_snapshot+0x2601>
+    0.00 :   504b0b: mov    (%rax,%r13,1),%rax
+    0.00 :   504b0f: jmp    504b13 <heap_snapshot::writer::write_snapshot+0x2603>
+    0.00 :   504b11: xor    %eax,%eax
+    0.00 :   504b13: mov    %rax,0x118(%rsp)
+    0.00 :   504b1b: mov    0x38(%rsp),%rdi
+    0.28 :   504b20: mov    (%rdi),%rcx
+    0.00 :   504b23: mov    0x10(%rdi),%rax
+    0.00 :   504b27: sub    %rax,%rcx
+    0.00 :   504b2a: cmp    $0x10,%rcx
+    0.00 :   504b2e: jbe    504b5f <heap_snapshot::writer::write_snapshot+0x264f>
+    0.00 :   504b30: mov    0x8(%rdi),%rcx
+    0.00 :   504b34: movdqa 0x110(%rsp),%xmm0
+    0.00 :   504b3d: movdqu %xmm0,(%rcx,%rax,1)
+    0.00 :   504b42: add    $0x10,%rax
+    0.00 :   504b46: mov    %rax,0x10(%rdi)
+    0.00 :   504b4a: inc    %rbx
+    0.00 :   504b4d: add    $0x10,%r13
+    0.00 :   504b51: cmp    %rbx,%r15
+    0.00 :   504b54: jne    504a71 <heap_snapshot::writer::write_snapshot+0x2561>
+    0.00 :   504b5a: jmp    504ce8 <heap_snapshot::writer::write_snapshot+0x27d8>
+    0.00 :   504b5f: mov    $0x10,%edx
+    0.00 :   504b64: lea    0x110(%rsp),%rsi
+    0.00 :   504b6c: call   *%rbp
+    0.00 :   504b6e: test   %rax,%rax
+    0.00 :   504b71: je     504b4a <heap_snapshot::writer::write_snapshot+0x263a>
+    0.00 :   504b73: movabs $0x8000000000000000,%rsi
+    0.00 :   504b7d: lea    0x4(%rsi),%rcx
+    0.00 :   504b81: mov    (%rsp),%rdx
+    0.00 :   504b85: mov    %rcx,0x8(%rdx)
+    0.00 :   504b89: mov    %rax,0x10(%rdx)
+    0.00 :   504b8d: mov    %rsi,(%rdx)
+    0.00 :   504b90: jmp    504cd7 <heap_snapshot::writer::write_snapshot+0x27c7>
+    0.00 :   504b95: lea    0x110(%rsp),%rdi
+    0.00 :   504b9d: mov    $0x1,%r13b
+    0.00 :   504ba0: call   5249f0 <heap_snapshot::format::Section::end::{{closure}}>
+    0.00 :   504ba5: mov    0x110(%rsp),%rax
+    0.00 :   504bad: movabs $0x8000000000000000,%rcx
+    0.00 :   504bb7: add    $0xb,%rcx
+    0.00 :   504bbb: cmp    %rcx,%rax
+    0.00 :   504bbe: je     50294b <heap_snapshot::writer::write_snapshot+0x43b>
+    0.00 :   504bc4: movdqu 0x118(%rsp),%xmm0
+    0.00 :   504bcd: mov    0x128(%rsp),%rcx
+    0.00 :   504bd5: movabs $0x8000000000000000,%rsi
+    0.00 :   504bdf: jmp    502888 <heap_snapshot::writer::write_snapshot+0x378>
+    0.00 :   504be4: movabs $0x8000000000000000,%rdx
+    0.00 :   504bee: lea    0x7(%rdx),%rax
+    0.00 :   504bf2: mov    (%rsp),%rcx
+    0.00 :   504bf6: mov    %rax,0x8(%rcx)
+    0.00 :   504bfa: mov    %rdx,(%rcx)
+    0.00 :   504bfd: mov    0x3d0(%rsp),%rsi
+    0.00 :   504c05: test   %rsi,%rsi
+    0.00 :   504c08: je     504c1c <heap_snapshot::writer::write_snapshot+0x270c>
+    0.00 :   504c0a: shl    $0x3,%rsi
+    0.00 :   504c0e: mov    $0x8,%edx
+    0.00 :   504c13: mov    %r12,%rdi
+    0.00 :   504c16: call   *0x14376c(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   504c1c: mov    0x3b8(%rsp),%rsi
+    0.00 :   504c24: test   %rsi,%rsi
+    0.00 :   504c27: jne    503f15 <heap_snapshot::writer::write_snapshot+0x1a05>
+    0.00 :   504c2d: jmp    503f29 <heap_snapshot::writer::write_snapshot+0x1a19>
+    0.00 :   504c32: lea    0x118(%rsp),%rax
+    0.00 :   504c3a: mov    0x10(%rax),%rcx
+    0.00 :   504c3e: mov    %rcx,0x100(%rsp)
+    0.00 :   504c46: movdqu (%rax),%xmm0
+    0.00 :   504c4a: movdqa %xmm0,0xf0(%rsp)
+    0.00 :   504c53: movabs $0x8000000000000000,%rax
+    0.00 :   504c5d: add    $0xa,%rax
+    0.00 :   504c61: mov    0x100(%rsp),%rcx
+    0.00 :   504c69: movdqa 0xf0(%rsp),%xmm0
+    0.00 :   504c72: movdqa %xmm0,0x4a0(%rsp)
+    0.00 :   504c7b: mov    %rcx,0x4b0(%rsp)
+    0.00 :   504c83: mov    (%rsp),%rdx
+    0.00 :   504c87: mov    %rcx,0x20(%rdx)
+    0.00 :   504c8b: movdqu %xmm0,0x10(%rdx)
+    0.00 :   504c90: mov    %rax,0x8(%rdx)
+    0.00 :   504c94: movabs $0x8000000000000000,%rax
+    0.00 :   504c9e: mov    %rax,(%rdx)
+    0.00 :   504ca1: xor    %ebp,%ebp
+    0.00 :   504ca3: jmp    50431b <heap_snapshot::writer::write_snapshot+0x1e0b>
+    0.00 :   504ca8: mov    0x100(%rsp),%rcx
+    0.00 :   504cb0: mov    (%rsp),%rdx
+    0.00 :   504cb4: mov    %rcx,0x20(%rdx)
+    0.00 :   504cb8: movdqa 0xf0(%rsp),%xmm0
+    0.00 :   504cc1: movdqu %xmm0,0x10(%rdx)
+    0.00 :   504cc6: mov    %rax,0x8(%rdx)
+    0.00 :   504cca: movabs $0x8000000000000000,%rax
+    0.00 :   504cd4: mov    %rax,(%rdx)
+    0.00 :   504cd7: lea    0x70(%rsp),%rdi
+    0.00 :   504cdc: call   505830 <core::ptr::drop_in_place<heap_model::compact::DenseAnalysis>>
+    0.00 :   504ce1: xor    %ebp,%ebp
+    0.00 :   504ce3: jmp    50431b <heap_snapshot::writer::write_snapshot+0x1e0b>
+    0.00 :   504ce8: mov    0x250(%rsp),%rax
+    0.00 :   504cf0: mov    0x258(%rsp),%rcx
+    0.00 :   504cf8: xor    %edx,%edx
+    0.00 :   504cfa: mov    %rax,%rsi
+    0.00 :   504cfd: test   %rax,%rax
+    0.00 :   504d00: setne  %dil
+    0.00 :   504d04: je     504d0e <heap_snapshot::writer::write_snapshot+0x27fe>
+    0.00 :   504d06: mov    0x260(%rsp),%rsi
+    0.00 :   504d0e: mov    %dil,%dl
+    0.00 :   504d11: lea    0x5a8(%rsp),%rdi
+    0.00 :   504d19: mov    %rdx,0x4e0(%rsp)
+    0.00 :   504d21: movq   $0x0,0x4e8(%rsp)
+    0.00 :   504d2d: mov    %rax,0x4f0(%rsp)
+    0.00 :   504d35: mov    %rcx,0x4f8(%rsp)
+    0.00 :   504d3d: mov    %rdx,0x500(%rsp)
+    0.00 :   504d45: movq   $0x0,0x508(%rsp)
+    0.00 :   504d51: mov    %rax,0x510(%rsp)
+    0.00 :   504d59: mov    %rcx,0x518(%rsp)
+    0.00 :   504d61: mov    %rsi,0x520(%rsp)
+    0.00 :   504d69: mov    %rdi,0x528(%rsp)
+    0.00 :   504d71: lea    0xf0(%rsp),%rdi
+    0.00 :   504d79: lea    0x4e0(%rsp),%rsi
+    0.00 :   504d81: call   510360 <<alloc::vec::Vec<T> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<T,I>>::from_iter>
+    0.00 :   504d86: mov    0xf8(%rsp),%rdi
+    0.00 :   504d8e: mov    0x100(%rsp),%rsi
+    0.00 :   504d96: call   505e30 <alloc::slice::<impl [T]>::sort_by>
+    0.00 :   504d9b: cmpq   $0x0,0x200(%rsp)
+    0.00 :   504da4: je     504df7 <heap_snapshot::writer::write_snapshot+0x28e7>
+    0.00 :   504da6: lea    0x200(%rsp),%rax
+    0.00 :   504dae: mov    %rax,0x110(%rsp)
+    0.00 :   504db6: mov    0x143903(%rip),%rax        # 6486c0 <_DYNAMIC+0x5b8>
+    0.00 :   504dbd: mov    %rax,0x118(%rsp)
+    0.00 :   504dc5: lea    -0x465eaa(%rip),%rsi        # 9ef22 <anon.44fe7a64b7adfdbc74347a046acaa9f8.284.llvm.16073380780137834660+0x7d>
+    0.00 :   504dcc: lea    0x560(%rsp),%rdi
+    0.00 :   504dd4: lea    0x110(%rsp),%rdx
+    0.00 :   504ddc: call   *0x143a3e(%rip)        # 648820 <_DYNAMIC+0x718>
+    0.00 :   504de2: lea    0x590(%rsp),%rdi
+    0.00 :   504dea: lea    0x560(%rsp),%rsi
+    0.00 :   504df2: call   505dc0 <alloc::vec::Vec<T,A>::push_mut>
+    0.00 :   504df7: lea    0x110(%rsp),%rbx
+    0.00 :   504dff: lea    0x578(%rsp),%rsi
+    0.00 :   504e07: mov    0x14353a(%rip),%r14        # 648348 <memcpy@GLIBC_2.14>
+    0.00 :   504e0e: mov    $0xa8,%edx
+    0.00 :   504e13: mov    %rbx,%rdi
+    0.00 :   504e16: call   *%r14
+    0.00 :   504e19: movups 0xb8(%rsp),%xmm0
+    0.00 :   504e21: movups %xmm0,0x1b8(%rsp)
+    0.00 :   504e29: mov    0xc8(%rsp),%rax
+    0.00 :   504e31: mov    %rax,0x1c8(%rsp)
+    0.00 :   504e39: mov    0x100(%rsp),%rax
+    0.00 :   504e41: mov    %rax,0x1e0(%rsp)
+    0.00 :   504e49: movups 0xf0(%rsp),%xmm0
+    0.00 :   504e51: movups %xmm0,0x1d0(%rsp)
+    0.00 :   504e59: mov    (%rsp),%r15
+    0.00 :   504e5d: mov    0x10(%rsp),%rax
+    0.00 :   504e62: mov    %rax,0xe0(%r15)
+    0.00 :   504e69: movq   $0x40,0xe8(%r15)
+    0.00 :   504e74: mov    0x410(%rsp),%rax
+    0.00 :   504e7c: mov    %rax,0x100(%r15)
+    0.00 :   504e83: movaps 0x400(%rsp),%xmm0
+    0.00 :   504e8b: movups %xmm0,0xf0(%r15)
+    0.00 :   504e93: mov    0x430(%rsp),%rax
+    0.00 :   504e9b: mov    %rax,0x118(%r15)
+    0.00 :   504ea2: movaps 0x420(%rsp),%xmm0
+    0.00 :   504eaa: movups %xmm0,0x108(%r15)
+    0.00 :   504eb2: mov    0x450(%rsp),%rax
+    0.00 :   504eba: mov    %rax,0x130(%r15)
+    0.00 :   504ec1: movaps 0x440(%rsp),%xmm0
+    0.00 :   504ec9: movups %xmm0,0x120(%r15)
+    0.00 :   504ed1: mov    0x470(%rsp),%rax
+    0.00 :   504ed9: mov    %rax,0x148(%r15)
+    0.00 :   504ee0: movaps 0x460(%rsp),%xmm0
+    0.00 :   504ee8: movups %xmm0,0x138(%r15)
+    0.00 :   504ef0: movaps 0x480(%rsp),%xmm0
+    0.00 :   504ef8: movups %xmm0,0x150(%r15)
+    0.00 :   504f00: mov    0x490(%rsp),%rax
+    0.00 :   504f08: mov    %rax,0x160(%r15)
+    0.00 :   504f0f: movdqa 0x4c0(%rsp),%xmm0
+    0.00 :   504f18: movdqu %xmm0,0x168(%r15)
+    0.00 :   504f21: mov    0x4d0(%rsp),%rax
+    0.00 :   504f29: mov    %rax,0x178(%r15)
+    0.00 :   504f30: mov    $0xd8,%edx
+    0.00 :   504f35: mov    %r15,%rdi
+    0.00 :   504f38: mov    %rbx,%rsi
+    0.00 :   504f3b: call   *%r14
+    0.00 :   504f3e: mov    0x1f8(%rsp),%rax
+    0.00 :   504f46: mov    %rax,0xd8(%r15)
+    0.00 :   504f4d: mov    0x70(%rsp),%rsi
+    0.00 :   504f52: test   %rsi,%rsi
+    0.00 :   504f55: je     504f6b <heap_snapshot::writer::write_snapshot+0x2a5b>
+    0.00 :   504f57: mov    0x78(%rsp),%rdi
+    0.00 :   504f5c: shl    $0x3,%rsi
+    0.00 :   504f60: mov    $0x4,%edx
+    0.00 :   504f65: call   *0x14341d(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   504f6b: mov    0x88(%rsp),%rsi
+    0.00 :   504f73: test   %rsi,%rsi
+    0.00 :   504f76: je     504f8f <heap_snapshot::writer::write_snapshot+0x2a7f>
+    0.00 :   504f78: mov    0x90(%rsp),%rdi
+    0.00 :   504f80: shl    $0x4,%rsi
+    0.00 :   504f84: mov    $0x8,%edx
+    0.00 :   504f89: call   *0x1433f9(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   504f8f: mov    0xa0(%rsp),%rsi
+    0.00 :   504f97: test   %rsi,%rsi
+    0.00 :   504f9a: je     504faf <heap_snapshot::writer::write_snapshot+0x2a9f>
+    0.00 :   504f9c: mov    0xa8(%rsp),%rdi
+    0.00 :   504fa4: mov    $0x1,%edx
+    0.00 :   504fa9: call   *0x1433d9(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   504faf: lea    0x268(%rsp),%rdi
+    0.00 :   504fb7: call   505750 <core::ptr::drop_in_place<heap_model::compact::DenseGraph>>
+    0.00 :   504fbc: jmp    5026f1 <heap_snapshot::writer::write_snapshot+0x1e1>
+    0.00 :   504fc1: mov    0x120(%rsp),%rsi
+    0.00 :   504fc9: call   *0x1433c1(%rip)        # 648390 <_DYNAMIC+0x288>
+    0.00 :   504fcf: jmp    505237 <heap_snapshot::writer::write_snapshot+0x2d27>
+    0.00 :   504fd4: movabs $0x8000000000000000,%rdx
+    0.00 :   504fde: lea    0x7(%rdx),%rax
+    0.00 :   504fe2: mov    (%rsp),%rcx
+    0.00 :   504fe6: mov    %rax,0x8(%rcx)
+    0.00 :   504fea: mov    %rdx,(%rcx)
+    0.00 :   504fed: jmp    504cd7 <heap_snapshot::writer::write_snapshot+0x27c7>
+    0.00 :   504ff2: lea    0x110(%rsp),%rdi
+    0.00 :   504ffa: mov    $0x1,%r13b
+    0.00 :   504ffd: call   5055e0 <heap_snapshot::writer::write_snapshot::{{closure}}>
+    0.00 :   505002: movaps 0x120(%rsp),%xmm0
+    0.00 :   50500a: mov    (%rsp),%rax
+    0.00 :   50500e: movups %xmm0,0x18(%rax)
+    0.00 :   505012: movdqa 0x110(%rsp),%xmm0
+    0.00 :   50501b: movdqu %xmm0,0x8(%rax)
+    0.00 :   505020: movabs $0x8000000000000000,%rcx
+    0.00 :   50502a: mov    %rcx,(%rax)
+    0.00 :   50502d: jmp    50289c <heap_snapshot::writer::write_snapshot+0x38c>
+    0.00 :   505032: lea    0x110(%rsp),%rsi
+    0.00 :   50503a: mov    $0x40,%edx
+    0.00 :   50503f: call   *0x14556b(%rip)        # 64a5b0 <_DYNAMIC+0x24a8>
+    0.00 :   505045: test   %rax,%rax
+    0.00 :   505048: je     502b20 <heap_snapshot::writer::write_snapshot+0x610>
+    0.00 :   50504e: movabs $0x8000000000000000,%rsi
+    0.00 :   505058: lea    0x4(%rsi),%rcx
+    0.00 :   50505c: mov    (%rsp),%rdx
+    0.00 :   505060: mov    %rcx,0x8(%rdx)
+    0.00 :   505064: mov    %rax,0x10(%rdx)
+    0.00 :   505068: jmp    502899 <heap_snapshot::writer::write_snapshot+0x389>
+    0.00 :   50506d: mov    %r13,%rdi
+    0.00 :   505070: mov    %rbp,%rsi
+    0.00 :   505073: call   *0x143317(%rip)        # 648390 <_DYNAMIC+0x288>
+    0.00 :   505079: jmp    505237 <heap_snapshot::writer::write_snapshot+0x2d27>
+    0.00 :   50507e: mov    %r15,0x10(%rsp)
+    0.00 :   505083: jmp    5050fc <heap_snapshot::writer::write_snapshot+0x2bec>
+    0.00 :   505085: lea    0x13dbcc(%rip),%rcx        # 642c58 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x400>
+    0.00 :   50508c: mov    %rcx,0x8(%rsp)
+    0.00 :   505091: mov    %rax,0x10(%rsp)
+    0.00 :   505096: jmp    5050fc <heap_snapshot::writer::write_snapshot+0x2bec>
+    0.00 :   505098: mov    %rbx,0x10(%rsp)
+    0.00 :   50509d: mov    %rbx,%r15
+    0.00 :   5050a0: lea    0x13dbc9(%rip),%rax        # 642c70 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x418>
+    0.00 :   5050a7: mov    %rax,0x8(%rsp)
+    0.00 :   5050ac: jmp    5050fc <heap_snapshot::writer::write_snapshot+0x2bec>
+    0.00 :   5050ae: mov    %rax,0x10(%rsp)
+    0.00 :   5050b3: mov    %rbx,%r15
+    0.00 :   5050b6: lea    0x13dbcb(%rip),%rax        # 642c88 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x430>
+    0.00 :   5050bd: mov    %rax,0x8(%rsp)
+    0.00 :   5050c2: jmp    5050fc <heap_snapshot::writer::write_snapshot+0x2bec>
+    0.00 :   5050c4: lea    0x110(%rsp),%rdx
+    0.00 :   5050cc: mov    0x40(%rsp),%rdi
+    0.00 :   5050d1: mov    %r15,%rsi
+    0.00 :   5050d4: call   *0x14552e(%rip)        # 64a608 <_DYNAMIC+0x2500>
+    0.00 :   5050da: jmp    502673 <heap_snapshot::writer::write_snapshot+0x163>
+    0.00 :   5050df: mov    %rcx,0x10(%rsp)
+    0.00 :   5050e4: mov    0x48(%rsp),%r15
+    0.00 :   5050e9: lea    0x13dbc8(%rip),%rax        # 642cb8 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x460>
+    0.00 :   5050f0: mov    %rax,0x8(%rsp)
+    0.00 :   5050f5: jmp    5050fc <heap_snapshot::writer::write_snapshot+0x2bec>
+    0.00 :   5050f7: mov    %rcx,0x10(%rsp)
+    0.00 :   5050fc: mov    0x10(%rsp),%rdi
+    0.00 :   505101: mov    %r15,%rsi
+    0.00 :   505104: mov    0x8(%rsp),%rdx
+    0.00 :   505109: call   *0x1432e9(%rip)        # 6483f8 <_DYNAMIC+0x2f0>
+    0.00 :   50510f: jmp    505237 <heap_snapshot::writer::write_snapshot+0x2d27>
+    0.00 :   505114: mov    0x380(%rsp),%rax
+    0.00 :   50511c: mov    %rax,0x8(%rsp)
+    0.00 :   505121: lea    0x13dae8(%rip),%rax        # 642c10 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x3b8>
+    0.00 :   505128: jmp    505141 <heap_snapshot::writer::write_snapshot+0x2c31>
+    0.00 :   50512a: mov    %rax,%rdi
+    0.00 :   50512d: mov    0x1f0(%rsp),%rax
+    0.00 :   505135: mov    %rax,0x8(%rsp)
+    0.00 :   50513a: lea    0x13dab7(%rip),%rax        # 642bf8 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x3a0>
+    0.00 :   505141: mov    %rax,0x1e8(%rsp)
+    0.00 :   505149: mov    0x8(%rsp),%rsi
+    0.00 :   50514e: mov    0x1e8(%rsp),%rdx
+    0.00 :   505156: call   *0x14329c(%rip)        # 6483f8 <_DYNAMIC+0x2f0>
+    0.00 :   50515c: jmp    505237 <heap_snapshot::writer::write_snapshot+0x2d27>
+    0.00 :   505161: mov    $0x1,%edi
+    0.00 :   505166: mov    $0x1,%r13b
+    0.00 :   505169: mov    %rbx,%rsi
+    0.00 :   50516c: call   *0x14321e(%rip)        # 648390 <_DYNAMIC+0x288>
+    0.00 :   505172: jmp    505237 <heap_snapshot::writer::write_snapshot+0x2d27>
+    0.00 :   505177: lea    0x13d8e2(%rip),%rax        # 642a60 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x208>
+    0.00 :   50517e: mov    %rax,0x8(%rsp)
+    0.00 :   505183: jmp    5050fc <heap_snapshot::writer::write_snapshot+0x2bec>
+    0.00 :   505188: lea    0x13d8e9(%rip),%rdx        # 642a78 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x220>
+    0.00 :   50518f: mov    %r12,%rdi
+    0.00 :   505192: mov    0x238(%rsp),%rsi
+    0.00 :   50519a: call   *0x143258(%rip)        # 6483f8 <_DYNAMIC+0x2f0>
+    0.00 :   5051a0: jmp    505237 <heap_snapshot::writer::write_snapshot+0x2d27>
+    0.00 :   5051a5: mov    %rbx,0x10(%rsp)
+    0.00 :   5051aa: jmp    5051cc <heap_snapshot::writer::write_snapshot+0x2cbc>
+    0.00 :   5051ac: mov    %rax,0x10(%rsp)
+    0.00 :   5051b1: mov    %r14,%r15
+    0.00 :   5051b4: jmp    5051cc <heap_snapshot::writer::write_snapshot+0x2cbc>
+    0.00 :   5051b6: mov    %rbx,0x10(%rsp)
+    0.00 :   5051bb: mov    %r13,%r15
+    0.00 :   5051be: jmp    5051cc <heap_snapshot::writer::write_snapshot+0x2cbc>
+    0.00 :   5051c0: lea    0x13d9d1(%rip),%r15        # 642b98 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x340>
+    0.00 :   5051c7: mov    %rax,0x10(%rsp)
+    0.00 :   5051cc: mov    0x10(%rsp),%rdi
+    0.00 :   5051d1: mov    %r15,%rdx
+    0.00 :   5051d4: call   *0x14321e(%rip)        # 6483f8 <_DYNAMIC+0x2f0>
+    0.00 :   5051da: jmp    505237 <heap_snapshot::writer::write_snapshot+0x2d27>
+    0.00 :   5051dc: mov    %rdx,0x10(%rsp)
+    0.00 :   5051e1: jmp    5051cc <heap_snapshot::writer::write_snapshot+0x2cbc>
+    0.00 :   5051e3: mov    %rcx,%rdi
+    0.00 :   5051e6: mov    %rdx,0x28(%rsp)
+    0.00 :   5051eb: lea    0x13d916(%rip),%rax        # 642b08 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x2b0>
+    0.00 :   5051f2: jmp    505208 <heap_snapshot::writer::write_snapshot+0x2cf8>
+    0.00 :   5051f4: mov    %rax,%rdi
+    0.00 :   5051f7: mov    0x48(%rsp),%rax
+    0.00 :   5051fc: mov    %rax,0x28(%rsp)
+    0.00 :   505201: lea    0x13d918(%rip),%rax        # 642b20 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x2c8>
+    0.00 :   505208: mov    %rax,0x8(%rsp)
+    0.00 :   50520d: mov    0x28(%rsp),%rsi
+    0.00 :   505212: mov    0x8(%rsp),%rdx
+    0.00 :   505217: call   *0x1431db(%rip)        # 6483f8 <_DYNAMIC+0x2f0>
+    0.00 :   50521d: jmp    505237 <heap_snapshot::writer::write_snapshot+0x2d27>
+    0.00 :   50521f: mov    %r12,%r14
+    0.00 :   505222: jmp    50522b <heap_snapshot::writer::write_snapshot+0x2d1b>
+    0.00 :   505224: lea    0x13d8ad(%rip),%r14        # 642ad8 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x280>
+    0.00 :   50522b: mov    %rbx,%rdi
+    0.00 :   50522e: mov    %r14,%rdx
+    0.00 :   505231: call   *0x1431c1(%rip)        # 6483f8 <_DYNAMIC+0x2f0>
+    0.00 :   505237: ud2
+    0.00 :   505239: lea    0x13d850(%rip),%r15        # 642a90 <anon.492a6388dadd9edeec54cbd11016104c.110.llvm.14816481674403042706+0x238>
+    0.00 :   505240: jmp    5051cc <heap_snapshot::writer::write_snapshot+0x2cbc>
+    0.00 :   505242: mov    %rax,%r15
+    0.00 :   505245: jmp    505257 <heap_snapshot::writer::write_snapshot+0x2d47>
+    0.00 :   505247: mov    %rax,%r15
+    0.00 :   50524a: lea    0xf0(%rsp),%rdi
+    0.00 :   505252: call   505d30 <core::ptr::drop_in_place<alloc::vec::Vec<heap_model::HistogramRow>>>
+    0.00 :   505257: lea    0x70(%rsp),%rdi
+    0.00 :   50525c: call   505830 <core::ptr::drop_in_place<heap_model::compact::DenseAnalysis>>
+    0.00 :   505261: lea    0x268(%rsp),%rdi
+    0.00 :   505269: call   505750 <core::ptr::drop_in_place<heap_model::compact::DenseGraph>>
+    0.00 :   50526e: jmp    5055bd <heap_snapshot::writer::write_snapshot+0x30ad>
+    0.00 :   505273: jmp    50527f <heap_snapshot::writer::write_snapshot+0x2d6f>
+    0.00 :   505275: mov    %rax,%r15
+    0.00 :   505278: jmp    5052c4 <heap_snapshot::writer::write_snapshot+0x2db4>
+    0.00 :   50527a: mov    %rax,%r15
+    0.00 :   50527d: jmp    50528c <heap_snapshot::writer::write_snapshot+0x2d7c>
+    0.00 :   50527f: mov    %rax,%r15
+    0.00 :   505282: lea    0x70(%rsp),%rdi
+    0.00 :   505287: call   505830 <core::ptr::drop_in_place<heap_model::compact::DenseAnalysis>>
+    0.00 :   50528c: xor    %r13d,%r13d
+    0.00 :   50528f: xor    %ebp,%ebp
+    0.00 :   505291: jmp    50553f <heap_snapshot::writer::write_snapshot+0x302f>
+    0.00 :   505296: jmp    5052a2 <heap_snapshot::writer::write_snapshot+0x2d92>
+    0.00 :   505298: jmp    50533d <heap_snapshot::writer::write_snapshot+0x2e2d>
+    0.00 :   50529d: jmp    50533d <heap_snapshot::writer::write_snapshot+0x2e2d>
+    0.00 :   5052a2: mov    %rax,%r15
+    0.00 :   5052a5: mov    0x3d0(%rsp),%rsi
+    0.00 :   5052ad: test   %rsi,%rsi
+    0.00 :   5052b0: je     5052c4 <heap_snapshot::writer::write_snapshot+0x2db4>
+    0.00 :   5052b2: shl    $0x3,%rsi
+    0.00 :   5052b6: mov    $0x8,%edx
+    0.00 :   5052bb: mov    %r12,%rdi
+    0.00 :   5052be: call   *0x1430c4(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   5052c4: mov    0x3b8(%rsp),%rsi
+    0.00 :   5052cc: xor    %ebx,%ebx
+    0.00 :   5052ce: xor    %ebp,%ebp
+    0.00 :   5052d0: test   %rsi,%rsi
+    0.00 :   5052d3: je     505428 <heap_snapshot::writer::write_snapshot+0x2f18>
+    0.00 :   5052d9: mov    0x3c0(%rsp),%rdi
+    0.00 :   5052e1: jmp    505415 <heap_snapshot::writer::write_snapshot+0x2f05>
+    0.00 :   5052e6: mov    %rax,%r15
+    0.00 :   5052e9: mov    0x388(%rsp),%rsi
+    0.00 :   5052f1: test   %rsi,%rsi
+    0.00 :   5052f4: je     5053b6 <heap_snapshot::writer::write_snapshot+0x2ea6>
+    0.00 :   5052fa: jmp    50547f <heap_snapshot::writer::write_snapshot+0x2f6f>
+    0.00 :   5052ff: mov    %rax,%r15
+    0.00 :   505302: mov    0x328(%rsp),%rsi
+    0.00 :   50530a: test   %rsi,%rsi
+    0.00 :   50530d: je     5053c7 <heap_snapshot::writer::write_snapshot+0x2eb7>
+    0.00 :   505313: jmp    5054a7 <heap_snapshot::writer::write_snapshot+0x2f97>
+    0.00 :   505318: jmp    505351 <heap_snapshot::writer::write_snapshot+0x2e41>
+    0.00 :   50531a: mov    %rax,%r15
+    0.00 :   50531d: jmp    5053fc <heap_snapshot::writer::write_snapshot+0x2eec>
+    0.00 :   505322: jmp    50533d <heap_snapshot::writer::write_snapshot+0x2e2d>
+    0.00 :   505324: mov    %rax,%r15
+    0.00 :   505327: mov    0x310(%rsp),%rsi
+    0.00 :   50532f: test   %rsi,%rsi
+    0.00 :   505332: je     5053d8 <heap_snapshot::writer::write_snapshot+0x2ec8>
+    0.00 :   505338: jmp    5054cf <heap_snapshot::writer::write_snapshot+0x2fbf>
+    0.00 :   50533d: mov    %rax,%r15
+    0.00 :   505340: jmp    505424 <heap_snapshot::writer::write_snapshot+0x2f14>
+    0.00 :   505345: jmp    505391 <heap_snapshot::writer::write_snapshot+0x2e81>
+    0.00 :   505347: jmp    505501 <heap_snapshot::writer::write_snapshot+0x2ff1>
+    0.00 :   50534c: jmp    505501 <heap_snapshot::writer::write_snapshot+0x2ff1>
+    0.00 :   505351: mov    %rax,%r15
+    0.00 :   505354: mov    $0x1,%r13b
+    0.00 :   505357: mov    $0x1,%bpl
+    0.00 :   50535a: jmp    50553f <heap_snapshot::writer::write_snapshot+0x302f>
+    0.00 :   50535f: mov    %rax,%r15
+    0.00 :   505362: mov    $0x1,%bl
+    0.00 :   505364: xor    %ebp,%ebp
+    0.00 :   505366: jmp    505428 <heap_snapshot::writer::write_snapshot+0x2f18>
+    0.00 :   50536b: mov    %rax,%r15
+    0.00 :   50536e: mov    $0x8,%edx
+    0.00 :   505373: mov    %rbx,%rdi
+    0.00 :   505376: mov    %rbp,%rsi
+    0.00 :   505379: call   *0x143009(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   50537f: jmp    50551f <heap_snapshot::writer::write_snapshot+0x300f>
+    0.00 :   505384: mov    %rax,%r15
+    0.00 :   505387: mov    $0x1,%bpl
+    0.00 :   50538a: mov    $0x1,%bl
+    0.00 :   50538c: jmp    505428 <heap_snapshot::writer::write_snapshot+0x2f18>
+    0.00 :   505391: mov    %rax,%r15
+    0.00 :   505394: mov    0x3a0(%rsp),%rsi
+    0.00 :   50539c: test   %rsi,%rsi
+    0.00 :   50539f: jne    505457 <heap_snapshot::writer::write_snapshot+0x2f47>
+    0.00 :   5053a5: mov    0x388(%rsp),%rsi
+    0.00 :   5053ad: test   %rsi,%rsi
+    0.00 :   5053b0: jne    50547f <heap_snapshot::writer::write_snapshot+0x2f6f>
+    0.00 :   5053b6: mov    0x328(%rsp),%rsi
+    0.00 :   5053be: test   %rsi,%rsi
+    0.00 :   5053c1: jne    5054a7 <heap_snapshot::writer::write_snapshot+0x2f97>
+    0.00 :   5053c7: mov    0x310(%rsp),%rsi
+    0.00 :   5053cf: test   %rsi,%rsi
+    0.00 :   5053d2: jne    5054cf <heap_snapshot::writer::write_snapshot+0x2fbf>
+    0.00 :   5053d8: mov    0x220(%rsp),%rsi
+    0.00 :   5053e0: test   %rsi,%rsi
+    0.00 :   5053e3: je     5053fc <heap_snapshot::writer::write_snapshot+0x2eec>
+    0.00 :   5053e5: mov    0x228(%rsp),%rdi
+    0.00 :   5053ed: shl    $0x3,%rsi
+    0.00 :   5053f1: mov    $0x8,%edx
+    0.00 :   5053f6: call   *0x142f8c(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   5053fc: mov    0x208(%rsp),%rsi
+    0.00 :   505404: xor    %ebx,%ebx
+    0.00 :   505406: xor    %ebp,%ebp
+    0.00 :   505408: test   %rsi,%rsi
+    0.00 :   50540b: je     505428 <heap_snapshot::writer::write_snapshot+0x2f18>
+    0.00 :   50540d: mov    0x210(%rsp),%rdi
+    0.00 :   505415: shl    $0x3,%rsi
+    0.00 :   505419: mov    $0x8,%edx
+    0.00 :   50541e: call   *0x142f64(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   505424: xor    %ebp,%ebp
+    0.00 :   505426: xor    %ebx,%ebx
+    0.00 :   505428: mov    0x58(%rsp),%rax
+    0.00 :   50542d: test   %rax,%rax
+    0.00 :   505430: je     50544a <heap_snapshot::writer::write_snapshot+0x2f3a>
+    0.00 :   505432: mov    0x60(%rsp),%rdi
+    0.00 :   505437: shl    $0x2,%rax
+    0.00 :   50543b: lea    (%rax,%rax,2),%rsi
+    0.00 :   50543f: mov    $0x4,%edx
+    0.00 :   505444: call   *0x142f3e(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   50544a: test   %bl,%bl
+    0.00 :   50544c: jne    50552f <heap_snapshot::writer::write_snapshot+0x301f>
+    0.00 :   505452: jmp    50553c <heap_snapshot::writer::write_snapshot+0x302c>
+    0.00 :   505457: mov    0x3a8(%rsp),%rdi
+    0.00 :   50545f: shl    $0x3,%rsi
+    0.00 :   505463: mov    $0x8,%edx
+    0.00 :   505468: call   *0x142f1a(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   50546e: mov    0x388(%rsp),%rsi
+    0.00 :   505476: test   %rsi,%rsi
+    0.00 :   505479: je     5053b6 <heap_snapshot::writer::write_snapshot+0x2ea6>
+    0.00 :   50547f: mov    0x390(%rsp),%rdi
+    0.00 :   505487: shl    $0x3,%rsi
+    0.00 :   50548b: mov    $0x8,%edx
+    0.00 :   505490: call   *0x142ef2(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   505496: mov    0x328(%rsp),%rsi
+    0.00 :   50549e: test   %rsi,%rsi
+    0.00 :   5054a1: je     5053c7 <heap_snapshot::writer::write_snapshot+0x2eb7>
+    0.00 :   5054a7: mov    0x330(%rsp),%rdi
+    0.00 :   5054af: shl    $0x3,%rsi
+    0.00 :   5054b3: mov    $0x8,%edx
+    0.00 :   5054b8: call   *0x142eca(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   5054be: mov    0x310(%rsp),%rsi
+    0.00 :   5054c6: test   %rsi,%rsi
+    0.00 :   5054c9: je     5053d8 <heap_snapshot::writer::write_snapshot+0x2ec8>
+    0.00 :   5054cf: mov    0x318(%rsp),%rdi
+    0.00 :   5054d7: shl    $0x3,%rsi
+    0.00 :   5054db: mov    $0x8,%edx
+    0.00 :   5054e0: call   *0x142ea2(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   5054e6: mov    0x220(%rsp),%rsi
+    0.00 :   5054ee: test   %rsi,%rsi
+    0.00 :   5054f1: jne    5053e5 <heap_snapshot::writer::write_snapshot+0x2ed5>
+    0.00 :   5054f7: jmp    5053fc <heap_snapshot::writer::write_snapshot+0x2eec>
+    0.00 :   5054fc: mov    %rax,%r15
+    0.00 :   5054ff: jmp    50553f <heap_snapshot::writer::write_snapshot+0x302f>
+    0.00 :   505501: mov    %rax,%r15
+    0.00 :   505504: mov    0x220(%rsp),%rsi
+    0.00 :   50550c: test   %rsi,%rsi
+    0.00 :   50550f: jne    5053e5 <heap_snapshot::writer::write_snapshot+0x2ed5>
+    0.00 :   505515: jmp    5053fc <heap_snapshot::writer::write_snapshot+0x2eec>
+    0.00 :   50551a: jmp    505529 <heap_snapshot::writer::write_snapshot+0x3019>
+    0.00 :   50551c: mov    %rax,%r15
+    0.00 :   50551f: mov    $0x1,%r13b
+    0.00 :   505522: jmp    50555e <heap_snapshot::writer::write_snapshot+0x304e>
+    0.00 :   505524: mov    %rax,%r15
+    0.00 :   505527: jmp    50554c <heap_snapshot::writer::write_snapshot+0x303c>
+    0.00 :   505529: mov    %rax,%r15
+    0.00 :   50552c: mov    $0x1,%bpl
+    0.00 :   50552f: lea    0x340(%rsp),%rdi
+    0.00 :   505537: call   514570 <<hashbrown::raw::RawTable<T,A> as core::ops::drop::Drop>::drop>
+    0.00 :   50553c: xor    %r13d,%r13d
+    0.00 :   50553f: lea    0x250(%rsp),%rdi
+    0.00 :   505547: call   517c20 <<alloc::collections::btree::map::BTreeMap<K,V,A> as core::ops::drop::Drop>::drop>
+    0.00 :   50554c: lea    0x268(%rsp),%rdi
+    0.00 :   505554: call   505750 <core::ptr::drop_in_place<heap_model::compact::DenseGraph>>
+    0.00 :   505559: test   %bpl,%bpl
+    0.00 :   50555c: je     50558c <heap_snapshot::writer::write_snapshot+0x307c>
+    0.00 :   50555e: cmpq   $0x0,0xe0(%rsp)
+    0.00 :   505567: je     50558c <heap_snapshot::writer::write_snapshot+0x307c>
+    0.00 :   505569: mov    0xe0(%rsp),%rax
+    0.00 :   505571: shl    $0x3,%rax
+    0.00 :   505575: lea    (%rax,%rax,4),%rsi
+    0.00 :   505579: mov    $0x8,%edx
+    0.00 :   50557e: mov    0xd8(%rsp),%rdi
+    0.00 :   505586: call   *0x142dfc(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   50558c: cmpq   $0x0,0xe8(%rsp)
+    0.00 :   505595: setne  %al
+    0.00 :   505598: test   %al,%r13b
+    0.00 :   50559b: je     5055bd <heap_snapshot::writer::write_snapshot+0x30ad>
+    0.00 :   50559d: mov    0xe8(%rsp),%rax
+    0.00 :   5055a5: shl    $0x4,%rax
+    0.00 :   5055a9: lea    (%rax,%rax,4),%rsi
+    0.00 :   5055ad: mov    $0x8,%edx
+    0.00 :   5055b2: mov    0x40(%rsp),%rdi
+    0.00 :   5055b7: call   *0x142dcb(%rip)        # 648388 <_DYNAMIC+0x280>
+    0.00 :   5055bd: lea    0x578(%rsp),%rdi
+    0.00 :   5055c5: call   505910 <core::ptr::drop_in_place<heap_model::compact::SnapshotMetadata>>
+    0.00 :   5055ca: mov    %r15,%rdi
+    0.00 :   5055cd: call   5f7650 <_Unwind_Resume@plt>
+    0.00 :   5055d2: call   *0x142dd8(%rip)        # 6483b0 <_DYNAMIC+0x2a8>

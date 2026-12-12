@@ -1,0 +1,164 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 1K of event 'cpu-clock'
+# Event count (approx.): 6577888625
+#
+# Overhead  Command   Shared Object         Symbol                                                                                                                                                                     
+# ........  ........  ....................  ...........................................................................................................................................................................
+#
+    22.23%  heapdump  heapdump              [.] heap_snapshot::writer::write_snapshot
+    13.83%  heapdump  [kernel.kallsyms]     [k] _copy_to_iter
+     7.64%  heapdump  [kernel.kallsyms]     [k] _raw_spin_unlock_irqrestore
+     5.50%  heapdump  [kernel.kallsyms]     [k] clear_page_erms
+     5.19%  heapdump  heapdump              [.] <core::iter::adapters::filter::Filter<I,P> as core::iter::traits::iterator::Iterator>::count
+     3.90%  heapdump  heapdump              [.] hashbrown::map::HashMap<K,V,S,A>::insert
+     2.52%  heapdump  [kernel.kallsyms]     [k] ext4_mb_prefetch
+     2.52%  heapdump  heapdump              [.] core::slice::sort::unstable::quicksort::quicksort
+     2.52%  heapdump  heapdump              [.] sha2::sha256::x86::digest_blocks
+     2.29%  heapdump  [kernel.kallsyms]     [k] filemap_get_read_batch
+     1.99%  heapdump  [kernel.kallsyms]     [k] mpage_process_page_bufs
+     1.53%  heapdump  [kernel.kallsyms]     [k] handle_softirqs
+     1.45%  heapdump  [kernel.kallsyms]     [k] do_user_addr_fault
+     1.45%  heapdump  heapdump              [.] heap_analyzer::dominators
+     1.15%  heapdump  [kernel.kallsyms]     [k] ext4_get_group_desc
+     1.07%  heapdump  [kernel.kallsyms]     [k] __rcu_read_lock
+     0.99%  heapdump  heapdump              [.] heap_analyzer::eval
+     0.84%  heapdump  [kernel.kallsyms]     [k] __rmqueue_pcplist
+     0.84%  heapdump  heapdump              [.] heap_parser::compact::edge
+     0.69%  heapdump  [kernel.kallsyms]     [k] filemap_read
+     0.61%  heapdump  heapdump              [.] <std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read_exact
+     0.53%  heapdump  [kernel.kallsyms]     [k] __rcu_read_unlock
+     0.53%  heapdump  heapdump              [.] heap_parser::reader::Reader<R>::id
+     0.53%  heapdump  libc.so.6             [.] 0x0000000000188d07
+     0.46%  heapdump  [kernel.kallsyms]     [k] ext4_get_group_info
+     0.38%  heapdump  [kernel.kallsyms]     [k] ___perf_sw_event
+     0.38%  heapdump  [kernel.kallsyms]     [k] blk_cgroup_congested
+     0.38%  heapdump  [kernel.kallsyms]     [k] copy_folio_from_iter_atomic
+     0.38%  heapdump  [kernel.kallsyms]     [k] ext4_mb_prefetch_fini
+     0.38%  heapdump  [kernel.kallsyms]     [k] isolate_freepages_block
+     0.38%  heapdump  [kernel.kallsyms]     [k] mas_walk
+     0.38%  heapdump  [kernel.kallsyms]     [k] mb_find_order_for_block
+     0.38%  heapdump  [kernel.kallsyms]     [k] unmap_page_range
+     0.38%  heapdump  heapdump              [.] heap_parser::compact::scan_heap
+     0.38%  heapdump  heapdump              [.] heap_snapshot::writer::write_numbers
+     0.31%  heapdump  [kernel.kallsyms]     [k] copy_mc_enhanced_fast_string
+     0.31%  heapdump  [kernel.kallsyms]     [k] get_mem_cgroup_from_mm
+     0.31%  heapdump  heapdump              [.] alloc::collections::btree::map::BTreeMap<K,V,A>::entry
+     0.31%  heapdump  heapdump              [.] heap_parser::compact::scan_file_with_control
+     0.31%  heapdump  heapdump              [.] heap_parser::type_width
+     0.23%  heapdump  [kernel.kallsyms]     [k] __handle_mm_fault
+     0.23%  heapdump  [kernel.kallsyms]     [k] folio_add_new_anon_rmap
+     0.23%  heapdump  [kernel.kallsyms]     [k] irqentry_exit_to_user_mode
+     0.23%  heapdump  heapdump              [.] alloc::collections::btree::map::BTreeMap<K,V,A>::get
+     0.23%  heapdump  heapdump              [.] alloc::collections::btree::search::<impl alloc::collections::btree::node::NodeRef<BorrowType,K,V,alloc::collections::btree::node::marker::LeafOrInternal>>::search_tree
+     0.23%  heapdump  heapdump              [.] core::slice::sort::unstable::ipnsort
+     0.23%  heapdump  heapdump              [.] heap_analyzer::dense::validate
+     0.23%  heapdump  heapdump              [.] heap_parser::compact::resolve_symbol
+     0.23%  heapdump  heapdump              [.] heap_parser::reader::Reader<R>::seek
+     0.23%  heapdump  libc.so.6             [.] 0x00000000001894ca
+     0.23%  perf      [kernel.kallsyms]     [k] smp_call_function_many_cond
+     0.15%  heapdump  [kernel.kallsyms]     [k] ___slab_alloc
+     0.15%  heapdump  [kernel.kallsyms]     [k] __cond_resched
+     0.15%  heapdump  [kernel.kallsyms]     [k] __memcg_slab_post_alloc_hook
+     0.15%  heapdump  [kernel.kallsyms]     [k] __raw_callee_save___pv_queued_spin_unlock
+     0.15%  heapdump  [kernel.kallsyms]     [k] _find_next_zero_bit
+     0.15%  heapdump  [kernel.kallsyms]     [k] _raw_spin_unlock
+     0.15%  heapdump  [kernel.kallsyms]     [k] block_commit_write
+     0.15%  heapdump  [kernel.kallsyms]     [k] copy_page_to_iter
+     0.15%  heapdump  [kernel.kallsyms]     [k] ext4_es_lookup_extent
+     0.15%  heapdump  [kernel.kallsyms]     [k] find_get_block_common
+     0.15%  heapdump  [kernel.kallsyms]     [k] hyperv_flush_tlb_multi
+     0.15%  heapdump  [kernel.kallsyms]     [k] mark_buffer_dirty
+     0.15%  heapdump  [kernel.kallsyms]     [k] mb_find_extent
+     0.15%  heapdump  [kernel.kallsyms]     [k] memcg1_commit_charge
+     0.15%  heapdump  [kernel.kallsyms]     [k] migrate_pages_batch
+     0.15%  heapdump  [kernel.kallsyms]     [k] percpu_counter_add_batch
+     0.15%  heapdump  [kernel.kallsyms]     [k] up_write
+     0.15%  heapdump  [kernel.kallsyms]     [k] xas_load
+     0.15%  heapdump  heapdump              [.] alloc::collections::btree::map::BTreeMap<K,V,A>::get
+     0.15%  heapdump  heapdump              [.] alloc::collections::btree::map::BTreeMap<K,V,A>::insert
+     0.15%  heapdump  heapdump              [.] core::iter::traits::iterator::Iterator::try_fold
+     0.15%  heapdump  heapdump              [.] core::iter::traits::iterator::Iterator::try_fold
+     0.15%  heapdump  heapdump              [.] core::slice::sort::shared::smallsort::small_sort_general
+     0.15%  heapdump  heapdump              [.] heap_analyzer::dense::analyze_dense
+     0.15%  heapdump  libc.so.6             [.] 0x0000000000188a00
+     0.08%  heapdump  [kernel.kallsyms]     [k] ___pte_offset_map
+     0.08%  heapdump  [kernel.kallsyms]     [k] __alloc_frozen_pages_noprof
+     0.08%  heapdump  [kernel.kallsyms]     [k] __buffer_migrate_folio
+     0.08%  heapdump  [kernel.kallsyms]     [k] __es_remove_extent
+     0.08%  heapdump  [kernel.kallsyms]     [k] __folio_batch_add_and_move
+     0.08%  heapdump  [kernel.kallsyms]     [k] __folio_migrate_mapping
+     0.08%  heapdump  [kernel.kallsyms]     [k] __mark_inode_dirty
+     0.08%  heapdump  [kernel.kallsyms]     [k] __mem_cgroup_charge
+     0.08%  heapdump  [kernel.kallsyms]     [k] __pageblock_pfn_to_page
+     0.08%  heapdump  [kernel.kallsyms]     [k] __perf_sw_event
+     0.08%  heapdump  [kernel.kallsyms]     [k] __xas_next
+     0.08%  heapdump  [kernel.kallsyms]     [k] _raw_read_unlock
+     0.08%  heapdump  [kernel.kallsyms]     [k] _raw_spin_lock
+     0.08%  heapdump  [kernel.kallsyms]     [k] _raw_write_lock
+     0.08%  heapdump  [kernel.kallsyms]     [k] bdev_getblk
+     0.08%  heapdump  [kernel.kallsyms]     [k] bio_uninit
+     0.08%  heapdump  [kernel.kallsyms]     [k] bvec_split_segs
+     0.08%  heapdump  [kernel.kallsyms]     [k] charge_memcg
+     0.08%  heapdump  [kernel.kallsyms]     [k] crc32c
+     0.08%  heapdump  [kernel.kallsyms]     [k] do_anonymous_page
+     0.08%  heapdump  [kernel.kallsyms]     [k] exc_page_fault
+     0.08%  heapdump  [kernel.kallsyms]     [k] ext4_block_write_begin
+     0.08%  heapdump  [kernel.kallsyms]     [k] ext4_da_get_block_prep
+     0.08%  heapdump  [kernel.kallsyms]     [k] ext4_da_write_begin
+     0.08%  heapdump  [kernel.kallsyms]     [k] ext4_do_writepages
+     0.08%  heapdump  [kernel.kallsyms]     [k] ext4_es_insert_delayed_extent
+     0.08%  heapdump  [kernel.kallsyms]     [k] ext4_mb_complex_scan_group
+     0.08%  heapdump  [kernel.kallsyms]     [k] ext4_mb_new_blocks
+     0.08%  heapdump  [kernel.kallsyms]     [k] ext4_mb_scan_group
+     0.08%  heapdump  [kernel.kallsyms]     [k] ext4_mb_scan_groups_linear.constprop.0
+     0.08%  heapdump  [kernel.kallsyms]     [k] filemap_get_folios_tag
+     0.08%  heapdump  [kernel.kallsyms]     [k] folio_migrate_flags
+     0.08%  heapdump  [kernel.kallsyms]     [k] folio_mkclean
+     0.08%  heapdump  [kernel.kallsyms]     [k] folios_put_refs
+     0.08%  heapdump  [kernel.kallsyms]     [k] free_unref_folios
+     0.08%  heapdump  [kernel.kallsyms]     [k] handle_mm_fault
+     0.08%  heapdump  [kernel.kallsyms]     [k] hv_pkt_iter_first
+     0.08%  heapdump  [kernel.kallsyms]     [k] ip_sublist_rcv
+     0.08%  heapdump  [kernel.kallsyms]     [k] list_lru_count_one
+     0.08%  heapdump  [kernel.kallsyms]     [k] mod_delayed_work_on
+     0.08%  heapdump  [kernel.kallsyms]     [k] mpage_map_and_submit_buffers
+     0.08%  heapdump  [kernel.kallsyms]     [k] obj_cgroup_charge_account
+     0.08%  heapdump  [kernel.kallsyms]     [k] perf_swevent_event
+     0.08%  heapdump  [kernel.kallsyms]     [k] perf_syscall_enter
+     0.08%  heapdump  [kernel.kallsyms]     [k] perf_tp_event
+     0.08%  heapdump  [kernel.kallsyms]     [k] prep_compound_page
+     0.08%  heapdump  [kernel.kallsyms]     [k] security_file_permission
+     0.08%  heapdump  [kernel.kallsyms]     [k] shrink_slab
+     0.08%  heapdump  [kernel.kallsyms]     [k] touch_atime
+     0.08%  heapdump  [kernel.kallsyms]     [k] wake_up_bit
+     0.08%  heapdump  [kernel.kallsyms]     [k] xas_find
+     0.08%  heapdump  [kernel.kallsyms]     [k] xas_find_marked
+     0.08%  heapdump  [kernel.kallsyms]     [k] xas_start
+     0.08%  heapdump  [kernel.kallsyms]     [k] 0x00007fffc0003003
+     0.08%  heapdump  heapdump              [.] <&mut serde_json::de::Deserializer<R> as serde_core::de::Deserializer>::deserialize_struct
+     0.08%  heapdump  heapdump              [.] <alloc::collections::btree::map::BTreeMap<K,V,A> as core::ops::drop::Drop>::drop
+     0.08%  heapdump  heapdump              [.] _RNvNtNtCs27Vx93FoQ6z_4core3str8converts9from_utf8
+     0.08%  heapdump  heapdump              [.] _RNvXsa_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io4Read8read_buf
+     0.08%  heapdump  heapdump              [.] _RNvXsc_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io4Seek4seek
+     0.08%  heapdump  heapdump              [.] heap_cli::app::import::_$u7b$$u7b$closure$u7d$$u7d$::h9c1ff63db6f127bd
+     0.08%  heapdump  heapdump              [.] heap_parser::decode_utf8
+     0.08%  heapdump  heapdump              [.] heap_parser::normalize_class_name
+     0.08%  heapdump  heapdump              [.] heap_parser::reader::Reader<R>::skip
+     0.08%  heapdump  libc.so.6             [.] read
+     0.08%  heapdump  libc.so.6             [.] 0x00000000000ab211
+     0.08%  heapdump  libc.so.6             [.] 0x00000000000ab5bb
+     0.08%  perf      [kernel.kallsyms]     [k] blk_cgroup_congested
+     0.08%  perf      [kernel.kallsyms]     [k] refill_stock
+     0.08%  perf      [kernel.kallsyms]     [k] string
+     0.08%  perf      [kernel.kallsyms]     [k] syscall_regfunc
+     0.08%  perf      ld-linux-x86-64.so.2  [.] 0x000000000000f9c9
+     0.08%  perf      perf                  [.] evlist_cpu_iterator__next
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

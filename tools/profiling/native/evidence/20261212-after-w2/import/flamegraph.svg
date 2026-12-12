@@ -1,0 +1,970 @@
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg version="1.1" width="1600" height="486" onload="init(evt)" viewBox="0 0 1600 486" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<!-- Flame graph stack visualization. See https://github.com/brendangregg/FlameGraph for latest version, and http://www.brendangregg.com/flamegraphs.html for examples. -->
+<!-- NOTES:  -->
+<defs>
+	<linearGradient id="background" y1="0" y2="1" x1="0" x2="0" >
+		<stop stop-color="#eeeeee" offset="5%" />
+		<stop stop-color="#eeeeb0" offset="95%" />
+	</linearGradient>
+</defs>
+<style type="text/css">
+	text { font-family:Verdana; font-size:12px; fill:rgb(0,0,0); }
+	#search, #ignorecase { opacity:0.1; cursor:pointer; }
+	#search:hover, #search.show, #ignorecase:hover, #ignorecase.show { opacity:1; }
+	#subtitle { text-anchor:middle; font-color:rgb(160,160,160); }
+	#title { text-anchor:middle; font-size:17px}
+	#unzoom { cursor:pointer; }
+	#frames > *:hover { stroke:black; stroke-width:0.5; cursor:pointer; }
+	.hide { display:none; }
+	.parent { opacity:0.5; }
+</style>
+<script type="text/ecmascript">
+<![CDATA[
+	"use strict";
+	var details, searchbtn, unzoombtn, matchedtxt, svg, searching, currentSearchTerm, ignorecase, ignorecaseBtn;
+	function init(evt) {
+		details = document.getElementById("details").firstChild;
+		searchbtn = document.getElementById("search");
+		ignorecaseBtn = document.getElementById("ignorecase");
+		unzoombtn = document.getElementById("unzoom");
+		matchedtxt = document.getElementById("matched");
+		svg = document.getElementsByTagName("svg")[0];
+		searching = 0;
+		currentSearchTerm = null;
+
+		// use GET parameters to restore a flamegraphs state.
+		var params = get_params();
+		if (params.x && params.y)
+			zoom(find_group(document.querySelector('[x="' + params.x + '"][y="' + params.y + '"]')));
+                if (params.s) search(params.s);
+	}
+
+	// event listeners
+	window.addEventListener("click", function(e) {
+		var target = find_group(e.target);
+		if (target) {
+			if (target.nodeName == "a") {
+				if (e.ctrlKey === false) return;
+				e.preventDefault();
+			}
+			if (target.classList.contains("parent")) unzoom(true);
+			zoom(target);
+			if (!document.querySelector('.parent')) {
+				// we have basically done a clearzoom so clear the url
+				var params = get_params();
+				if (params.x) delete params.x;
+				if (params.y) delete params.y;
+				history.replaceState(null, null, parse_params(params));
+				unzoombtn.classList.add("hide");
+				return;
+			}
+
+			// set parameters for zoom state
+			var el = target.querySelector("rect");
+			if (el && el.attributes && el.attributes.y && el.attributes._orig_x) {
+				var params = get_params()
+				params.x = el.attributes._orig_x.value;
+				params.y = el.attributes.y.value;
+				history.replaceState(null, null, parse_params(params));
+			}
+		}
+		else if (e.target.id == "unzoom") clearzoom();
+		else if (e.target.id == "search") search_prompt();
+		else if (e.target.id == "ignorecase") toggle_ignorecase();
+	}, false)
+
+	// mouse-over for info
+	// show
+	window.addEventListener("mouseover", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = "Function: " + g_to_text(target);
+	}, false)
+
+	// clear
+	window.addEventListener("mouseout", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = ' ';
+	}, false)
+
+	// ctrl-F for search
+	// ctrl-I to toggle case-sensitive search
+	window.addEventListener("keydown",function (e) {
+		if (e.keyCode === 114 || (e.ctrlKey && e.keyCode === 70)) {
+			e.preventDefault();
+			search_prompt();
+		}
+		else if (e.ctrlKey && e.keyCode === 73) {
+			e.preventDefault();
+			toggle_ignorecase();
+		}
+	}, false)
+
+	// functions
+	function get_params() {
+		var params = {};
+		var paramsarr = window.location.search.substr(1).split('&');
+		for (var i = 0; i < paramsarr.length; ++i) {
+			var tmp = paramsarr[i].split("=");
+			if (!tmp[0] || !tmp[1]) continue;
+			params[tmp[0]]  = decodeURIComponent(tmp[1]);
+		}
+		return params;
+	}
+	function parse_params(params) {
+		var uri = "?";
+		for (var key in params) {
+			uri += key + '=' + encodeURIComponent(params[key]) + '&';
+		}
+		if (uri.slice(-1) == "&")
+			uri = uri.substring(0, uri.length - 1);
+		if (uri == '?')
+			uri = window.location.href.split('?')[0];
+		return uri;
+	}
+	function find_child(node, selector) {
+		var children = node.querySelectorAll(selector);
+		if (children.length) return children[0];
+	}
+	function find_group(node) {
+		var parent = node.parentElement;
+		if (!parent) return;
+		if (parent.id == "frames") return node;
+		return find_group(parent);
+	}
+	function orig_save(e, attr, val) {
+		if (e.attributes["_orig_" + attr] != undefined) return;
+		if (e.attributes[attr] == undefined) return;
+		if (val == undefined) val = e.attributes[attr].value;
+		e.setAttribute("_orig_" + attr, val);
+	}
+	function orig_load(e, attr) {
+		if (e.attributes["_orig_"+attr] == undefined) return;
+		e.attributes[attr].value = e.attributes["_orig_" + attr].value;
+		e.removeAttribute("_orig_"+attr);
+	}
+	function g_to_text(e) {
+		var text = find_child(e, "title").firstChild.nodeValue;
+		return (text)
+	}
+	function g_to_func(e) {
+		var func = g_to_text(e);
+		// if there's any manipulation we want to do to the function
+		// name before it's searched, do it here before returning.
+		return (func);
+	}
+	function update_text(e) {
+		var r = find_child(e, "rect");
+		var t = find_child(e, "text");
+		var w = parseFloat(r.attributes.width.value) -3;
+		var txt = find_child(e, "title").textContent.replace(/\([^(]*\)$/,"");
+		t.attributes.x.value = parseFloat(r.attributes.x.value) + 3;
+
+		// Smaller than this size won't fit anything
+		if (w < 2 * 12 * 0.59) {
+			t.textContent = "";
+			return;
+		}
+
+		t.textContent = txt;
+		var sl = t.getSubStringLength(0, txt.length);
+		// check if only whitespace or if we can fit the entire string into width w
+		if (/^ *$/.test(txt) || sl < w)
+			return;
+
+		// this isn't perfect, but gives a good starting point
+		// and avoids calling getSubStringLength too often
+		var start = Math.floor((w/sl) * txt.length);
+		for (var x = start; x > 0; x = x-2) {
+			if (t.getSubStringLength(0, x + 2) <= w) {
+				t.textContent = txt.substring(0, x) + "..";
+				return;
+			}
+		}
+		t.textContent = "";
+	}
+
+	// zoom
+	function zoom_reset(e) {
+		if (e.attributes != undefined) {
+			orig_load(e, "x");
+			orig_load(e, "width");
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_reset(c[i]);
+		}
+	}
+	function zoom_child(e, x, ratio) {
+		if (e.attributes != undefined) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = (parseFloat(e.attributes.x.value) - x - 10) * ratio + 10;
+				if (e.tagName == "text")
+					e.attributes.x.value = find_child(e.parentNode, "rect[x]").attributes.x.value + 3;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseFloat(e.attributes.width.value) * ratio;
+			}
+		}
+
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_child(c[i], x - 10, ratio);
+		}
+	}
+	function zoom_parent(e) {
+		if (e.attributes) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = 10;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseInt(svg.width.baseVal.value) - (10 * 2);
+			}
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_parent(c[i]);
+		}
+	}
+	function zoom(node) {
+		var attr = find_child(node, "rect").attributes;
+		var width = parseFloat(attr.width.value);
+		var xmin = parseFloat(attr.x.value);
+		var xmax = parseFloat(xmin + width);
+		var ymin = parseFloat(attr.y.value);
+		var ratio = (svg.width.baseVal.value - 2 * 10) / width;
+
+		// XXX: Workaround for JavaScript float issues (fix me)
+		var fudge = 0.0001;
+
+		unzoombtn.classList.remove("hide");
+
+		var el = document.getElementById("frames").children;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var a = find_child(e, "rect").attributes;
+			var ex = parseFloat(a.x.value);
+			var ew = parseFloat(a.width.value);
+			var upstack;
+			// Is it an ancestor
+			if (0 == 0) {
+				upstack = parseFloat(a.y.value) > ymin;
+			} else {
+				upstack = parseFloat(a.y.value) < ymin;
+			}
+			if (upstack) {
+				// Direct ancestor
+				if (ex <= xmin && (ex+ew+fudge) >= xmax) {
+					e.classList.add("parent");
+					zoom_parent(e);
+					update_text(e);
+				}
+				// not in current path
+				else
+					e.classList.add("hide");
+			}
+			// Children maybe
+			else {
+				// no common path
+				if (ex < xmin || ex + fudge >= xmax) {
+					e.classList.add("hide");
+				}
+				else {
+					zoom_child(e, xmin, ratio);
+					update_text(e);
+				}
+			}
+		}
+		search();
+	}
+	function unzoom(dont_update_text) {
+		unzoombtn.classList.add("hide");
+		var el = document.getElementById("frames").children;
+		for(var i = 0; i < el.length; i++) {
+			el[i].classList.remove("parent");
+			el[i].classList.remove("hide");
+			zoom_reset(el[i]);
+			if(!dont_update_text) update_text(el[i]);
+		}
+		search();
+	}
+	function clearzoom() {
+		unzoom();
+
+		// remove zoom state
+		var params = get_params();
+		if (params.x) delete params.x;
+		if (params.y) delete params.y;
+		history.replaceState(null, null, parse_params(params));
+	}
+
+	// search
+	function toggle_ignorecase() {
+		ignorecase = !ignorecase;
+		if (ignorecase) {
+			ignorecaseBtn.classList.add("show");
+		} else {
+			ignorecaseBtn.classList.remove("show");
+		}
+		reset_search();
+		search();
+	}
+	function reset_search() {
+		var el = document.querySelectorAll("#frames rect");
+		for (var i = 0; i < el.length; i++) {
+			orig_load(el[i], "fill")
+		}
+		var params = get_params();
+		delete params.s;
+		history.replaceState(null, null, parse_params(params));
+	}
+	function search_prompt() {
+		if (!searching) {
+			var term = prompt("Enter a search term (regexp " +
+			    "allowed, eg: ^ext4_)"
+			    + (ignorecase ? ", ignoring case" : "")
+			    + "\nPress Ctrl-i to toggle case sensitivity", "");
+			if (term != null) search(term);
+		} else {
+			reset_search();
+			searching = 0;
+			currentSearchTerm = null;
+			searchbtn.classList.remove("show");
+			searchbtn.firstChild.nodeValue = "Search"
+			matchedtxt.classList.add("hide");
+			matchedtxt.firstChild.nodeValue = ""
+		}
+	}
+	function search(term) {
+		if (term) currentSearchTerm = term;
+		if (currentSearchTerm === null) return;
+
+		var re = new RegExp(currentSearchTerm, ignorecase ? 'i' : '');
+		var el = document.getElementById("frames").children;
+		var matches = new Object();
+		var maxwidth = 0;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var func = g_to_func(e);
+			var rect = find_child(e, "rect");
+			if (func == null || rect == null)
+				continue;
+
+			// Save max width. Only works as we have a root frame
+			var w = parseFloat(rect.attributes.width.value);
+			if (w > maxwidth)
+				maxwidth = w;
+
+			if (func.match(re)) {
+				// highlight
+				var x = parseFloat(rect.attributes.x.value);
+				orig_save(rect, "fill");
+				rect.attributes.fill.value = "rgb(230,0,230)";
+
+				// remember matches
+				if (matches[x] == undefined) {
+					matches[x] = w;
+				} else {
+					if (w > matches[x]) {
+						// overwrite with parent
+						matches[x] = w;
+					}
+				}
+				searching = 1;
+			}
+		}
+		if (!searching)
+			return;
+		var params = get_params();
+		params.s = currentSearchTerm;
+		history.replaceState(null, null, parse_params(params));
+
+		searchbtn.classList.add("show");
+		searchbtn.firstChild.nodeValue = "Reset Search";
+
+		// calculate percent matched, excluding vertical overlap
+		var count = 0;
+		var lastx = -1;
+		var lastw = 0;
+		var keys = Array();
+		for (k in matches) {
+			if (matches.hasOwnProperty(k))
+				keys.push(k);
+		}
+		// sort the matched frames by their x location
+		// ascending, then width descending
+		keys.sort(function(a, b){
+			return a - b;
+		});
+		// Step through frames saving only the biggest bottom-up frames
+		// thanks to the sort order. This relies on the tree property
+		// where children are always smaller than their parents.
+		var fudge = 0.0001;	// JavaScript floating point
+		for (var k in keys) {
+			var x = parseFloat(keys[k]);
+			var w = matches[keys[k]];
+			if (x >= lastx + lastw - fudge) {
+				count += w;
+				lastx = x;
+				lastw = w;
+			}
+		}
+		// display matched percent
+		matchedtxt.classList.remove("hide");
+		var pct = 100 * count / maxwidth;
+		if (pct != 100) pct = pct.toFixed(1)
+		matchedtxt.firstChild.nodeValue = "Matched: " + pct + "%";
+	}
+]]>
+</script>
+<rect x="0.0" y="0" width="1600.0" height="486.0" fill="url(#background)"  />
+<text id="title" x="800.00" y="24" >Native W2 f1b7389: import (cpu-clock:u)</text>
+<text id="details" x="10.00" y="469" > </text>
+<text id="unzoom" x="10.00" y="24" class="hide">Reset Zoom</text>
+<text id="search" x="1490.00" y="24" >Search</text>
+<text id="ignorecase" x="1574.00" y="24" >ic</text>
+<text id="matched" x="1490.00" y="469" > </text>
+<g id="frames">
+<g >
+<title>alloc::raw_vec::RawVec&lt;T,A&gt;::grow_one (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="1012.5" y="325" width="4.3" height="15.0" fill="rgb(248,200,47)" rx="2" ry="2" />
+<text  x="1015.48" y="335.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="10.0" y="245" width="4.4" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="13.00" y="255.5" ></text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c22a1c9&gt;] (1,085,427,000 sampled user CPU ns, 29.79%)</title><rect x="1119.3" y="373" width="470.7" height="15.0" fill="rgb(207,10,2)" rx="2" ry="2" />
+<text  x="1122.27" y="383.5" >[libc.so.6 &lt;77d81c22a1c9&gt;]</text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="10.0" y="309" width="4.4" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="13.00" y="319.5" ></text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c388adb&gt;] (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1515.9" y="165" width="2.2" height="15.0" fill="rgb(245,186,44)" rx="2" ry="2" />
+<text  x="1518.90" y="175.5" ></text>
+</g>
+<g >
+<title>_RNvXsb_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io5Write5write (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1088.8" y="325" width="2.1" height="15.0" fill="rgb(249,203,48)" rx="2" ry="2" />
+<text  x="1091.76" y="335.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1481.0" y="37" width="2.2" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1484.03" y="47.5" ></text>
+</g>
+<g >
+<title>heap_analyzer::dominators (261,306,500 sampled user CPU ns, 7.17%)</title><rect x="958.0" y="341" width="113.3" height="15.0" fill="rgb(227,104,24)" rx="2" ry="2" />
+<text  x="961.00" y="351.5" >heap_analyzer:..</text>
+</g>
+<g >
+<title>heap_parser::compact::edge (15,075,375 sampled user CPU ns, 0.41%)</title><rect x="1483.2" y="229" width="6.6" height="15.0" fill="rgb(242,172,41)" rx="2" ry="2" />
+<text  x="1486.21" y="239.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_struct (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="14.4" y="357" width="2.1" height="15.0" fill="rgb(229,114,27)" rx="2" ry="2" />
+<text  x="17.36" y="367.5" ></text>
+</g>
+<g >
+<title>heap_parser::reader::Reader&lt;R&gt;::u32 (25,125,625 sampled user CPU ns, 0.69%)</title><rect x="1535.5" y="213" width="10.9" height="15.0" fill="rgb(239,156,37)" rx="2" ry="2" />
+<text  x="1538.52" y="223.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_struct (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="14.4" y="213" width="2.1" height="15.0" fill="rgb(229,114,27)" rx="2" ry="2" />
+<text  x="17.36" y="223.5" ></text>
+</g>
+<g >
+<title>alloc::collections::btree::node::Handle&lt;alloc::collections::btree::node::NodeRef&lt;alloc::collections::btree::node::marker::Mut,K,V,alloc::collections::btree::node::marker::Leaf&gt;,alloc::collections::btree::node::marker::Edge&gt;::insert_recursing (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1515.9" y="181" width="2.2" height="15.0" fill="rgb(231,120,28)" rx="2" ry="2" />
+<text  x="1518.90" y="191.5" ></text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c3894ca&gt;] (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1010.3" y="325" width="2.2" height="15.0" fill="rgb(242,172,41)" rx="2" ry="2" />
+<text  x="1013.30" y="335.5" ></text>
+</g>
+<g >
+<title>&lt;serde_core::de::impls::&lt;impl serde_core::de::Deserialize for alloc::vec::Vec&lt;T&gt;&gt;::deserialize::VecVisitor&lt;T&gt; as serde_core::de::Visitor&gt;::visit_seq (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="14.4" y="325" width="2.1" height="15.0" fill="rgb(214,45,10)" rx="2" ry="2" />
+<text  x="17.36" y="335.5" ></text>
+</g>
+<g >
+<title>hashbrown::map::HashMap&lt;K,V,S,A&gt;::insert (246,231,125 sampled user CPU ns, 6.76%)</title><rect x="838.1" y="357" width="106.8" height="15.0" fill="rgb(221,75,18)" rx="2" ry="2" />
+<text  x="841.14" y="367.5" >hashbrown::ma..</text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1481.0" y="53" width="2.2" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1484.03" y="63.5" ></text>
+</g>
+<g >
+<title>core::slice::&lt;impl [T]&gt;::sort_unstable_by_key (241,206,000 sampled user CPU ns, 6.62%)</title><rect x="1378.6" y="229" width="104.6" height="15.0" fill="rgb(234,135,32)" rx="2" ry="2" />
+<text  x="1381.61" y="239.5" >core::slice:..</text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="10.0" y="261" width="4.4" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="13.00" y="271.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::shared::pivot::median3_rec (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1396.0" y="197" width="2.2" height="15.0" fill="rgb(218,62,14)" rx="2" ry="2" />
+<text  x="1399.04" y="207.5" ></text>
+</g>
+<g >
+<title>std::sys::backtrace::__rust_begin_short_backtrace (1,085,427,000 sampled user CPU ns, 29.79%)</title><rect x="1119.3" y="309" width="470.7" height="15.0" fill="rgb(210,23,5)" rx="2" ry="2" />
+<text  x="1122.27" y="319.5" >std::sys::backtrace::__rust_begin_short_backtrace</text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c388a85&gt;] (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1533.3" y="181" width="2.2" height="15.0" fill="rgb(220,70,16)" rx="2" ry="2" />
+<text  x="1536.34" y="191.5" ></text>
+</g>
+<g >
+<title>heap_analyzer::eval (125,628,125 sampled user CPU ns, 3.45%)</title><rect x="1016.8" y="325" width="54.5" height="15.0" fill="rgb(217,55,13)" rx="2" ry="2" />
+<text  x="1019.84" y="335.5" >heap_..</text>
+</g>
+<g >
+<title>core::slice::&lt;impl [T]&gt;::sort_unstable_by_key (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="10.0" y="341" width="4.4" height="15.0" fill="rgb(234,135,32)" rx="2" ry="2" />
+<text  x="13.00" y="351.5" ></text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c388d07&gt;] (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="807.6" y="341" width="4.4" height="15.0" fill="rgb(239,159,38)" rx="2" ry="2" />
+<text  x="810.63" y="351.5" ></text>
+</g>
+<g >
+<title>heap_cli::app::hash_source (90,452,250 sampled user CPU ns, 2.48%)</title><rect x="1121.4" y="261" width="39.3" height="15.0" fill="rgb(216,53,12)" rx="2" ry="2" />
+<text  x="1124.45" y="271.5" >hea..</text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1481.0" y="69" width="2.2" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1484.03" y="79.5" ></text>
+</g>
+<g >
+<title>heap_cli::backend::Database::create (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="10.0" y="373" width="4.4" height="15.0" fill="rgb(208,17,4)" rx="2" ry="2" />
+<text  x="13.00" y="383.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="10.0" y="325" width="4.4" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="13.00" y="335.5" ></text>
+</g>
+<g >
+<title>heap_parser::reader::Reader&lt;R&gt;::seek (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1581.3" y="213" width="2.2" height="15.0" fill="rgb(208,15,3)" rx="2" ry="2" />
+<text  x="1584.28" y="223.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::shared::pivot::median3_rec (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1396.0" y="181" width="2.2" height="15.0" fill="rgb(218,62,14)" rx="2" ry="2" />
+<text  x="1399.04" y="191.5" ></text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c388a00&gt;] (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1559.5" y="197" width="2.2" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="1562.49" y="207.5" ></text>
+</g>
+<g >
+<title>cfree (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1119.3" y="245" width="2.1" height="15.0" fill="rgb(223,86,20)" rx="2" ry="2" />
+<text  x="1122.27" y="255.5" ></text>
+</g>
+<g >
+<title>std::io::buffered::bufwriter::BufWriter&lt;W&gt;::write_all_cold (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="1086.6" y="357" width="4.3" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="1089.58" y="367.5" ></text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c2aab74&gt;] (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1119.3" y="213" width="2.1" height="15.0" fill="rgb(253,223,53)" rx="2" ry="2" />
+<text  x="1122.27" y="223.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_struct (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="14.4" y="309" width="2.1" height="15.0" fill="rgb(229,114,27)" rx="2" ry="2" />
+<text  x="17.36" y="319.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (160,804,000 sampled user CPU ns, 4.41%)</title><rect x="1413.5" y="181" width="69.7" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1416.48" y="191.5" >core::s..</text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (125,628,125 sampled user CPU ns, 3.45%)</title><rect x="1428.7" y="165" width="54.5" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1431.73" y="175.5" >core:..</text>
+</g>
+<g >
+<title>[unknown &lt;ffffffffffffffff&gt;] (2,557,788,625 sampled user CPU ns, 70.21%)</title><rect x="10.0" y="405" width="1109.3" height="15.0" fill="rgb(223,82,19)" rx="2" ry="2" />
+<text  x="13.00" y="415.5" >[unknown &lt;ffffffffffffffff&gt;]</text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="12.2" y="213" width="2.2" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="15.18" y="223.5" ></text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c2a9a31&gt;] (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1119.3" y="197" width="2.1" height="15.0" fill="rgb(213,39,9)" rx="2" ry="2" />
+<text  x="1122.27" y="207.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_seq (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="14.4" y="341" width="2.1" height="15.0" fill="rgb(227,105,25)" rx="2" ry="2" />
+<text  x="17.36" y="351.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::ipnsort (20,100,500 sampled user CPU ns, 0.55%)</title><rect x="829.4" y="357" width="8.7" height="15.0" fill="rgb(237,150,35)" rx="2" ry="2" />
+<text  x="832.42" y="367.5" ></text>
+</g>
+<g >
+<title>write (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1088.8" y="309" width="2.1" height="15.0" fill="rgb(228,107,25)" rx="2" ry="2" />
+<text  x="1091.76" y="319.5" ></text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c2ab209&gt;] (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1119.3" y="229" width="2.1" height="15.0" fill="rgb(220,69,16)" rx="2" ry="2" />
+<text  x="1122.27" y="239.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="10.0" y="229" width="4.4" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="13.00" y="239.5" ></text>
+</g>
+<g >
+<title>heap_cli::app::run (1,085,427,000 sampled user CPU ns, 29.79%)</title><rect x="1119.3" y="277" width="470.7" height="15.0" fill="rgb(234,137,32)" rx="2" ry="2" />
+<text  x="1122.27" y="287.5" >heap_cli::app::run</text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c388bae&gt;] (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1365.5" y="181" width="2.2" height="15.0" fill="rgb(238,156,37)" rx="2" ry="2" />
+<text  x="1368.53" y="191.5" ></text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c388d07&gt;] (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1008.1" y="325" width="2.2" height="15.0" fill="rgb(239,159,38)" rx="2" ry="2" />
+<text  x="1011.12" y="335.5" ></text>
+</g>
+<g >
+<title>heap_parser::reader::Reader&lt;R&gt;::skip (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="1579.1" y="229" width="4.4" height="15.0" fill="rgb(211,29,7)" rx="2" ry="2" />
+<text  x="1582.10" y="239.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (25,125,625 sampled user CPU ns, 0.69%)</title><rect x="1472.3" y="85" width="10.9" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1475.32" y="95.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="10.0" y="293" width="4.4" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="13.00" y="303.5" ></text>
+</g>
+<g >
+<title>&lt;serde_json::read::SliceRead as serde_json::read::Read&gt;::parse_str (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="14.4" y="181" width="2.1" height="15.0" fill="rgb(236,145,34)" rx="2" ry="2" />
+<text  x="17.36" y="191.5" ></text>
+</g>
+<g >
+<title>realloc (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="1012.5" y="293" width="4.3" height="15.0" fill="rgb(246,189,45)" rx="2" ry="2" />
+<text  x="1015.48" y="303.5" ></text>
+</g>
+<g >
+<title>sha2::sha256::x86::digest_blocks (90,452,250 sampled user CPU ns, 2.48%)</title><rect x="1121.4" y="245" width="39.3" height="15.0" fill="rgb(240,163,39)" rx="2" ry="2" />
+<text  x="1124.45" y="255.5" >sha..</text>
+</g>
+<g >
+<title>alloc::collections::btree::map::BTreeMap&lt;K,V,A&gt;::insert (30,150,750 sampled user CPU ns, 0.83%)</title><rect x="1354.6" y="229" width="13.1" height="15.0" fill="rgb(223,87,20)" rx="2" ry="2" />
+<text  x="1357.63" y="239.5" ></text>
+</g>
+<g >
+<title>heap_snapshot::reader::SnapshotFile::open (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="14.4" y="389" width="2.1" height="15.0" fill="rgb(230,115,27)" rx="2" ry="2" />
+<text  x="17.36" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_struct (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="14.4" y="261" width="2.1" height="15.0" fill="rgb(229,114,27)" rx="2" ry="2" />
+<text  x="17.36" y="271.5" ></text>
+</g>
+<g >
+<title>_start (1,085,427,000 sampled user CPU ns, 29.79%)</title><rect x="1119.3" y="405" width="470.7" height="15.0" fill="rgb(245,185,44)" rx="2" ry="2" />
+<text  x="1122.27" y="415.5" >_start</text>
+</g>
+<g >
+<title>heap_parser::compact::scan_heap (120,603,000 sampled user CPU ns, 3.31%)</title><rect x="1494.1" y="229" width="52.3" height="15.0" fill="rgb(251,211,50)" rx="2" ry="2" />
+<text  x="1497.11" y="239.5" >heap_..</text>
+</g>
+<g >
+<title>heap_parser::reader::Reader&lt;R&gt;::id (60,301,500 sampled user CPU ns, 1.66%)</title><rect x="1546.4" y="229" width="26.2" height="15.0" fill="rgb(223,83,19)" rx="2" ry="2" />
+<text  x="1549.41" y="239.5" >h..</text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c2ace57&gt;] (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="1012.5" y="277" width="4.3" height="15.0" fill="rgb(214,45,10)" rx="2" ry="2" />
+<text  x="1015.48" y="287.5" ></text>
+</g>
+<g >
+<title>heap_parser::reader::Reader&lt;R&gt;::id (40,201,000 sampled user CPU ns, 1.10%)</title><rect x="1518.1" y="213" width="17.4" height="15.0" fill="rgb(223,83,19)" rx="2" ry="2" />
+<text  x="1521.08" y="223.5" ></text>
+</g>
+<g >
+<title>heap_parser::compact::resolve_symbol (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="1489.8" y="229" width="4.3" height="15.0" fill="rgb(207,11,2)" rx="2" ry="2" />
+<text  x="1492.75" y="239.5" ></text>
+</g>
+<g >
+<title>heap_cli::app::run (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="10.0" y="389" width="4.4" height="15.0" fill="rgb(234,137,32)" rx="2" ry="2" />
+<text  x="13.00" y="399.5" ></text>
+</g>
+<g >
+<title>heap_parser::reader::Reader&lt;R&gt;::bytes (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1491.9" y="213" width="2.2" height="15.0" fill="rgb(237,151,36)" rx="2" ry="2" />
+<text  x="1494.93" y="223.5" ></text>
+</g>
+<g >
+<title>heapdump (3,643,215,625 sampled user CPU ns, 100.00%)</title><rect x="10.0" y="421" width="1580.0" height="15.0" fill="rgb(209,21,5)" rx="2" ry="2" />
+<text  x="13.00" y="431.5" >heapdump</text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (195,979,875 sampled user CPU ns, 5.38%)</title><rect x="1398.2" y="197" width="85.0" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1401.22" y="207.5" >core::slic..</text>
+</g>
+<g >
+<title>alloc::collections::btree::node::Handle&lt;alloc::collections::btree::node::NodeRef&lt;alloc::collections::btree::node::marker::Mut,K,V,alloc::collections::btree::node::marker::Leaf&gt;,alloc::collections::btree::node::marker::Edge&gt;::insert_recursing (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1365.5" y="197" width="2.2" height="15.0" fill="rgb(231,120,28)" rx="2" ry="2" />
+<text  x="1368.53" y="207.5" ></text>
+</g>
+<g >
+<title>heap_parser::reader::Reader&lt;R&gt;::seek (15,075,375 sampled user CPU ns, 0.41%)</title><rect x="1572.6" y="229" width="6.5" height="15.0" fill="rgb(208,15,3)" rx="2" ry="2" />
+<text  x="1575.57" y="239.5" ></text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c388a00&gt;] (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1086.6" y="341" width="2.2" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="1089.58" y="351.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::shared::smallsort::small_sort_general (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="12.2" y="197" width="2.2" height="15.0" fill="rgb(240,162,38)" rx="2" ry="2" />
+<text  x="15.18" y="207.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_map (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="14.4" y="277" width="2.1" height="15.0" fill="rgb(248,202,48)" rx="2" ry="2" />
+<text  x="17.36" y="287.5" ></text>
+</g>
+<g >
+<title>heap_parser::compact::scan_file_with_control (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="10.0" y="357" width="4.4" height="15.0" fill="rgb(224,91,21)" rx="2" ry="2" />
+<text  x="13.00" y="367.5" ></text>
+</g>
+<g >
+<title>heap_parser::type_width (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="1585.6" y="229" width="4.4" height="15.0" fill="rgb(222,82,19)" rx="2" ry="2" />
+<text  x="1588.64" y="239.5" ></text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c3894ca&gt;] (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="949.3" y="341" width="2.2" height="15.0" fill="rgb(242,172,41)" rx="2" ry="2" />
+<text  x="952.28" y="351.5" ></text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c298320&gt;] (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1088.8" y="293" width="2.1" height="15.0" fill="rgb(238,154,36)" rx="2" ry="2" />
+<text  x="1091.76" y="303.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;T,A&gt; as core::clone::Clone&gt;::clone (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="807.6" y="357" width="4.4" height="15.0" fill="rgb(240,161,38)" rx="2" ry="2" />
+<text  x="810.63" y="367.5" ></text>
+</g>
+<g >
+<title>core::iter::traits::iterator::Iterator::try_fold (25,125,625 sampled user CPU ns, 0.69%)</title><rect x="1367.7" y="229" width="10.9" height="15.0" fill="rgb(236,142,34)" rx="2" ry="2" />
+<text  x="1370.71" y="239.5" ></text>
+</g>
+<g >
+<title>_ZN3std2io8buffered9bufwriter18BufWriter$LT$W$GT$9flush_buf17hfb0f18fdfe24194bE.llvm.10113415096931337994 (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1088.8" y="341" width="2.1" height="15.0" fill="rgb(241,168,40)" rx="2" ry="2" />
+<text  x="1091.76" y="351.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::shared::pivot::median3_rec (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1396.0" y="133" width="2.2" height="15.0" fill="rgb(218,62,14)" rx="2" ry="2" />
+<text  x="1399.04" y="143.5" ></text>
+</g>
+<g >
+<title>main (1,085,427,000 sampled user CPU ns, 29.79%)</title><rect x="1119.3" y="357" width="470.7" height="15.0" fill="rgb(243,179,42)" rx="2" ry="2" />
+<text  x="1122.27" y="367.5" >main</text>
+</g>
+<g >
+<title>_ZN3std2rt10lang_start28_$u7b$$u7b$closure$u7d$$u7d$17h447018ef24073765E.llvm.7109866240001759083 (1,085,427,000 sampled user CPU ns, 29.79%)</title><rect x="1119.3" y="325" width="470.7" height="15.0" fill="rgb(234,137,32)" rx="2" ry="2" />
+<text  x="1122.27" y="335.5" >_ZN3std2rt10lang_start28_$u7b$$u7b$closure$u7d$$u7d$17h447018ef2..</text>
+</g>
+<g >
+<title>sha2::sha256::x86::digest_blocks (65,326,625 sampled user CPU ns, 1.79%)</title><rect x="1090.9" y="373" width="28.4" height="15.0" fill="rgb(240,163,39)" rx="2" ry="2" />
+<text  x="1093.94" y="383.5" >sh..</text>
+</g>
+<g >
+<title>all (3,643,215,625 sampled user CPU ns, 100%)</title><rect x="10.0" y="437" width="1580.0" height="15.0" fill="rgb(213,39,9)" rx="2" ry="2" />
+<text  x="13.00" y="447.5" ></text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c388a35&gt;] (15,075,375 sampled user CPU ns, 0.41%)</title><rect x="1561.7" y="197" width="6.5" height="15.0" fill="rgb(252,219,52)" rx="2" ry="2" />
+<text  x="1564.67" y="207.5" ></text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c388a85&gt;] (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1568.2" y="197" width="2.2" height="15.0" fill="rgb(220,70,16)" rx="2" ry="2" />
+<text  x="1571.21" y="207.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_seq (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="14.4" y="245" width="2.1" height="15.0" fill="rgb(227,105,25)" rx="2" ry="2" />
+<text  x="17.36" y="255.5" ></text>
+</g>
+<g >
+<title>alloc::collections::btree::map::BTreeMap&lt;K,V,A&gt;::insert (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1515.9" y="213" width="2.2" height="15.0" fill="rgb(223,87,20)" rx="2" ry="2" />
+<text  x="1518.90" y="223.5" ></text>
+</g>
+<g >
+<title>alloc::collections::btree::map::BTreeMap&lt;K,V,A&gt;::entry (30,150,750 sampled user CPU ns, 0.83%)</title><rect x="812.0" y="357" width="13.1" height="15.0" fill="rgb(213,38,9)" rx="2" ry="2" />
+<text  x="814.99" y="367.5" ></text>
+</g>
+<g >
+<title>&lt;std::io::buffered::bufreader::BufReader&lt;R&gt; as std::io::Read&gt;::read_exact (20,100,500 sampled user CPU ns, 0.55%)</title><rect x="1537.7" y="197" width="8.7" height="15.0" fill="rgb(212,33,8)" rx="2" ry="2" />
+<text  x="1540.70" y="207.5" ></text>
+</g>
+<g >
+<title>&lt;serde_core::de::impls::&lt;impl serde_core::de::Deserialize for alloc::vec::Vec&lt;T&gt;&gt;::deserialize::VecVisitor&lt;T&gt; as serde_core::de::Visitor&gt;::visit_seq (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="14.4" y="229" width="2.1" height="15.0" fill="rgb(214,45,10)" rx="2" ry="2" />
+<text  x="17.36" y="239.5" ></text>
+</g>
+<g >
+<title>heap_snapshot::writer::write_snapshot (2,467,336,375 sampled user CPU ns, 67.72%)</title><rect x="20.9" y="373" width="1070.0" height="15.0" fill="rgb(236,146,34)" rx="2" ry="2" />
+<text  x="23.90" y="383.5" >heap_snapshot::writer::write_snapshot</text>
+</g>
+<g >
+<title>core::ptr::drop_in_place&lt;heap_snapshot::format::Directory&gt; (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1119.3" y="261" width="2.1" height="15.0" fill="rgb(248,200,48)" rx="2" ry="2" />
+<text  x="1122.27" y="271.5" ></text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c388a04&gt;] (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1542.1" y="181" width="2.1" height="15.0" fill="rgb(228,108,25)" rx="2" ry="2" />
+<text  x="1545.06" y="191.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (70,351,750 sampled user CPU ns, 1.93%)</title><rect x="1452.7" y="117" width="30.5" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1455.70" y="127.5" >co..</text>
+</g>
+<g >
+<title>alloc::collections::btree::map::entry::VacantEntry&lt;K,V,A&gt;::insert_entry (15,075,375 sampled user CPU ns, 0.41%)</title><rect x="1361.2" y="213" width="6.5" height="15.0" fill="rgb(225,95,22)" rx="2" ry="2" />
+<text  x="1364.17" y="223.5" ></text>
+</g>
+<g >
+<title>heap_analyzer::dense::analyze_dense (291,457,250 sampled user CPU ns, 8.00%)</title><rect x="944.9" y="357" width="126.4" height="15.0" fill="rgb(250,209,50)" rx="2" ry="2" />
+<text  x="947.92" y="367.5" >heap_analyzer::..</text>
+</g>
+<g >
+<title>heap_cli::backend::Database::create (989,949,625 sampled user CPU ns, 27.17%)</title><rect x="1160.7" y="261" width="429.3" height="15.0" fill="rgb(208,17,4)" rx="2" ry="2" />
+<text  x="1163.68" y="271.5" >heap_cli::backend::Database::create</text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (80,402,000 sampled user CPU ns, 2.21%)</title><rect x="1448.3" y="133" width="34.9" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1451.34" y="143.5" >co..</text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::filter::Filter&lt;I,P&gt; as core::iter::traits::iterator::Iterator&gt;::count (386,934,625 sampled user CPU ns, 10.62%)</title><rect x="1178.1" y="229" width="167.8" height="15.0" fill="rgb(230,115,27)" rx="2" ry="2" />
+<text  x="1181.11" y="239.5" >&lt;core::iter::adapters..</text>
+</g>
+<g >
+<title>heap_snapshot::writer::&lt;impl heap_snapshot::reader::SnapshotFile&gt;::create (2,542,713,250 sampled user CPU ns, 69.79%)</title><rect x="16.5" y="389" width="1102.8" height="15.0" fill="rgb(235,140,33)" rx="2" ry="2" />
+<text  x="19.54" y="399.5" >heap_snapshot::writer::&lt;impl heap_snapshot::reader::SnapshotFile&gt;::create</text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c388a04&gt;] (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1531.2" y="181" width="2.1" height="15.0" fill="rgb(228,108,25)" rx="2" ry="2" />
+<text  x="1534.16" y="191.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (95,477,375 sampled user CPU ns, 2.62%)</title><rect x="1441.8" y="149" width="41.4" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1444.81" y="159.5" >cor..</text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c388a00&gt;] (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1529.0" y="181" width="2.2" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="1531.98" y="191.5" ></text>
+</g>
+<g >
+<title>heap_analyzer::dense::validate (15,075,375 sampled user CPU ns, 0.41%)</title><rect x="951.5" y="341" width="6.5" height="15.0" fill="rgb(213,37,8)" rx="2" ry="2" />
+<text  x="954.46" y="351.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::shared::smallsort::small_sort_general (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="10.0" y="213" width="2.2" height="15.0" fill="rgb(240,162,38)" rx="2" ry="2" />
+<text  x="13.00" y="223.5" ></text>
+</g>
+<g >
+<title>heap_parser::reader::Reader&lt;R&gt;::u8 (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1583.5" y="229" width="2.1" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="1586.46" y="239.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_struct (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="14.4" y="293" width="2.1" height="15.0" fill="rgb(229,114,27)" rx="2" ry="2" />
+<text  x="17.36" y="303.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::shared::pivot::median3_rec (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1396.0" y="149" width="2.2" height="15.0" fill="rgb(218,62,14)" rx="2" ry="2" />
+<text  x="1399.04" y="159.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (40,201,000 sampled user CPU ns, 1.10%)</title><rect x="1465.8" y="101" width="17.4" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1468.78" y="111.5" ></text>
+</g>
+<g >
+<title>&lt;std::io::buffered::bufreader::BufReader&lt;R&gt; as std::io::Read&gt;::read_exact (35,175,875 sampled user CPU ns, 0.97%)</title><rect x="1557.3" y="213" width="15.3" height="15.0" fill="rgb(212,33,8)" rx="2" ry="2" />
+<text  x="1560.31" y="223.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::shared::pivot::median3_rec (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1396.0" y="117" width="2.2" height="15.0" fill="rgb(218,62,14)" rx="2" ry="2" />
+<text  x="1399.04" y="127.5" ></text>
+</g>
+<g >
+<title>_ZN5alloc7raw_vec20RawVecInner$LT$A$GT$11finish_grow17hbc8498dd1e640ab4E.llvm.1559073978013335994 (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="1012.5" y="309" width="4.3" height="15.0" fill="rgb(215,46,11)" rx="2" ry="2" />
+<text  x="1015.48" y="319.5" ></text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c388a8b&gt;] (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1570.4" y="197" width="2.2" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="1573.39" y="207.5" ></text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c388a38&gt;] (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1544.2" y="181" width="2.2" height="15.0" fill="rgb(233,130,31)" rx="2" ry="2" />
+<text  x="1547.23" y="191.5" ></text>
+</g>
+<g >
+<title>alloc::collections::btree::map::entry::Entry&lt;K,V,A&gt;::or_default (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="825.1" y="357" width="4.3" height="15.0" fill="rgb(244,180,43)" rx="2" ry="2" />
+<text  x="828.06" y="367.5" ></text>
+</g>
+<g >
+<title>alloc::collections::btree::search::&lt;impl alloc::collections::btree::node::NodeRef&lt;BorrowType,K,V,alloc::collections::btree::node::marker::LeafOrInternal&gt;&gt;::search_tree (20,100,500 sampled user CPU ns, 0.55%)</title><rect x="816.3" y="341" width="8.8" height="15.0" fill="rgb(223,86,20)" rx="2" ry="2" />
+<text  x="819.34" y="351.5" ></text>
+</g>
+<g >
+<title>alloc::collections::btree::map::BTreeMap&lt;K,V,A&gt;::get (20,100,500 sampled user CPU ns, 0.55%)</title><rect x="1345.9" y="229" width="8.7" height="15.0" fill="rgb(226,100,23)" rx="2" ry="2" />
+<text  x="1348.92" y="239.5" ></text>
+</g>
+<g >
+<title>alloc::collections::btree::map::entry::VacantEntry&lt;K,V,A&gt;::insert_entry (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1515.9" y="197" width="2.2" height="15.0" fill="rgb(225,95,22)" rx="2" ry="2" />
+<text  x="1518.90" y="207.5" ></text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c388d07&gt;] (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="16.5" y="373" width="4.4" height="15.0" fill="rgb(239,159,38)" rx="2" ry="2" />
+<text  x="19.54" y="383.5" ></text>
+</g>
+<g >
+<title>__libc_start_main (1,085,427,000 sampled user CPU ns, 29.79%)</title><rect x="1119.3" y="389" width="470.7" height="15.0" fill="rgb(236,142,34)" rx="2" ry="2" />
+<text  x="1122.27" y="399.5" >__libc_start_main</text>
+</g>
+<g >
+<title>_RNvNtCs75vJTIYSa2J_3std2rt19lang_start_internal (1,085,427,000 sampled user CPU ns, 29.79%)</title><rect x="1119.3" y="341" width="470.7" height="15.0" fill="rgb(215,46,11)" rx="2" ry="2" />
+<text  x="1122.27" y="351.5" >_RNvNtCs75vJTIYSa2J_3std2rt19lang_start_internal</text>
+</g>
+<g >
+<title>heapdump::main (1,085,427,000 sampled user CPU ns, 29.79%)</title><rect x="1119.3" y="293" width="470.7" height="15.0" fill="rgb(240,164,39)" rx="2" ry="2" />
+<text  x="1122.27" y="303.5" >heapdump::main</text>
+</g>
+<g >
+<title>heap_parser::compact::scan_file_with_control (989,949,625 sampled user CPU ns, 27.17%)</title><rect x="1160.7" y="245" width="429.3" height="15.0" fill="rgb(224,91,21)" rx="2" ry="2" />
+<text  x="1163.68" y="255.5" >heap_parser::compact::scan_file_with_control</text>
+</g>
+<g >
+<title>core::slice::sort::shared::pivot::median3_rec (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1396.0" y="165" width="2.2" height="15.0" fill="rgb(218,62,14)" rx="2" ry="2" />
+<text  x="1399.04" y="175.5" ></text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c388d07&gt;] (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="1012.5" y="261" width="4.3" height="15.0" fill="rgb(239,159,38)" rx="2" ry="2" />
+<text  x="1015.48" y="271.5" ></text>
+</g>
+<g >
+<title>heap_snapshot::writer::write_numbers (35,175,875 sampled user CPU ns, 0.97%)</title><rect x="1071.3" y="357" width="15.3" height="15.0" fill="rgb(236,143,34)" rx="2" ry="2" />
+<text  x="1074.32" y="367.5" ></text>
+</g>
+<g >
+<title>serde_json::de::from_trait (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="14.4" y="373" width="2.1" height="15.0" fill="rgb(247,193,46)" rx="2" ry="2" />
+<text  x="17.36" y="383.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (10,050,250 sampled user CPU ns, 0.28%)</title><rect x="10.0" y="277" width="4.4" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="13.00" y="287.5" ></text>
+</g>
+<g >
+<title>[libc.so.6 &lt;77d81c389400&gt;] (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="1491.9" y="197" width="2.2" height="15.0" fill="rgb(238,154,36)" rx="2" ry="2" />
+<text  x="1494.93" y="207.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (241,206,000 sampled user CPU ns, 6.62%)</title><rect x="1378.6" y="213" width="104.6" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1381.61" y="223.5" >core::slice:..</text>
+</g>
+<g >
+<title>&lt;std::io::buffered::bufreader::BufReader&lt;R&gt; as std::io::Read&gt;::read_exact (30,150,750 sampled user CPU ns, 0.83%)</title><rect x="1522.4" y="197" width="13.1" height="15.0" fill="rgb(212,33,8)" rx="2" ry="2" />
+<text  x="1525.44" y="207.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_string (5,025,125 sampled user CPU ns, 0.14%)</title><rect x="14.4" y="197" width="2.1" height="15.0" fill="rgb(220,70,16)" rx="2" ry="2" />
+<text  x="17.36" y="207.5" ></text>
+</g>
+</g>
+</svg>

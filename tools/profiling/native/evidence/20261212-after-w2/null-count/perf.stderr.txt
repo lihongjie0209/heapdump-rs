@@ -1,0 +1,2 @@
+[ perf record: Woken up 17 times to write data ]
+[ perf record: Captured and wrote 8.440 MB /root/code/heapdump-rs-worktrees/cli-analyzer/tools/profiling/native/evidence/20261212-after-w2/null-count/perf.data (1046 samples) ]

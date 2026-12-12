@@ -1,0 +1,46 @@
+{
+  "scope": "heapdump comm only; perf/time/taskset wrappers excluded",
+  "method": "Each CPU sample counted once: user leaf, else read/write/fsync syscall, else user page fault, else other syscall/IRQ. Categories are exclusive; sampled periods, not wall time.",
+  "heapdump_sampled_period_ns": 6532662500,
+  "all_commands_sampled_period_ns": {
+    "perf": 45226125,
+    "heapdump": 6532662500
+  },
+  "partition": [
+    {
+      "category": "user_leaf",
+      "sampled_period_ns": 3065326250,
+      "percent_heapdump_cpu_samples": 46.923
+    },
+    {
+      "category": "kernel_read",
+      "sampled_period_ns": 1155778750,
+      "percent_heapdump_cpu_samples": 17.692
+    },
+    {
+      "category": "kernel_write",
+      "sampled_period_ns": 849246125,
+      "percent_heapdump_cpu_samples": 13.0
+    },
+    {
+      "category": "kernel_fsync",
+      "sampled_period_ns": 708542625,
+      "percent_heapdump_cpu_samples": 10.846
+    },
+    {
+      "category": "kernel_user_page_fault",
+      "sampled_period_ns": 552763750,
+      "percent_heapdump_cpu_samples": 8.462
+    },
+    {
+      "category": "kernel_other_irq_or_unknown",
+      "sampled_period_ns": 110552750,
+      "percent_heapdump_cpu_samples": 1.692
+    },
+    {
+      "category": "kernel_other_syscall",
+      "sampled_period_ns": 90452250,
+      "percent_heapdump_cpu_samples": 1.385
+    }
+  ]
+}

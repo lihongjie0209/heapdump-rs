@@ -1,0 +1,65 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 1K of event 'cpu-clock'
+# Event count (approx.): 6577888625
+#
+# Children      Self  Command   Shared Object      Symbol           
+# ........  ........  ........  .................  .................
+#
+    13.98%    13.83%  heapdump  [kernel.kallsyms]  [k] _copy_to_iter
+            |          
+             --13.60%--_start
+                       __libc_start_main
+                       0x735fd262a1c9
+                       main
+                       _RNvNtCs75vJTIYSa2J_3std2rt19lang_start_internal
+                       _ZN3std2rt10lang_start28_$u7b$$u7b$closure$u7d$$u7d$17h447018ef24073765E.llvm.7109866240001759083
+                       std::sys::backtrace::__rust_begin_short_backtrace
+                       heapdump::main
+                       heap_cli::app::run
+                       |          
+                        --13.29%--heap_cli::backend::Database::create
+                                  heap_parser::compact::scan_file_with_control
+                                  |          
+                                  |--12.53%--heap_parser::compact::resolve_symbol
+                                  |          heap_parser::reader::Reader<R>::bytes
+                                  |          std::io::default_read_exact
+                                  |          _RNvXsa_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io4Read8read_buf
+                                  |          read
+                                  |          entry_SYSCALL_64_after_hwframe
+                                  |          do_syscall_64
+                                  |          x64_sys_call
+                                  |          __x64_sys_read
+                                  |          ksys_read
+                                  |          vfs_read
+                                  |          ext4_file_read_iter
+                                  |          generic_file_read_iter
+                                  |          filemap_read
+                                  |          |          
+                                  |           --12.45%--copy_page_to_iter
+                                  |                     _copy_to_iter
+                                  |          
+                                   --0.53%--heap_parser::reader::Reader<R>::id
+                                             std::io::default_read_exact
+                                             _RNvXsa_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io4Read8read_buf
+                                             read
+                                             entry_SYSCALL_64_after_hwframe
+                                             do_syscall_64
+                                             x64_sys_call
+                                             __x64_sys_read
+                                             ksys_read
+                                             vfs_read
+                                             ext4_file_read_iter
+                                             generic_file_read_iter
+                                             filemap_read
+                                             copy_page_to_iter
+                                             _copy_to_iter
+
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

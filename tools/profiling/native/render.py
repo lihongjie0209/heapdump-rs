@@ -21,10 +21,14 @@ def main():
     p.add_argument('--perf', default='/usr/lib/linux-tools/6.8.0-155-generic/perf')
     a = p.parse_args()
     base = a.capture.resolve()
+    capture = json.loads((base / 'capture.json').read_text())
+    label = capture.get('label', 'Native 6ef8d8a')
+    event = capture.get('event', 'cpu-clock:u')
+    units = 'sampled CPU ns' if event == 'cpu-clock' else 'sampled user CPU ns'
     data = str(base / 'perf.data')
     command([a.perf, 'script', '-i', data], base / 'perf.script')
     command(['perl', str(a.flamegraph / 'stackcollapse-perf.pl'), '--addrs', str(base / 'perf.script')], base / 'stacks.folded')
-    command(['perl', str(a.flamegraph / 'flamegraph.pl'), '--title', f'Native 6ef8d8a: {base.name} (cpu-clock:u)', '--countname', 'sampled user CPU ns', '--width', '1600', str(base / 'stacks.folded')], base / 'flamegraph.svg')
+    command(['perl', str(a.flamegraph / 'flamegraph.pl'), '--title', f'{label}: {base.name} ({event})', '--countname', units, '--width', '1600', str(base / 'stacks.folded')], base / 'flamegraph.svg')
     for kind, flag in [('self', '--no-children'), ('inclusive', '--children')]:
         command([a.perf, 'report', '-i', data, '--stdio', flag, '--percent-limit', '0', '--call-graph', 'none'], base / f'perf-{kind}.txt')
     command([a.perf, 'report', '-i', data, '--header-only', '--stdio'], base / 'perf-header.txt')

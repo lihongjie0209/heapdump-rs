@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Native W2 — BEFORE / AFTER CPU 火焰图</title>
+<style>
+body{font:16px/1.6 system-ui,sans-serif;color:#17212b;margin:28px;background:#f6f8fa}
+h1{font-size:26px}h2{margin-top:34px}p{max-width:1100px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+article{background:white;border:1px solid #d0d7de;border-radius:8px;padding:12px;min-width:0}
+article h3{font-size:16px;margin:0 0 8px}iframe{border:0;width:100%;height:580px;background:#fff}
+.note{padding:14px 18px;background:#fff6dc;border:1px solid #eac54f;border-radius:8px}
+@media(max-width:1000px){.pair{grid-template-columns:1fr}}
+</style>
+<h1>Native W2 — BEFORE / AFTER CPU 火焰图</h1>
+<p>实际 perf CPU 采样；点击图内方框放大，搜索定位函数。BEFORE 为 6ef8d8a，AFTER 为 f1b7389；同一百万 Node dump、199 Hz、DWARF 8192、CPU 0,1。图宽为各自 CPU 样本权重，不能用两图宽度推导 wall 加速。</p>
+<p class="note">W2 后测时宿主 load 较高，诊断 wall 不用于速度 A/B。独立验收支持导入内存降低、P0 查询改善；3s 绝对导入目标未达到，代表 longmax 对 MAT 仅 1.55×。完整证据与限制见 <a href="../../../../../docs/NATIVE_FLAMEGRAPH.md">报告</a>。</p>
+<h2>Import — user CPU</h2>
+<div class="pair">
+<article><h3>BEFORE 6ef8d8a · 596 samples · lost 0</h3><iframe title="Before import" src="../20261212/import/flamegraph.svg"></iframe><a href="../20261212/import/flamegraph.svg">单独打开</a></article>
+<article><h3>AFTER W2 · 725 samples · lost 0</h3><iframe title="After import" src="import/flamegraph.svg"></iframe><a href="import/flamegraph.svg">单独打开</a></article>
+</div>
+<h2>NULL count — user CPU</h2>
+<p>原来的 88.34% buffer 初始化宽块消失。剩余 find_object / read_at 支持下一项优先复用首段 dense ID；不同函数百分比上升不代表绝对变慢。</p>
+<div class="pair">
+<article><h3>BEFORE 6ef8d8a · 3903 samples · lost 0</h3><iframe title="Before NULL count" src="../20261212/null-count/flamegraph.svg"></iframe><a href="../20261212/null-count/flamegraph.svg">单独打开</a></article>
+<article><h3>AFTER W2 · 1046 samples · lost 0</h3><iframe title="After NULL count" src="null-count/flamegraph.svg"></iframe><a href="null-count/flamegraph.svg">单独打开</a></article>
+</div>
+<h2>Longmax 与包含内核的导入</h2>
+<p>这两项没有 BEFORE CPU 图，不补造基线。kernel 图是 user+kernel 分母，不能与 user-only 百分比相加。</p>
+<div class="pair">
+<article><h3>W2 longmax · 695 samples · lost 0</h3><iframe title="After longmax" src="long-max/flamegraph.svg"></iframe><a href="long-max/flamegraph.svg">单独打开</a></article>
+<article><h3>W2 import user+kernel · 1309 samples · lost 0</h3><iframe title="After kernel import" src="import-kernel/flamegraph.svg"></iframe><a href="import-kernel/flamegraph.svg">单独打开</a></article>
+</div>
+</html>

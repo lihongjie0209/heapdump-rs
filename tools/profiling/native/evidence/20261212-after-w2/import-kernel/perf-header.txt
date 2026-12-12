@@ -1,0 +1,73 @@
+# ========
+# captured on    : Sat Dec 12 17:56:30 2026
+# header version : 1
+# data offset    : 400
+# data size      : 11183328
+# feat offset    : 11183728
+# hostname : LAPTOP-5CGUPN3K
+# os release : 6.18.58.1-microsoft-standard-WSL2
+# perf version : 6.8.12
+# arch : x86_64
+# nrcpus online : 18
+# nrcpus avail : 18
+# cpudesc : Intel(R) Core(TM) Ultra 5 125H
+# cpuid : GenuineIntel,6,170,4
+# total memory : 16208176 kB
+# cmdline : /usr/lib/linux-tools-6.8.0-155/perf record -F 199 -e cpu-clock --call-graph dwarf,8192 -m 256 -o /root/code/heapdump-rs-worktrees/cli-analyzer/tools/profiling/native/evidence/20261212-after-w2/import-kernel/perf.data -- taskset -c 0,1 /usr/bin/time -v -o /root/code/heapdump-rs-worktrees/cli-analyzer/tools/profiling/native/evidence/20261212-after-w2/import-kernel/workload.time.txt /usr/lib/linux-tools/6.8.0-155-generic/perf stat -x, -o /root/code/heapdump-rs-worktrees/cli-analyzer/tools/profiling/native/evidence/20261212-after-w2/import-kernel/perf-stat.csv -e page-faults,minor-faults,major-faults,context-switches,cpu-migrations,syscalls:sys_enter_read,syscalls:sys_enter_write,syscalls:sys_enter_lseek,syscalls:sys_enter_pread64,syscalls:sys_enter_pwrite64,syscalls:sys_enter_fsync,syscalls:sys_enter_fdatasync,syscalls:sys_enter_mmap,syscalls:sys_enter_munmap,syscalls:sys_enter_brk,syscalls:sys_enter_ftruncate,syscalls:sys_enter_fallocate,syscalls:sys_enter_openat,syscalls:sys_enter_close -- /root/code/heapdump-rs/var/perf-w2-f1b7389/heapdump --quiet --format json --catalog-dir /root/code/heapdump-rs-worktrees/cli-analyzer/tools/profiling/native/evidence/20261212-after-w2/import-kernel/catalog import /tmp/heap-independent-validation-20261212/large.hprof --output /tmp/heap-native-profile-w2-20261212/import-kernel.heap --name profile 
+# event : name = cpu-clock, , id = { 27211, 27212, 27213, 27214, 27215, 27216, 27217, 27218, 27219, 27220, 27221, 27222, 27223, 27224, 27225, 27226, 27227, 27228 }, type = 1 (software), size = 136, config = 0 (PERF_COUNT_SW_CPU_CLOCK), { sample_period, sample_freq } = 199, sample_type = IP|TID|TIME|ADDR|CALLCHAIN|PERIOD|REGS_USER|STACK_USER|DATA_SRC, read_format = ID|LOST, disabled = 1, inherit = 1, mmap = 1, comm = 1, freq = 1, enable_on_exec = 1, task = 1, mmap_data = 1, sample_id_all = 1, exclude_guest = 1, exclude_callchain_user = 1, mmap2 = 1, comm_exec = 1, ksymbol = 1, bpf_event = 1, sample_regs_user = 0xff0fff, sample_stack_user = 8192
+# CPU_TOPOLOGY info available, use -I to display
+# NUMA_TOPOLOGY info available, use -I to display
+# pmu mappings: cpu = 4, breakpoint = 5, kprobe = 8, msr = 11, power = 10, software = 1, tracepoint = 2, uprobe = 9
+# CACHE info available, use -I to display
+# time of first sample : 238304.957557
+# time of last sample : 238313.010515
+# sample duration :   8052.958 ms
+# MEM_TOPOLOGY info available, use -I to display
+# bpf_prog_info 618: bpf_prog_b8f4fb5f08605bc5 addr 0xffffffffc002faf4 size 362
+# bpf_prog_info 633: bpf_prog_b8f4fb5f08605bc5 addr 0xffffffffc003f58c size 362
+# bpf_prog_info 656: bpf_prog_b8f4fb5f08605bc5 addr 0xffffffffc0047b88 size 362
+# bpf_prog_info 661: bpf_prog_b8f4fb5f08605bc5 addr 0xffffffffc0047ed4 size 362
+# bpf_prog_info 671: bpf_prog_b8f4fb5f08605bc5 addr 0xffffffffc005760c size 362
+# bpf_prog_info 676: bpf_prog_b8f4fb5f08605bc5 addr 0xffffffffc00579e0 size 362
+# bpf_prog_info 682: bpf_prog_b8f4fb5f08605bc5 addr 0xffffffffc0057eec size 362
+# bpf_prog_info 690: bpf_prog_b8f4fb5f08605bc5 addr 0xffffffffc00583d8 size 362
+# bpf_prog_info 701: bpf_prog_b8f4fb5f08605bc5 addr 0xffffffffc0058cc8 size 362
+# bpf_prog_info 711: bpf_prog_b8f4fb5f08605bc5 addr 0xffffffffc005ce14 size 362
+# bpf_prog_info 731: bpf_prog_b8f4fb5f08605bc5 addr 0xffffffffc0047854 size 362
+# bpf_prog_info 982: bpf_prog_b8f4fb5f08605bc5 addr 0xffffffffc0012d10 size 362
+# bpf_prog_info 4429: bpf_prog_772db7720b2728e9_sd_fw_egress addr 0xffffffffc00039b0 size 63
+# bpf_prog_info 4430: bpf_prog_772db7720b2728e9_sd_fw_ingress addr 0xffffffffc0003a08 size 63
+# bpf_prog_info 4431: bpf_prog_665b9402c4a2007d_sd_devices addr 0xffffffffc0003a90 size 303
+# bpf_prog_info 4432: bpf_prog_665b9402c4a2007d_sd_devices addr 0xffffffffc0004e5c size 303
+# bpf_prog_info 4433: bpf_prog_665b9402c4a2007d_sd_devices addr 0xffffffffc0004ff0 size 303
+# bpf_prog_info 4434: bpf_prog_4b13b8318fb7df93_sd_devices addr 0xffffffffc000514c size 297
+# bpf_prog_info 4435: bpf_prog_a97c143260cd9940_sd_devices addr 0xffffffffc00052cc size 267
+# bpf_prog_info 4436: bpf_prog_772db7720b2728e9_sd_fw_egress addr 0xffffffffc0005438 size 63
+# bpf_prog_info 4437: bpf_prog_772db7720b2728e9_sd_fw_ingress addr 0xffffffffc00054a4 size 63
+# bpf_prog_info 4438: bpf_prog_772db7720b2728e9_sd_fw_egress addr 0xffffffffc0005528 size 63
+# bpf_prog_info 4439: bpf_prog_772db7720b2728e9_sd_fw_ingress addr 0xffffffffc000559c size 63
+# bpf_prog_info 4440: bpf_prog_665b9402c4a2007d_sd_devices addr 0xffffffffc000563c size 303
+# bpf_prog_info 4441: bpf_prog_665b9402c4a2007d_sd_devices addr 0xffffffffc00057a8 size 303
+# bpf_prog_info 4442: bpf_prog_4b13b8318fb7df93_sd_devices addr 0xffffffffc0005910 size 297
+# bpf_prog_info 4443: bpf_prog_665b9402c4a2007d_sd_devices addr 0xffffffffc0005a90 size 303
+# bpf_prog_info 4444: bpf_prog_a97c143260cd9940_sd_devices addr 0xffffffffc0005c28 size 267
+# bpf_prog_info 4445: bpf_prog_4ea3934a7fabf5c3_sd_devices addr 0xffffffffc0005d7c size 318
+# bpf_prog_info 4446: bpf_prog_772db7720b2728e9_sd_fw_egress addr 0xffffffffc0005edc size 63
+# bpf_prog_info 4447: bpf_prog_772db7720b2728e9_sd_fw_ingress addr 0xffffffffc0005f48 size 63
+# bpf_prog_info 4448: bpf_prog_c887b70b3ad4a38c_sd_devices addr 0xffffffffc0005fd4 size 456
+# bpf_prog_info 4449: bpf_prog_772db7720b2728e9_sd_fw_egress addr 0xffffffffc00062f8 size 63
+# bpf_prog_info 4450: bpf_prog_772db7720b2728e9_sd_fw_ingress addr 0xffffffffc0006358 size 63
+# bpf_prog_info 4451: bpf_prog_665b9402c4a2007d_sd_devices addr 0xffffffffc0007f3c size 303
+# bpf_prog_info 4452: bpf_prog_b3333f074dcc518c_sd_devices addr 0xffffffffc0008094 size 110
+# bpf_prog_info 4453: bpf_prog_665b9402c4a2007d_sd_devices addr 0xffffffffc0008168 size 303
+# bpf_prog_info 4454: bpf_prog_665b9402c4a2007d_sd_devices addr 0xffffffffc00082cc size 303
+# bpf_prog_info 4455: bpf_prog_665b9402c4a2007d_sd_devices addr 0xffffffffc0008460 size 303
+# bpf_prog_info 4456: bpf_prog_665b9402c4a2007d_sd_devices addr 0xffffffffc00085d4 size 303
+# bpf_prog_info 4457: bpf_prog_665b9402c4a2007d_sd_devices addr 0xffffffffc0008750 size 303
+# bpf_prog_info 6251: bpf_prog_4b13b8318fb7df93_sd_devices addr 0xffffffffc0008b2c size 297
+# bpf_prog_info 6257: bpf_prog_461f9f5162fd8042_sd_devices addr 0xffffffffc000afd0 size 303
+# bpf_prog_info 6261: bpf_prog_b8f4fb5f08605bc5 addr 0xffffffffc000b22c size 362
+# cpu pmu capabilities: not available
+# missing features: TRACING_DATA BRANCH_STACK GROUP_DESC AUXTRACE STAT CLOCKID DIR_FORMAT COMPRESSED CLOCK_DATA HYBRID_TOPOLOGY 
+# ========
+#

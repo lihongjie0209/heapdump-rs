@@ -1,0 +1,47 @@
+{
+  "source_commit": "f1b738976ea51a6726952121a50698bb34673686",
+  "note": "Pinned W2 source, independent of current parent edits.",
+  "files": {
+    "crates/heap-parser/src/compact.rs": [
+      {
+        "start_line": 476,
+        "end_line": 485,
+        "text": "fn resolve_symbol(source: &mut Reader, meta: &Metadata, id: u64) -> Result<String, ParseError> {\n    let &(offset, len) = meta\n        .symbols\n        .get(&id)\n        .ok_or_else(|| invalid(source.pos(), format!(\"missing UTF8 string 0x{id:x}\")))?;\n    source.reset_limit();\n    source.seek(offset)?;\n    decode_utf8(&source.bytes(len)?).map_err(|message| invalid(offset, message))\n}\nfn optional_symbol(source: &mut Reader, meta: &Metadata, id: u64) -> Result<String, ParseError> {"
+      },
+      {
+        "start_line": 735,
+        "end_line": 752,
+        "text": "    if raw\n        .objects\n        .windows(2)\n        .any(|pair| pair[0].address == pair[1].address)\n    {\n        return Err(invalid(0, \"duplicate object identifier\"));\n    }\n    let dangling = raw\n        .edges\n        .iter()\n        .filter(|edge| {\n            raw.objects\n                .binary_search_by_key(&edge.target, |object| object.address)\n                .is_err()\n        })\n        .count();\n    if dangling > 0 {\n        metadata.warnings.push(format!("
+      },
+      {
+        "start_line": 803,
+        "end_line": 818,
+        "text": "/// Decode only the requested field page from an embedded-HProf-relative source.\n/// Class objects expose their represented class's static fields, not metaclass fields.\npub fn read_fields<R: Read + Seek>(\n    source: &mut R,\n    header: &Header,\n    metadata: &SnapshotMetadata,\n    object: &ObjectFact,\n    start: u64,\n    limit: usize,\n) -> Result<Vec<FieldValue>, ParseError> {\n    if !matches!(object.kind, ObjectKind::Instance | ObjectKind::Class) {\n        return Ok(Vec::new());\n    }\n    let mut source = Reader::with_capacity(lazy_capacity(object)?, source)?;\n    source.seek(object.record_offset)?;\n    let tag = source.u8()?;"
+      }
+    ],
+    "crates/heap-parser/src/reader.rs": [
+      {
+        "start_line": 10,
+        "end_line": 25,
+        "text": "}\nimpl<R: Read + Seek> Reader<R> {\n    pub(crate) fn new(file: R) -> Result<Self, ParseError> {\n        Self::with_capacity(1024 * 1024, file)\n    }\n    pub(crate) fn with_capacity(capacity: usize, mut file: R) -> Result<Self, ParseError> {\n        let length = file.seek(SeekFrom::End(0))?;\n        file.seek(SeekFrom::Start(0))?;\n        Ok(Self {\n            source: BufReader::with_capacity(capacity, file),\n            position: 0,\n            length,\n            boundary: length,\n        })\n    }\n    pub(crate) fn pos(&self) -> u64 {"
+      }
+    ],
+    "crates/heap-cli/src/backend/query.rs": [
+      {
+        "start_line": 95,
+        "end_line": 108,
+        "text": "    fn object_row(\n        &self,\n        id: u32,\n        object_source: bool,\n    ) -> std::result::Result<QueryRow, ExecutionError> {\n        self.check_cancelled()?;\n        let object = self.view.object(id).map_err(source_error)?;\n        Ok(QueryRow {\n            object_address: Some(object.address),\n            columns: BTreeMap::from([\n                (\"__dense\".into(), Scalar::Unsigned(u64::from(id))),\n                (\"__object_source\".into(), Scalar::Boolean(object_source)),\n            ]),\n        })"
+      },
+      {
+        "start_line": 154,
+        "end_line": 175,
+        "text": "    fn field(&self, address: u64, name: &str) -> std::result::Result<Scalar, ExecutionError> {\n        if self\n            .fields\n            .borrow()\n            .as_ref()\n            .is_none_or(|(cached, _)| *cached != address)\n        {\n            let dense = self\n                .view\n                .find_object(address)\n                .map_err(source_error)?\n                .ok_or_else(|| invalid(format!(\"unresolved reference {address}\")))?;\n            let values = self.all_fields(dense)?;\n            *self.fields.borrow_mut() = Some((address, values));\n        }\n        let fields = self.fields.borrow();\n        let value = fields\n            .as_ref()\n            .and_then(|(_, fields)| fields.iter().find(|f| f.name == name))\n            .ok_or_else(|| invalid(format!(\"field {name} is missing on object {address}\")))?;\n        scalar(&value.value)\n    }"
+      },
+      {
+        "start_line": 540,
+        "end_line": 562,
+        "text": "                ));\n            }\n        }\n        let mut address = row\n            .object_address\n            .ok_or_else(|| invalid(\"object context missing\"))?;\n        for (index, name) in path.iter().enumerate() {\n            let value = self.field(address, name)?;\n            if index + 1 == path.len() {\n                return Ok(value);\n            }\n            match value {\n                Scalar::Reference(0) | Scalar::Null => return Ok(Scalar::Null),\n                Scalar::Reference(next) => address = next,\n                _ => {\n                    return Err(invalid(\n                        \"field-chain intermediate is not an object reference\",\n                    ));\n                }\n            }\n        }\n        Err(invalid(\"empty field chain\"))\n    }"
+      }
+    ]
+  }
+}

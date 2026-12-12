@@ -1,0 +1,264 @@
+{
+  "folded_total_sampled_period_ns": 3492461875,
+  "raw_sample_records": 695,
+  "lost_samples_perf_report": 0,
+  "top_self_period_weighted": [
+    {
+      "symbol": "_ZN13heap_snapshot6reader12SnapshotFile7read_at17h4f9bb46e147f97dfE.llvm.8840413562064147648",
+      "sampled_period_ns": 1135678250,
+      "sample_percent": 32.518
+    },
+    {
+      "symbol": "malloc",
+      "sampled_period_ns": 216080375,
+      "sample_percent": 6.187
+    },
+    {
+      "symbol": "heap_parser::compact::read_fields",
+      "sampled_period_ns": 95477375,
+      "sample_percent": 2.734
+    },
+    {
+      "symbol": "heap_snapshot::reader::SnapshotView::object",
+      "sampled_period_ns": 85427125,
+      "sample_percent": 2.446
+    },
+    {
+      "symbol": "_ZN5alloc11collections9vec_deque21VecDeque$LT$T$C$A$GT$9wrap_copy17h72157d434497335bE.llvm.4174691787429283294",
+      "sampled_period_ns": 80402000,
+      "sample_percent": 2.302
+    },
+    {
+      "symbol": "cfree",
+      "sampled_period_ns": 75376875,
+      "sample_percent": 2.158
+    },
+    {
+      "symbol": "heap_snapshot::format::decode_object",
+      "sampled_period_ns": 75376875,
+      "sample_percent": 2.158
+    },
+    {
+      "symbol": "_RNvCsGIExRX8pES_7___rustc11___rdl_alloc",
+      "sampled_period_ns": 70351750,
+      "sample_percent": 2.014
+    },
+    {
+      "symbol": "[libc.so.6 <7f5cc22ab0dd>]",
+      "sampled_period_ns": 65326625,
+      "sample_percent": 1.871
+    },
+    {
+      "symbol": "num_bigint::biguint::convert::from_radix_digits_be",
+      "sampled_period_ns": 65326625,
+      "sample_percent": 1.871
+    },
+    {
+      "symbol": "num_bigint::biguint::convert::<impl num_traits::Num for num_bigint::biguint::BigUint>::from_str_radix",
+      "sampled_period_ns": 60301500,
+      "sample_percent": 1.727
+    },
+    {
+      "symbol": "heap_query_exec::execute::Engine<S>::eval",
+      "sampled_period_ns": 50251250,
+      "sample_percent": 1.439
+    },
+    {
+      "symbol": "[libc.so.6 <7f5cc2388a11>]",
+      "sampled_period_ns": 45226125,
+      "sample_percent": 1.295
+    },
+    {
+      "symbol": "[libc.so.6 <7f5cc22ab7eb>]",
+      "sampled_period_ns": 45226125,
+      "sample_percent": 1.295
+    },
+    {
+      "symbol": "heap_snapshot::format::Section::at",
+      "sampled_period_ns": 45226125,
+      "sample_percent": 1.295
+    },
+    {
+      "symbol": "heap_cli::backend::query::NativeSource::all_fields",
+      "sampled_period_ns": 45226125,
+      "sample_percent": 1.295
+    },
+    {
+      "symbol": "heap_snapshot::reader::SnapshotView::find_object",
+      "sampled_period_ns": 45226125,
+      "sample_percent": 1.295
+    },
+    {
+      "symbol": "<heap_cli::backend::query::NativeSource as heap_query_exec::api::QuerySource>::property",
+      "sampled_period_ns": 40201000,
+      "sample_percent": 1.151
+    },
+    {
+      "symbol": "heap_query_exec::numeric::compare",
+      "sampled_period_ns": 35175875,
+      "sample_percent": 1.007
+    },
+    {
+      "symbol": "[libc.so.6 <7f5cc2388a00>]",
+      "sampled_period_ns": 30150750,
+      "sample_percent": 0.863
+    },
+    {
+      "symbol": "[libc.so.6 <7f5cc22ab485>]",
+      "sampled_period_ns": 30150750,
+      "sample_percent": 0.863
+    },
+    {
+      "symbol": "heap_query_exec::execute::execute",
+      "sampled_period_ns": 30150750,
+      "sample_percent": 0.863
+    },
+    {
+      "symbol": "alloc::collections::btree::append::<impl alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Owned,K,V,alloc::collections::btree::node::marker::LeafOrInternal>>::bulk_push",
+      "sampled_period_ns": 30150750,
+      "sample_percent": 0.863
+    },
+    {
+      "symbol": "<alloc::collections::btree::dedup_sorted_iter::DedupSortedIter<K,V,I> as core::iter::traits::iterator::Iterator>::next",
+      "sampled_period_ns": 30150750,
+      "sample_percent": 0.863
+    },
+    {
+      "symbol": "alloc::vec::Vec<T,A>::push_mut",
+      "sampled_period_ns": 30150750,
+      "sample_percent": 0.863
+    }
+  ],
+  "top_inclusive_period_weighted": [
+    {
+      "symbol": "heapdump",
+      "sampled_period_ns": 3492461875,
+      "sample_percent": 100.0
+    },
+    {
+      "symbol": "std::sys::backtrace::__rust_begin_short_backtrace",
+      "sampled_period_ns": 2597989625,
+      "sample_percent": 74.388
+    },
+    {
+      "symbol": "heap_cli::app::run",
+      "sampled_period_ns": 2597989625,
+      "sample_percent": 74.388
+    },
+    {
+      "symbol": "heapdump::main",
+      "sampled_period_ns": 2597989625,
+      "sample_percent": 74.388
+    },
+    {
+      "symbol": "_ZN3std2rt10lang_start28_$u7b$$u7b$closure$u7d$$u7d$17h447018ef24073765E.llvm.7109866240001759083",
+      "sampled_period_ns": 2597989625,
+      "sample_percent": 74.388
+    },
+    {
+      "symbol": "_RNvNtCs75vJTIYSa2J_3std2rt19lang_start_internal",
+      "sampled_period_ns": 2597989625,
+      "sample_percent": 74.388
+    },
+    {
+      "symbol": "heap_cli::backend::query::execute",
+      "sampled_period_ns": 2597989625,
+      "sample_percent": 74.388
+    },
+    {
+      "symbol": "[libc.so.6 <7f5cc222a1c9>]",
+      "sampled_period_ns": 2597989625,
+      "sample_percent": 74.388
+    },
+    {
+      "symbol": "heap_query_exec::execute::execute",
+      "sampled_period_ns": 2597989625,
+      "sample_percent": 74.388
+    },
+    {
+      "symbol": "main",
+      "sampled_period_ns": 2597989625,
+      "sample_percent": 74.388
+    },
+    {
+      "symbol": "__libc_start_main",
+      "sampled_period_ns": 2592964500,
+      "sample_percent": 74.245
+    },
+    {
+      "symbol": "_start",
+      "sampled_period_ns": 2537688125,
+      "sample_percent": 72.662
+    },
+    {
+      "symbol": "heap_query_exec::execute::Engine<S>::eval",
+      "sampled_period_ns": 2251256000,
+      "sample_percent": 64.46
+    },
+    {
+      "symbol": "<heap_cli::backend::query::NativeSource as heap_query_exec::api::QuerySource>::property",
+      "sampled_period_ns": 2040200750,
+      "sample_percent": 58.417
+    },
+    {
+      "symbol": "heap_snapshot::reader::SnapshotView::object",
+      "sampled_period_ns": 1597989750,
+      "sample_percent": 45.755
+    },
+    {
+      "symbol": "_ZN13heap_snapshot6reader12SnapshotFile7read_at17h4f9bb46e147f97dfE.llvm.8840413562064147648",
+      "sampled_period_ns": 1356783750,
+      "sample_percent": 38.849
+    },
+    {
+      "symbol": "heap_snapshot::reader::SnapshotView::find_object",
+      "sampled_period_ns": 1301507375,
+      "sample_percent": 37.266
+    },
+    {
+      "symbol": "heap_cli::backend::query::NativeSource::all_fields",
+      "sampled_period_ns": 557788875,
+      "sample_percent": 15.971
+    },
+    {
+      "symbol": "heap_snapshot::reader::SnapshotView::field_values",
+      "sampled_period_ns": 447236125,
+      "sample_percent": 12.806
+    },
+    {
+      "symbol": "heap_parser::compact::read_fields",
+      "sampled_period_ns": 417085375,
+      "sample_percent": 11.942
+    },
+    {
+      "symbol": "cfree",
+      "sampled_period_ns": 351758750,
+      "sample_percent": 10.072
+    },
+    {
+      "symbol": "malloc",
+      "sampled_period_ns": 346733625,
+      "sample_percent": 9.928
+    },
+    {
+      "symbol": "heap_parser::read_value",
+      "sampled_period_ns": 311557750,
+      "sample_percent": 8.921
+    },
+    {
+      "symbol": "<core::iter::adapters::filter_map::FilterMap<I,F> as core::iter::traits::iterator::Iterator>::next",
+      "sampled_period_ns": 266331625,
+      "sample_percent": 7.626
+    },
+    {
+      "symbol": "num_bigint::bigint::convert::<impl num_traits::Num for num_bigint::bigint::BigInt>::from_str_radix",
+      "sampled_period_ns": 165829125,
+      "sample_percent": 4.748
+    }
+  ],
+  "notes": "CPU-clock folded weights are sampled period nanoseconds, not event counts. Each stack counts once per frame for inclusive; never sum inclusive percentages. Not wall-time shares.",
+  "flamegraph_repository": "https://github.com/brendangregg/FlameGraph",
+  "flamegraph_commit": "41fee1f99f9276008b7cd112fca19dc3ea84ac32",
+  "flamegraph_script_license": "CDDL-1.0 (script headers; docs/cddl1.txt)",
+  "perf_capture_log": "[ perf record: Woken up 11 times to write data ]\n[ perf record: Captured and wrote 5.614 MB /root/code/heapdump-rs-worktrees/cli-analyzer/tools/profiling/native/evidence/20261212-after-w2/long-max/perf.data (695 samples) ]\n"
+}
