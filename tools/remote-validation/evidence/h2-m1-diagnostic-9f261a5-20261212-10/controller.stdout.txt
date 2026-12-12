@@ -1,0 +1,1 @@
+M1 n=1 diagnostic and full functional/wholefile gate PASS; no comparative performance claim

@@ -1,0 +1,15 @@
+[
+  {
+    "sample": 1,
+    "kind": "candidate-only fresh import",
+    "metrics": {
+      "wall_seconds": 51.57,
+      "user_seconds": 27.77,
+      "system_seconds": 22.21,
+      "peak_rss_kib": 6211964
+    },
+    "database": "/root/heapdump-rs-validation/20261212/runs/h2-m1-diagnostic-9f261a5-20261212-10/only-file/heap.native",
+    "database_bytes": 16946302855,
+    "database_sha256": "87f71154c750e344ac956894b22e869e390bdd709ea1bbdca56614243e0e6caa"
+  }
+]

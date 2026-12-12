@@ -1,0 +1,21 @@
+{
+  "pass_gate": true,
+  "objects": 32336395,
+  "edges": 77838532,
+  "h2_classes": 136,
+  "max_result": {
+    "items": [
+      {
+        "address": "12885736432",
+        "value": "9223372036854775807"
+      }
+    ],
+    "next_cursor": null,
+    "next_offset": null,
+    "scanned_rows": "6266176",
+    "truncated": false
+  },
+  "source_private_unlinked": true,
+  "source_independent_only_file": true,
+  "wholefile_sha256": "87f71154c750e344ac956894b22e869e390bdd709ea1bbdca56614243e0e6caa"
+}

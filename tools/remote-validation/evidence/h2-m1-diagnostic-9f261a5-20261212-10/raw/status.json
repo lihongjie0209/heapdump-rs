@@ -1,0 +1,8 @@
+{
+  "status": "single-candidate-diagnostic-pass",
+  "samples": 1,
+  "no_causal_ratio": true,
+  "no_mat_comparison": true,
+  "no_query_timing_claim": true,
+  "old_artifacts_deleted": false
+}
