@@ -33,6 +33,7 @@ jobs:
       - run: cargo clippy --workspace --all-targets --no-default-features --locked -j 2 -- -D warnings
       - run: cargo test --workspace --no-default-features --locked -j 2
       - run: python3 -m unittest discover -s tools/benchmark -p 'test_*.py'
+      - run: python3 -m unittest discover -s tools/release -p 'test_*.py'
       - name: Release binary and dependency checks
         run: tools/build/release.sh
       - name: Cross-process and publication fault checks

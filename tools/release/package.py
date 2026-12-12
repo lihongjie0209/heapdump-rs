@@ -21,6 +21,32 @@ def digest(path):
     with path.open('rb') as file:
         return hashlib.file_digest(file, 'sha256').hexdigest()
 
+def license_paths(dependency):
+    base = Path(dependency['manifest_path']).parent
+    paths = {p for p in base.iterdir() if p.is_file() and p.name.upper().startswith(('LICENSE', 'COPYING', 'NOTICE'))}
+    if dependency.get('license_file'):
+        paths.add(base/dependency['license_file'])
+    if paths:
+        return paths
+    # objc2's published crates link a workspace license declaration that is not
+    # included in the crate archive. Pin the exact upstream revision, retain its
+    # statement, and include the standard MIT permission text without inventing
+    # copyright notices or silently omitting the license.
+    fallback_root = ROOT/'tools/release/licenses'
+    records = json.loads((fallback_root/'sources.json').read_text())
+    row = next((r for r in records if (r['name'], r['version']) == (dependency['name'], dependency['version'])), None)
+    if row is None:
+        raise RuntimeError(f"missing license text: {dependency['name']}")
+    vcs = json.loads((base/'.cargo_vcs_info.json').read_text())
+    if vcs['git']['sha1'] != row['commit'] or 'MIT' not in dependency.get('license', ''):
+        raise RuntimeError('license fallback upstream revision/license mismatch')
+    for field, checksum in [('file', 'sha256'), ('permission_file', 'permission_sha256')]:
+        path = fallback_root/row[field]
+        if digest(path) != row[checksum]:
+            raise RuntimeError('license fallback checksum mismatch')
+        paths.add(path)
+    return paths
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--target', required=True)
@@ -49,13 +75,8 @@ def main():
         for dependency in sorted(metadata['packages'], key=lambda p: (p['name'], p['version'])):
             if not dependency.get('source'):
                 continue
-            base = Path(dependency['manifest_path']).parent
             licenses.append(f"\n## {dependency['name']} {dependency['version']}\n\nSPDX: {dependency.get('license') or 'See license text'}\n")
-            paths = {p for p in base.iterdir() if p.is_file() and p.name.upper().startswith(('LICENSE', 'COPYING', 'NOTICE'))}
-            if dependency.get('license_file'):
-                paths.add(base/dependency['license_file'])
-            if not paths:
-                raise RuntimeError(f"missing license text: {dependency['name']}")
+            paths = license_paths(dependency)
             for index, path in enumerate(sorted(paths)):
                 raw_license = package/'licenses'/f"{dependency['name']}-{dependency['version']}"/f'{index}-{path.name}'
                 raw_license.parent.mkdir(parents=True, exist_ok=True)
