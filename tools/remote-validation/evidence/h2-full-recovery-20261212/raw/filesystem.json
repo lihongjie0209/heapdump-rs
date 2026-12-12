@@ -1,0 +1,11 @@
+{
+  "argv": [
+    "findmnt",
+    "--json",
+    "--target",
+    "/root/heapdump-rs-validation/20261212/runs/h2-full-fe26294-20261212-pairs01"
+  ],
+  "exit_code": 0,
+  "stdout": "{\n   \"filesystems\": [\n      {\n         \"target\": \"/\",\n         \"source\": \"/dev/sde\",\n         \"fstype\": \"ext4\",\n         \"options\": \"rw,relatime,discard,errors=remount-ro,data=ordered\"\n      }\n   ]\n}\n",
+  "stderr": ""
+}

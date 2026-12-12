@@ -1,0 +1,20 @@
+
+[INFO] Started opening dump /root/heapdump-rs-validation/20261212/runs/h2-full-fe26294-20261212-pairs01/01-mat/heap.hprof at 2026-12-12T10:52:29.425535567Z[UTC]
+[Task: Reopening parsed heap dump file
+[.........]
+
+Subtask: Single Query
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+SELECT v.@objectAddress AS address, v.value AS value FROM org.h2.value.ValueBigint v WHERE (v.value = 9223372036854775807L)
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+SELECT v.@objectAddress AS address, v.value AS value FROM org.h2.value.ValueBigint v WHERE (v.value = 9223372036854775807L): Collecting objects of classes
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+SELECT v.@objectAddress AS address, v.value AS value FROM org.h2.value.ValueBigint v WHERE (v.value = 9223372036854775807L): Collecting objects of classes: Checking class org.h2.value.ValueBigint
+[

@@ -1,0 +1,289 @@
+{
+  "artifact_inventory": [
+    {
+      "path": "00-mat/heap.idx.index",
+      "bytes": 246565686
+    },
+    {
+      "path": "00-mat/heap.hprof",
+      "bytes": 9974245298
+    },
+    {
+      "path": "00-mat/heap.i2sv2.index",
+      "bytes": 25476
+    },
+    {
+      "path": "00-mat/heap.threads",
+      "bytes": 3343
+    },
+    {
+      "path": "00-mat/heap.log.index",
+      "bytes": 1375
+    },
+    {
+      "path": "00-mat/heap.a2s.index",
+      "bytes": 48670841
+    },
+    {
+      "path": "00-mat/heap.domOut.index",
+      "bytes": 303821790
+    },
+    {
+      "path": "00-mat/heap.domIn.index",
+      "bytes": 101051584
+    },
+    {
+      "path": "00-mat/heap.index",
+      "bytes": 6410877
+    },
+    {
+      "path": "00-mat/heap.outbound.index",
+      "bytes": 332160735
+    },
+    {
+      "path": "00-mat/heap.o2c.index",
+      "bytes": 101051584
+    },
+    {
+      "path": "00-mat/heap.inbound.index",
+      "bytes": 333410735
+    },
+    {
+      "path": "00-mat/heap.o2ret.index",
+      "bytes": 219250889
+    },
+    {
+      "path": "00-mat/heap.o2hprof.index",
+      "bytes": 257254334
+    },
+    {
+      "path": "01-mat/heap.idx.index",
+      "bytes": 246565686
+    },
+    {
+      "path": "01-mat/heap.hprof",
+      "bytes": 9974245298
+    },
+    {
+      "path": "01-mat/heap.i2sv2.index",
+      "bytes": 25476
+    },
+    {
+      "path": "01-mat/heap.threads",
+      "bytes": 3343
+    },
+    {
+      "path": "01-mat/heap.log.index",
+      "bytes": 1374
+    },
+    {
+      "path": "01-mat/heap.a2s.index",
+      "bytes": 48670841
+    },
+    {
+      "path": "01-mat/heap.domOut.index",
+      "bytes": 303821790
+    },
+    {
+      "path": "01-mat/heap.domIn.index",
+      "bytes": 101051584
+    },
+    {
+      "path": "01-mat/heap.index",
+      "bytes": 6410877
+    },
+    {
+      "path": "01-mat/heap.outbound.index",
+      "bytes": 332160735
+    },
+    {
+      "path": "01-mat/heap.o2c.index",
+      "bytes": 101051584
+    },
+    {
+      "path": "01-mat/heap.inbound.index",
+      "bytes": 333410735
+    },
+    {
+      "path": "01-mat/heap.o2ret.index",
+      "bytes": 219250889
+    },
+    {
+      "path": "01-mat/heap.o2hprof.index",
+      "bytes": 257254334
+    },
+    {
+      "path": "01-native/heap.hprof",
+      "bytes": 9974245298
+    },
+    {
+      "path": "01-native/..import-655eeb8a-5e0d-4465-8c93-4735fb0dcc95.heap.2638680.0.partial",
+      "bytes": 5913968640
+    },
+    {
+      "path": "00-mat/eclipse-workspace/.metadata/.plugins/org.eclipse.core.runtime/.settings/org.eclipse.core.resources.prefs",
+      "bytes": 55
+    },
+    {
+      "path": "00-mat/eclipse-workspace/.metadata/.plugins/org.eclipse.core.resources/.root/.indexes/properties.version",
+      "bytes": 1
+    },
+    {
+      "path": "01-mat/eclipse-workspace/.metadata/.plugins/org.eclipse.core.runtime/.settings/org.eclipse.core.resources.prefs",
+      "bytes": 55
+    },
+    {
+      "path": "01-mat/eclipse-workspace/.metadata/.plugins/org.eclipse.core.resources/.root/.indexes/properties.version",
+      "bytes": 1
+    },
+    {
+      "path": "01-native/catalog/catalog.lock",
+      "bytes": 0
+    },
+    {
+      "path": "00-native/independent/heap.native",
+      "bytes": 16816912926
+    },
+    {
+      "path": "00-native/catalog/catalog.json",
+      "bytes": 448
+    },
+    {
+      "path": "00-native/catalog/catalog.lock",
+      "bytes": 0
+    }
+  ],
+  "owned_processes": [],
+  "small_identity": {
+    "/root/heapdump-rs-validation/20261212/bin/heapdump-fe26294": "5b1d2d2905f1e38cdcd46e28bda90f6a35fa77672478c20eed1d05cb6468da7a",
+    "/root/heapdump-rs-validation/20261212/tools/remote-validation/fresh_h2_large.py": "b15882e4a6167b4eb43d13a60e5cd5af9ea74201a1f80bddec004d4574bbc8ed"
+  },
+  "evidence_sha256": {
+    "01-mat-longmax.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "00-native-independent-metadata.json": "a7eabbb8b33c57ff9a87d8bd0a418e4252ea2372de629cdb2218bfa1db8951d0",
+    "00-native-import.stdout.txt": "64efde2cb2a13f53eab2b2c0a8e7191c3275be554fe199548c3dbec887c22616",
+    "00-native-longmax-page0.memory.csv": "6fe9b1952c2a628eab06459903497f7775417afa125c959b8c3310fbdc7e5ec8",
+    "00-native-longmax-page0.time.json": "971e8d63a652833fb991a998c8429e0b96442d03d153884b0d5c5e319e6cd6ba",
+    "filesystem.json": "e46335c69f81d4a4184dc212fc76f165f46f3c31494e187fb834cc71e3e5103f",
+    "00-native-histogram.memory.csv": "25324e10353a577a4c15170cf84e5fe02aad5350db2d83372b1874c029e38eb1",
+    "00-mat-workflow.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "samples.json": "680ea73ceb61c098e74348cf2890cc3212b6429a13898bdacfdbcadfd2bf7f22",
+    "01-mat-workflow.zip": "0bff0152080cb73aae2a8ff529a68d62cd011bb81a37979f7f152f07c02bea79",
+    "00-native-source-removed-page0.stdout.txt": "ce5d4a2a6ddb1a29dfadf6f0b52969d167099399502b7467033491e94dc4cbd5",
+    "00-native-source-removed-page0.memory.csv": "3f9f5e3d96f53a4a50c14916bc2cb16e6926f4bed2959a2b6d3a17d22545cd25",
+    "commands.json": "b06abb6b80602792d3bf44b086d0848fd4c532df827bafed2b7393ce2493dc75",
+    "00-native-independent-info.memory.csv": "453eab490cada07ea83aa4fbf292827cbb7c48a596c020bcaa91aa26a1404f76",
+    "01-mat-longmax.memory.csv": "36e661182b9d3c732fc8bc8f6b0a02c8011b21855b83970b0532a486152ed308",
+    "00-native-independent-info.stdout.txt": "f397ead392d60382f73139d20c04a9e47a3f0afd41c4f7e767dd3636e7a14660",
+    "01-native-import.time.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "00-mat-longmax.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "00-native-source-removed-page0.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "00-mat-longmax.memory.csv": "d66b4d39abef1bfadc15b71fa3c50b0d6f6cec5e09a732bef01ae0d09c4f45b9",
+    "00-native-import.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "00-native-histogram.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "01-mat-workflow.memory.csv": "9249f89f0abce628803e5bcec7e3453d33d7805f96b32dba331b9202c02b5bf6",
+    "01-mat-longmax.time.json": "c05bacedf0fbad4014911e401c6ac2e967a8762977b2524e4078a9c6e0e001a9",
+    "01-mat-workflow.stdout.txt": "30ead744039b1249104374987fe849d726c9e8c73de6f21b7e46e18ee7c121ad",
+    "01-mat-longmax.stdout.txt": "a6b433d10684d3973b2ca91695805096793c1ff6d1abfeaf99f6f38681977e66",
+    "00-native-histogram.stdout.txt": "0846209b31e72ff8bbbae5985b240aaa30d7301bee00937b77ea81701919062f",
+    "00-mat-workflow.zip": "e18dbb9dd0f43dfe89077b72f4829bab342cc4658501302577e659cca199bf86",
+    "01-mat-workflow.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "01-native-import.memory.csv": "47c36f05fa604128f8233f620864578ada5e3512db2913c0dc69909e88581508",
+    "01-mat-longmax.zip": "26be89ef90b17a79285f473ad9088b0b7aaaefeb88e7065f6106c4929a49ef06",
+    "00-mat-longmax.stdout.txt": "1f915c41aad98370c2806cb7361b49f8880b483cbfc2eb1ceb069b5b5d743df8",
+    "00-native-histogram.time.json": "f2102f650959d701f6d5ee3e860bc79f1200836856d1ea8ce110e0a35ad4e9dc",
+    "01-native-import.stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "00-native-import.time.json": "3e58624727e9a559546c99b35816c79ff8af58c3d3544747e9c2b05f717149b8",
+    "01-mat-workflow.time.json": "58d9f09629303d3f4992537a843653309825003d49dfef49fa3a72f920a38305",
+    "cpu.json": "ad6aa85f0ec168c54f170ebfba6ccafe9fccd9720b9a9c359adb68cb6b4603c0",
+    "01-native-import.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "java-version.json": "d7b9f1a8fcc1e5be32ec258f2f06ef704559f7c92fb36548db5a8f2b3b8a1764",
+    "00-mat-workflow.memory.csv": "daee9d097d39f01dcfb06c9638851f177458e821fe47a329dc1131b47425ab22",
+    "00-native-longmax-page0.stdout.txt": "ce5d4a2a6ddb1a29dfadf6f0b52969d167099399502b7467033491e94dc4cbd5",
+    "identity.json": "73330f0bc543e8c13c000985ecd61cb7131e4d0358b593e09efd5a87b19d5cf0",
+    "00-native-independent-info.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "pair0-gate.json": "130e381aa6d5a4c53c0efcc2f155f45c137f66ec147dfcc8915d9ab1659d8571",
+    "00-native-longmax-page0.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "00-native-import.memory.csv": "442e298164b109cc477ae252c485ac6b5e827105be53a0727c4ce18d45cb58dd",
+    "00-mat-longmax.zip": "ce6c08225e9821b47d644fa83ae549115749e2f6f47525e1bee50c1428c8f541",
+    "00-mat-workflow.time.json": "3326787829860b382732455305a7ab9ee73d8e4748e341549008b54ce20e1324",
+    "00-native-independent-info.time.json": "cc99cd87cdf4bc4ca454ebaf36137f3e4093cfa5812d6e2fa0678244e73f9f7e",
+    "00-mat-workflow.stdout.txt": "69cc900cb78ced6cb16a4b41b7e5992966790ed135930ab327acfc5d6fdd289d",
+    "00-native-source-removed-page0.time.json": "ea46dd62a0e990cffbf1dc35512943ca6a240eb43fa97cdb15b34c1c7ae1c5c8",
+    "00-mat-longmax.time.json": "e57905e02d275831c75e38fb177a237b42e0ce563fcad633bcb59de04f594d8a",
+    "00-mat-longmax-report/styles-dark.css": "14e69e938c29264fa66c8423de82e060e90ebb6ee0cbf410a0ed9e07c01afc8e",
+    "00-mat-longmax-report/styles.css": "8ab0d1f599e8c4674a150a2248a5fcac32f34a7b04f4bcdb01a80fb79d94d392",
+    "00-mat-longmax-report/index.html": "006f5fbe1f20f63f602d6fb490a3c321f72ef414000e7e07ddd9192b409ebcf7",
+    "00-mat-longmax-report/toc.html": "e6d36efaffdb32f2156f3815d012a3b8a66617f932b28df5e1d92c4ce6276e80",
+    "00-mat-longmax-report/code.js": "48eb97620b06c94124342440ac292cc93521d22ac9183c2f8184122f1477bfe3",
+    "00-mat-workflow-report/styles-dark.css": "14e69e938c29264fa66c8423de82e060e90ebb6ee0cbf410a0ed9e07c01afc8e",
+    "00-mat-workflow-report/styles.css": "8ab0d1f599e8c4674a150a2248a5fcac32f34a7b04f4bcdb01a80fb79d94d392",
+    "00-mat-workflow-report/index.html": "c7a53a3a25f89d7a2c02144cbb4600a886cd3fa798f8bd8c5889a755d059baad",
+    "00-mat-workflow-report/toc.html": "e6d36efaffdb32f2156f3815d012a3b8a66617f932b28df5e1d92c4ce6276e80",
+    "00-mat-workflow-report/code.js": "48eb97620b06c94124342440ac292cc93521d22ac9183c2f8184122f1477bfe3",
+    "01-mat-longmax-report/styles-dark.css": "14e69e938c29264fa66c8423de82e060e90ebb6ee0cbf410a0ed9e07c01afc8e",
+    "01-mat-longmax-report/styles.css": "8ab0d1f599e8c4674a150a2248a5fcac32f34a7b04f4bcdb01a80fb79d94d392",
+    "01-mat-longmax-report/index.html": "006f5fbe1f20f63f602d6fb490a3c321f72ef414000e7e07ddd9192b409ebcf7",
+    "01-mat-longmax-report/toc.html": "e6d36efaffdb32f2156f3815d012a3b8a66617f932b28df5e1d92c4ce6276e80",
+    "01-mat-longmax-report/code.js": "48eb97620b06c94124342440ac292cc93521d22ac9183c2f8184122f1477bfe3",
+    "01-mat-workflow-report/styles-dark.css": "14e69e938c29264fa66c8423de82e060e90ebb6ee0cbf410a0ed9e07c01afc8e",
+    "01-mat-workflow-report/styles.css": "8ab0d1f599e8c4674a150a2248a5fcac32f34a7b04f4bcdb01a80fb79d94d392",
+    "01-mat-workflow-report/index.html": "c7a53a3a25f89d7a2c02144cbb4600a886cd3fa798f8bd8c5889a755d059baad",
+    "01-mat-workflow-report/toc.html": "e6d36efaffdb32f2156f3815d012a3b8a66617f932b28df5e1d92c4ce6276e80",
+    "01-mat-workflow-report/code.js": "48eb97620b06c94124342440ac292cc93521d22ac9183c2f8184122f1477bfe3",
+    "00-mat-longmax-report/pages/Query_Command2.txt": "0d71de285eaf2f4b179f6fe1c0dc9eabcb47c607dfd4d2a25464ffac7d751674",
+    "00-mat-longmax-report/img/nochildren.gif": "f6ea2d00aa960ee68d04e0999c6a1b240b23f3bc2cab8fc5769f0bb3a5843cda",
+    "00-mat-longmax-report/img/line.gif": "b4e8526a5f2d2780756f1b817e73d8e292e9d1c64209b4c796c817bdc57e3804",
+    "00-mat-longmax-report/img/corner.gif": "c1711a529e1876b7e3506a04d2281bfb95ed375aade6ea6e5399a581c96be5cb",
+    "00-mat-longmax-report/img/success.gif": "a75711b92f9c19073a473853782b3e852c4c69d6d9c9fbf924267eb63fd256a6",
+    "00-mat-longmax-report/img/fork.gif": "a9abba6e51371270672c2505d1a14fac3c89866519ba20f95c8198ee6d9af4ac",
+    "00-mat-longmax-report/img/closed.gif": "7687c15b4f23a9dfd9c5061791598965e42152e755c881b8c7197eb3e65cbb3f",
+    "00-mat-longmax-report/img/open.gif": "5c4349f877de221ea32838f6da63f74550fb9c2a3a88f3dbe921cfd02144e9b6",
+    "00-mat-longmax-report/img/error.gif": "8a2c930c7cb7af817afe9450e0d17c4e5578a3b0b544683f9ca4a97c373bbcac",
+    "00-mat-longmax-report/img/empty.gif": "c3f8e6b8505d336e2d3fe527a48a9e46393e4062dacdd5dc15f999b300124c36",
+    "00-mat-longmax-report/img/warning.gif": "b154600e0efe8d14fbf008d46a49582251a83e3506b13aedad26ebf7410676d6",
+    "00-mat-longmax-report/img/opened.gif": "ae17742aaf5324e7505e10710fae50dd7b5f257d671bb6835eb555acb2ea8010",
+    "00-mat-workflow-report/pages/Query_Command2.txt": "3b77873a7af6df1188a2049071675d0f7268a085a0db2fab0f7ab06d5b42da70",
+    "00-mat-workflow-report/img/nochildren.gif": "f6ea2d00aa960ee68d04e0999c6a1b240b23f3bc2cab8fc5769f0bb3a5843cda",
+    "00-mat-workflow-report/img/line.gif": "b4e8526a5f2d2780756f1b817e73d8e292e9d1c64209b4c796c817bdc57e3804",
+    "00-mat-workflow-report/img/corner.gif": "c1711a529e1876b7e3506a04d2281bfb95ed375aade6ea6e5399a581c96be5cb",
+    "00-mat-workflow-report/img/success.gif": "a75711b92f9c19073a473853782b3e852c4c69d6d9c9fbf924267eb63fd256a6",
+    "00-mat-workflow-report/img/fork.gif": "a9abba6e51371270672c2505d1a14fac3c89866519ba20f95c8198ee6d9af4ac",
+    "00-mat-workflow-report/img/closed.gif": "7687c15b4f23a9dfd9c5061791598965e42152e755c881b8c7197eb3e65cbb3f",
+    "00-mat-workflow-report/img/open.gif": "5c4349f877de221ea32838f6da63f74550fb9c2a3a88f3dbe921cfd02144e9b6",
+    "00-mat-workflow-report/img/error.gif": "8a2c930c7cb7af817afe9450e0d17c4e5578a3b0b544683f9ca4a97c373bbcac",
+    "00-mat-workflow-report/img/empty.gif": "c3f8e6b8505d336e2d3fe527a48a9e46393e4062dacdd5dc15f999b300124c36",
+    "00-mat-workflow-report/img/warning.gif": "b154600e0efe8d14fbf008d46a49582251a83e3506b13aedad26ebf7410676d6",
+    "00-mat-workflow-report/img/opened.gif": "ae17742aaf5324e7505e10710fae50dd7b5f257d671bb6835eb555acb2ea8010",
+    "01-mat-longmax-report/pages/Query_Command2.txt": "0d71de285eaf2f4b179f6fe1c0dc9eabcb47c607dfd4d2a25464ffac7d751674",
+    "01-mat-longmax-report/img/nochildren.gif": "f6ea2d00aa960ee68d04e0999c6a1b240b23f3bc2cab8fc5769f0bb3a5843cda",
+    "01-mat-longmax-report/img/line.gif": "b4e8526a5f2d2780756f1b817e73d8e292e9d1c64209b4c796c817bdc57e3804",
+    "01-mat-longmax-report/img/corner.gif": "c1711a529e1876b7e3506a04d2281bfb95ed375aade6ea6e5399a581c96be5cb",
+    "01-mat-longmax-report/img/success.gif": "a75711b92f9c19073a473853782b3e852c4c69d6d9c9fbf924267eb63fd256a6",
+    "01-mat-longmax-report/img/fork.gif": "a9abba6e51371270672c2505d1a14fac3c89866519ba20f95c8198ee6d9af4ac",
+    "01-mat-longmax-report/img/closed.gif": "7687c15b4f23a9dfd9c5061791598965e42152e755c881b8c7197eb3e65cbb3f",
+    "01-mat-longmax-report/img/open.gif": "5c4349f877de221ea32838f6da63f74550fb9c2a3a88f3dbe921cfd02144e9b6",
+    "01-mat-longmax-report/img/error.gif": "8a2c930c7cb7af817afe9450e0d17c4e5578a3b0b544683f9ca4a97c373bbcac",
+    "01-mat-longmax-report/img/empty.gif": "c3f8e6b8505d336e2d3fe527a48a9e46393e4062dacdd5dc15f999b300124c36",
+    "01-mat-longmax-report/img/warning.gif": "b154600e0efe8d14fbf008d46a49582251a83e3506b13aedad26ebf7410676d6",
+    "01-mat-longmax-report/img/opened.gif": "ae17742aaf5324e7505e10710fae50dd7b5f257d671bb6835eb555acb2ea8010",
+    "01-mat-workflow-report/pages/Query_Command2.txt": "3b77873a7af6df1188a2049071675d0f7268a085a0db2fab0f7ab06d5b42da70",
+    "01-mat-workflow-report/img/nochildren.gif": "f6ea2d00aa960ee68d04e0999c6a1b240b23f3bc2cab8fc5769f0bb3a5843cda",
+    "01-mat-workflow-report/img/line.gif": "b4e8526a5f2d2780756f1b817e73d8e292e9d1c64209b4c796c817bdc57e3804",
+    "01-mat-workflow-report/img/corner.gif": "c1711a529e1876b7e3506a04d2281bfb95ed375aade6ea6e5399a581c96be5cb",
+    "01-mat-workflow-report/img/success.gif": "a75711b92f9c19073a473853782b3e852c4c69d6d9c9fbf924267eb63fd256a6",
+    "01-mat-workflow-report/img/fork.gif": "a9abba6e51371270672c2505d1a14fac3c89866519ba20f95c8198ee6d9af4ac",
+    "01-mat-workflow-report/img/closed.gif": "7687c15b4f23a9dfd9c5061791598965e42152e755c881b8c7197eb3e65cbb3f",
+    "01-mat-workflow-report/img/open.gif": "5c4349f877de221ea32838f6da63f74550fb9c2a3a88f3dbe921cfd02144e9b6",
+    "01-mat-workflow-report/img/error.gif": "8a2c930c7cb7af817afe9450e0d17c4e5578a3b0b544683f9ca4a97c373bbcac",
+    "01-mat-workflow-report/img/empty.gif": "c3f8e6b8505d336e2d3fe527a48a9e46393e4062dacdd5dc15f999b300124c36",
+    "01-mat-workflow-report/img/warning.gif": "b154600e0efe8d14fbf008d46a49582251a83e3506b13aedad26ebf7410676d6",
+    "01-mat-workflow-report/img/opened.gif": "ae17742aaf5324e7505e10710fae50dd7b5f257d671bb6835eb555acb2ea8010"
+  },
+  "guest_disk": {
+    "total": 1081101176832,
+    "used": 305622147072,
+    "free": 720486674432
+  },
+  "mount": "{\n   \"filesystems\": [\n      {\n         \"target\": \"/\",\n         \"source\": \"/dev/sde\",\n         \"fstype\": \"ext4\",\n         \"options\": \"rw,relatime,discard,errors=remount-ro,data=ordered\"\n      }\n   ]\n}\n"
+}
