@@ -6,18 +6,18 @@
 
 原生实现闭环及标签修复已在 `6ef8d8a` 集成，105项工作区测试通过，五次独立真实规模导入/精确签名验收完成。导入和内存改善、通用字段查询退化，见[NATIVE_PERFORMANCE_REPORT.md](NATIVE_PERFORMANCE_REPORT.md)。按用户最新要求不做旧格式兼容；DuckDB已退出当前工作区、依赖与CI。
 
-## 新一轮双Agent优化（进行中）
+## 新一轮双Agent优化（已完成并独立验证）
 
-用户已明确要求内存/速度两个独立Agent。HERDR新工作区perf-memory（wCC）与perf-speed（wCD）均从main620849b建立，保留旧工作区及未提交内容。内存线导入事实压缩契约、速度线私有整数compare单项已经root批准；root负责独立测试和整合。具体边界与只读大样本/小样本完整pipeline验证见[PARALLEL_PERFORMANCE_PLAN.md](PARALLEL_PERFORMANCE_PLAN.md)。以下保留上一轮已完成基线与测量。
+用户已明确要求内存/速度两个独立Agent。HERDR新工作区perf-memory（wCC）与perf-speed（wCD）均从main620849b建立，保留旧工作区及未提交内容。内存线导入事实压缩契约、速度线私有整数compare单项已经root批准；root负责独立测试和整合。具体边界与只读大样本/小样本完整pipeline验证见[PARALLEL_PERFORMANCE_PLAN.md](PARALLEL_PERFORMANCE_PLAN.md)。新增导入事实64/24字节与opaque行身份已集成；最终139项workspace测试和9项故障检查通过。10GB解析RSS降低30.86%，242MB完整导入RSS降低25.58%，10GB同库查询用时降低17.05%。10GB完整导入仍未复测，不用阶段结果替代。完整结果见[PARALLEL_PERFORMANCE_REPORT.md](PARALLEL_PERFORMANCE_REPORT.md)。以下保留上一轮已完成基线与测量。
 
-## 当前性能迭代状态
+## 上一轮性能迭代状态（历史）
 
-最新代码Q4（`0b163cb`）共127项工作区测试、fmt、all-target clippy、release独立运行及9项故障检查通过。当前格式RHEAP002，采用专用对象/边/CSR/类索引，内嵌原始HPROF；无需Java或DuckDB，不读取旧V1文件。用户允许调整布局与增加索引，不要求旧格式兼容。下文原型相关DuckDB段落仅作为历史。
+该轮代码Q4（`0b163cb`）共127项工作区测试、fmt、all-target clippy、release独立运行及9项故障检查通过。当前格式RHEAP002，采用专用对象/边/CSR/类索引，内嵌原始HPROF；无需Java或DuckDB，不读取旧V1文件。用户允许调整布局与增加索引，不要求旧格式兼容。下文原型相关DuckDB段落仅作为历史。
 
 - 已完成：约9.97GB受控H2实际火焰图，V1/V2类索引、V2/P2去重复校验、Q2句柄复用、Q3单字段读取各三对A/B。Q3在单字段H2类仅小幅1.85%变化，不包装成显著收益。
 - 已完成：M1删除按对象增长的地址HashMap，改用最大约256KiB目录+既有地址列；百万Node导入三对中位1.40→1.19秒，整体RSS不变；六次core与首对全文件SHA通过。离群地址可能导致lookup退化为大桶二分，局部负面样本保留。
 - 已完成：Q4调用方缓冲区与MRU优先缓存搜索三对查询，中位5.21→4.93秒。M1的10GB单次诊断51.57秒/5.924GiB，整个输出与P2参考SHA相同；n=1不替代三对基准，不从历史窗口构造因果倍率。
-- 后续优先级：先用阶段容量/RSS标记验证峰值。现有80字节ObjectFact和40字节EdgeFact按10GB样本N/E仅数组长度就约5.31GiB，应优先压缩临时事实表示、减少事实与构建数组并存；地址目录的极端分布可另做最小改动与独立验证；保留精确结果、取消、原子落盘和完整指纹门槛。查询语言新增特性暂停，静态差异见QUERY.md。
+- 后续优先级：先用阶段容量/RSS标记验证峰值。当时80字节ObjectFact和40字节EdgeFact按10GB样本N/E仅数组长度就约5.31GiB，应优先压缩临时事实表示、减少事实与构建数组并存；地址目录的极端分布可另做最小改动与独立验证；保留精确结果、取消、原子落盘和完整指纹门槛。查询语言新增特性暂停，静态差异见QUERY.md。
 - 远端由用户恢复后已恢复测试。所有重任务持续检查宿主VHD所在D盘物理容量lease与guest资源；禁止仅依赖guest虚拟空余。保留故障和慢样本，不删除已有数据释放空间。
 
 最新结果与限制见[LATEST_PERFORMANCE_REPORT.md](LATEST_PERFORMANCE_REPORT.md)。约3秒/300MiB及MAT 2–3倍目标只在已验收的小样本成立，不能外推10GB负载。

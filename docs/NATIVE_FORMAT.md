@@ -12,8 +12,10 @@ CLI单一匹配类通过128项小页扫描索引，取消检查在每行执行�
 
 构建额外只用4*N_known字节的成员staging加O(C)目录/cursor，在仍拥有对象facts时填充，写完即释放，再进入graph映射与LT。落盘额外约4*N_known字节加小目录；不宣称压缩或无成本。V1/V2真实A/B已完成：10GB H2查询中位10.83→9.88秒，导入基本不变；完整证据与版本边界见[LATEST_PERFORMANCE_REPORT.md](LATEST_PERFORMANCE_REPORT.md)。
 
-当前冻结实现Q4：源码`0b163cb`，二进制SHA256 `a0728a0e6fa50918806d5f56b2211b636dcb9bc79bcd766aebb8326232fe2c75`。127项workspace测试、fmt、clippy与standalone release检查通过。后续M1/Q3/Q4没有改变V2文件字节定义。
+上一轮冻结实现Q4：源码`0b163cb`，二进制SHA256 `a0728a0e6fa50918806d5f56b2211b636dcb9bc79bcd766aebb8326232fe2c75`。127项workspace测试、fmt、clippy与standalone release检查通过。后续M1/Q3/Q4没有改变V2文件字节定义。
 
 构造地址映射改为M1紧凑目录：借用现有排序地址列，以范围高位分桶、桶内二分，最多65537个u32，无对象级HashMap或地址复制；未知地址仍精确返回missing。该目录只用于构建，不落盘。极端离群分布可能使大部分地址落入一个桶，查找仍有O(logN)界限；局部及完整导入A/B均保留负面/慢样本。
 
 查询使用绑定文件与snapshot的ObjectHandle复用已验证事实。`field_value(ordinal)`校验原始记录身份与完整字段布局，只解码目标值；字段名首匹配保持derived-before-base，static取represented class。字段分页和数组接口仍可完整读取。读取底层共享边界校验与32页LRU，对象64字节记录写入栈缓冲区，字段载入调用方缓冲区，不额外构造中间Vec；MRU先搜索，不改变淘汰顺序。原始HPROF、全部CSR及精确分析结果继续保留。
+
+最新内部实现为1eb2c03，最终二进制SHA7394c0698ebd38ec031b28e6b2a02fbd1a840b3ed8c850240aa86ff71a0641bf。V2文件字节定义仍相同；导入暂存改为ImportObjectFact64B/ImportEdgeFact24B（公开读取事实仍80/40B），逐条还原写出，六次小H2整个文件SHA相同。引用ArrayElement导入转换检查u32范围，完整u64地址、Option存在位保留。QueryRow新增可选opaque source_context，仅适配器身份，不是用户列/JSON；普通列与逻辑IR不变。139项workspace测试及9项故障检查通过，新结果见[PARALLEL_PERFORMANCE_REPORT.md](PARALLEL_PERFORMANCE_REPORT.md)。

@@ -38,5 +38,25 @@
     "bytes": 6560,
     "sha256": "ebe124a67a591bb6ce12882699c5079f80f1ec293e26261f53d22210ab5a5389",
     "records": 15
+  },
+  "root-h2-integer-speed-ab-20261212-11.jsonl": {
+    "bytes": 9625,
+    "sha256": "9cc6afd1623145dd340ee9860660c526c6c04ca94576d9ab10bf077a6929c565",
+    "records": 22
+  },
+  "root-h2-parser-memory-ab-20261212-12.jsonl": {
+    "bytes": 10940,
+    "sha256": "bfb319b51bc952db5c5cc093bd7fc465585dd0cd602156f1ab3a72e980c84154",
+    "records": 25
+  },
+  "root-h2-pilot-memory-ab-20261212-14.jsonl": {
+    "bytes": 3915,
+    "sha256": "8f6dbcde28552ddcda8e4376bcab6d99d8ddbf08c9eb31148767009434edb68c",
+    "records": 9
+  },
+  "root-h2-row-context-ab-20261212-13.jsonl": {
+    "bytes": 8668,
+    "sha256": "88dbc9933440632db326181e3618698096989742a5dd555e5b8ee4b2ab0c11b6",
+    "records": 20
   }
 }
