@@ -4,11 +4,17 @@
 
 ## 原生实现当前状态
 
+最终验收版本更新为 `6ef8d8a`，binary SHA-256 `d059c0ad77c3ab19c2e44a4414e00804cd62849d336329484f09fd12eec56f41`。105项工作区测试、fmt/Clippy及该二进制9项故障QA通过，QA本地证据 `/tmp/heap-cli-review-lqwbujuc`。原生release保存在 `var/native-6ef8d8a/heapdump`，可执行体8,234,808字节。
+
+独立验收5次新导入与单文件搬迁后精确签名全部通过。大样本导入中位5.77秒、RSS551.39MiB、文件353.39MiB；NULL字段统计30.80秒等通用查询严重退化，尚未达到整体性能目标。[新版中文报告](NATIVE_PERFORMANCE_REPORT.md)及[独立原始报告](../tools/validation/NATIVE_PERFORMANCE_REPORT.md)包含全部样本、查询分布和限制。
+
+以下 `0692c84` 是该版本之前的构建回归记录：其原生独立验收在字段标签差异处停止，随后修复并用新版本重新测量，没有混合两个SHA的样本。
+
 产品源码 `0692c84`：DuckDB退出workspace、Cargo依赖、feature与CI；不提供旧文件读取或迁移。原生导入、单文件关闭重开、source移除后的字段/数组、内置分析命令、SQL/OQL共同IR执行已接通。原生页为固定宽记录，压缩/外排未完成。
 
 已通过 `cargo test --workspace --locked -j2` 共104项（analyzer21、CLI单元9、跨进程6、parser24、查询前端22、独立执行器13、snapshot9）；`cargo fmt --all --check` 与 `cargo clippy --workspace --all-targets --locked -j2 -- -D warnings`通过。路径16组随机图、多策略多预算与dense oracle交叉验证；孤立UTF16 surrogate与真实U+FFFD不再错误等同；取消贯通索引/弱分析/执行器。
 
-release及独立三规模新存储验收正在执行。结果将单列，不回填旧报告。原生设计边界见MAT_STORAGE_PLAN.md和crates/heap-snapshot/README.md。
+该旧候选的release及小样本失败证据单独保留；最终三规模结果见上方6ef8d8a报告。原生设计边界见MAT_STORAGE_PLAN.md和crates/heap-snapshot/README.md。
 
 ## 已拒绝的索引时机优化
 

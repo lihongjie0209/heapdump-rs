@@ -20,6 +20,7 @@ target/release/heapdump query app --sql 'SELECT * FROM histogram ORDER BY shallo
 - [原生快照设计与任务状态](docs/MAT_STORAGE_PLAN.md)
 - [验证状态](docs/VALIDATION.md)
 - [性能瓶颈 Top 3](docs/PERFORMANCE_ANALYSIS.md)
+- [原生存储新版性能报告](docs/NATIVE_PERFORMANCE_REPORT.md)
 
 第一版索引使用固定宽记录与有界页缓存；压缩页、外排构建尚未实现。现有查询是明确的 SQL/OQL 子集，不宣称 MAT 全功能兼容。原型性能报告与新版本测量分别保留。
 
