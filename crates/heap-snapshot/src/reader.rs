@@ -1,0 +1,506 @@
+use crate::{Result, SnapshotError, SnapshotFileMetadata, format::*, invalid};
+use heap_model::{FieldValue, Header, HeapValue, HistogramRow, compact::*};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::{HashMap, VecDeque},
+    fs::File,
+    io::{self, Read, Seek, SeekFrom},
+    path::Path,
+    sync::Mutex,
+};
+
+const PAGE: u64 = 16384;
+const CACHE_PAGES: usize = 32;
+/// Maximum records in one public page. Larger requests are rejected, not truncated.
+pub const MAX_PAGE_ITEMS: usize = 65536;
+struct CachedFile {
+    file: File,
+    pages: VecDeque<(u64, Vec<u8>)>,
+}
+/// An immutable self-contained native index file. Opening reads only the directory.
+pub struct SnapshotFile {
+    io: Mutex<CachedFile>,
+    len: u64,
+    pub(crate) directory: Directory,
+}
+/// A borrowed snapshot; records and payload pages are loaded on demand.
+pub struct SnapshotView<'a> {
+    pub(crate) file: &'a SnapshotFile,
+    pub(crate) index: usize,
+}
+impl SnapshotFile {
+    pub fn open(path: &Path) -> Result<Self> {
+        let mut file = File::open(path)?;
+        let len = file.metadata()?.len();
+        if len < HEADER_SIZE + FOOTER_SIZE {
+            return Err(invalid("incomplete snapshot"));
+        }
+        let mut head = [0; 64];
+        file.read_exact(&mut head)?;
+        if &head[..8] != MAGIC {
+            return Err(invalid("not a native heap snapshot"));
+        }
+        let version = u32_at(&head, 8);
+        if version != VERSION {
+            return Err(SnapshotError::UnsupportedVersion(version));
+        }
+        if u64_at(&head, 48) != 1 {
+            return Err(invalid("snapshot is not ready"));
+        }
+        file.seek(SeekFrom::End(-64))?;
+        let mut foot = [0; 64];
+        file.read_exact(&mut foot)?;
+        if &foot[..8] != FOOTER || u32_at(&foot, 8) != VERSION {
+            return Err(invalid("missing completion footer"));
+        }
+        let offset = u64_at(&head, 16);
+        let size = u64_at(&head, 24);
+        if offset != u64_at(&foot, 16)
+            || size != u64_at(&foot, 24)
+            || size > MAX_TOC
+            || offset < HEADER_SIZE
+            || offset.checked_add(size) != Some(len - FOOTER_SIZE)
+        {
+            return Err(invalid("invalid directory bounds"));
+        }
+        let mut bytes = vec![0; usize::try_from(size).map_err(|_| invalid("directory too large"))?];
+        file.seek(SeekFrom::Start(offset))?;
+        file.read_exact(&mut bytes)?;
+        if Sha256::digest(&bytes).as_slice() != &foot[32..64] {
+            return Err(invalid("directory checksum mismatch"));
+        }
+        let directory: Directory = serde_json::from_slice(&bytes)?;
+        if directory.metadata.schema_version != VERSION
+            || directory.metadata.snapshot_count != directory.snapshots.len()
+        {
+            return Err(invalid("inconsistent directory metadata"));
+        }
+        if directory.raw.offset != HEADER_SIZE
+            || directory.raw.width != 1
+            || directory.raw.count != directory.metadata.source_size
+            || u64_at(&head, 32) != directory.raw.offset
+            || u64_at(&head, 40) != directory.raw.count
+        {
+            return Err(invalid("invalid embedded source section"));
+        }
+        let mut intervals = vec![(directory.raw.offset, directory.raw.end()?)];
+        for s in &directory.snapshots {
+            let n = s.objects.count;
+            if n >= u64::from(u32::MAX)
+                || s.objects.width != OBJECT_SIZE
+                || s.edges.width != EDGE_SIZE
+                || s.analysis.width != ANALYSIS_SIZE
+                || s.analysis.count != n
+            {
+                return Err(invalid("invalid object/analysis section shape"));
+            }
+            for sec in [&s.out_offsets, &s.in_offsets] {
+                if sec.width != 8 || sec.count != n + 1 {
+                    return Err(invalid("invalid CSR offsets shape"));
+                }
+            }
+            for sec in [&s.out_edges, &s.in_edges] {
+                if sec.width != 8 || sec.count > s.edges.count {
+                    return Err(invalid("invalid CSR body shape"));
+                }
+            }
+            for sec in s.sections() {
+                intervals.push((sec.offset, sec.end()?));
+            }
+        }
+        intervals.sort_unstable();
+        let mut end = HEADER_SIZE;
+        for (start, finish) in intervals {
+            if start < end || finish < start || finish > offset {
+                return Err(invalid("overlapping or out-of-bounds sections"));
+            }
+            end = finish;
+        }
+        Ok(Self {
+            io: Mutex::new(CachedFile {
+                file,
+                pages: VecDeque::new(),
+            }),
+            len,
+            directory,
+        })
+    }
+    pub fn metadata(&self) -> &SnapshotFileMetadata {
+        &self.directory.metadata
+    }
+    pub fn header(&self) -> &Header {
+        &self.directory.header
+    }
+    pub fn snapshot(&self, index: usize) -> Result<SnapshotView<'_>> {
+        if index >= self.directory.snapshots.len() {
+            return Err(invalid("snapshot index out of bounds"));
+        }
+        Ok(SnapshotView { file: self, index })
+    }
+    pub(crate) fn read_at(&self, offset: u64, len: usize) -> Result<Vec<u8>> {
+        let end = offset
+            .checked_add(len as u64)
+            .ok_or_else(|| invalid("read overflow"))?;
+        if end > self.len {
+            return Err(invalid("read outside snapshot"));
+        }
+        let mut io = self
+            .io
+            .lock()
+            .map_err(|_| invalid("snapshot reader poisoned"))?;
+        let mut output = Vec::with_capacity(len);
+        let mut pos = offset;
+        while pos < end {
+            let page = pos / PAGE * PAGE;
+            let index = io.pages.iter().position(|(p, _)| *p == page);
+            let entry = if let Some(index) = index {
+                io.pages
+                    .remove(index)
+                    .ok_or_else(|| invalid("page cache inconsistency"))?
+            } else {
+                let mut bytes = vec![0; PAGE.min(self.len - page) as usize];
+                io.file.seek(SeekFrom::Start(page))?;
+                io.file.read_exact(&mut bytes)?;
+                (page, bytes)
+            };
+            let start = (pos - page) as usize;
+            let count = (end - pos).min(entry.1.len() as u64 - start as u64) as usize;
+            output.extend_from_slice(&entry.1[start..start + count]);
+            pos += count as u64;
+            io.pages.push_back(entry);
+            if io.pages.len() > CACHE_PAGES {
+                io.pages.pop_front();
+            }
+        }
+        Ok(output)
+    }
+}
+impl SnapshotView<'_> {
+    fn dir(&self) -> &SnapshotDirectory {
+        &self.file.directory.snapshots[self.index]
+    }
+    pub fn metadata(&self) -> &SnapshotMetadata {
+        &self.dir().metadata
+    }
+    pub fn object_count(&self) -> usize {
+        self.dir().objects.count as usize
+    }
+    pub fn object(&self, id: u32) -> Result<ObjectFact> {
+        decode_object(
+            &self
+                .file
+                .read_at(self.dir().objects.at(u64::from(id))?, OBJECT_SIZE as usize)?,
+        )
+    }
+    pub fn objects(&self, start: usize, limit: usize) -> Result<Vec<ObjectFact>> {
+        page_limit(limit)?;
+        let count = self.object_count().saturating_sub(start).min(limit);
+        if count == 0 {
+            return Ok(Vec::new());
+        }
+        let bytes = self.file.read_at(
+            self.dir().objects.at(start as u64)?,
+            count * OBJECT_SIZE as usize,
+        )?;
+        bytes
+            .chunks_exact(OBJECT_SIZE as usize)
+            .map(decode_object)
+            .collect()
+    }
+    pub fn find_object(&self, address: u64) -> Result<Option<u32>> {
+        let (mut lo, mut hi) = (0, self.object_count());
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2;
+            let value = self.object(mid as u32)?.address;
+            if value < address {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
+        }
+        if lo < self.object_count() && self.object(lo as u32)?.address == address {
+            Ok(Some(lo as u32))
+        } else {
+            Ok(None)
+        }
+    }
+    fn edge(&self, id: u64) -> Result<EdgeFact> {
+        decode_edge(
+            &self
+                .file
+                .read_at(self.dir().edges.at(id)?, EDGE_SIZE as usize)?,
+        )
+    }
+    fn number(&self, section: &Section, id: u64) -> Result<u64> {
+        Ok(u64_at(&self.file.read_at(section.at(id)?, 8)?, 0))
+    }
+    fn adjacency(&self, id: u32, incoming: bool) -> Result<(u64, u64, &Section)> {
+        self.object(id)?;
+        let d = self.dir();
+        let (offsets, body) = if incoming {
+            (&d.in_offsets, &d.in_edges)
+        } else {
+            (&d.out_offsets, &d.out_edges)
+        };
+        let start = self.number(offsets, u64::from(id))?;
+        let end = self.number(offsets, u64::from(id) + 1)?;
+        if start > end || end > body.count {
+            return Err(invalid("corrupt CSR bounds"));
+        }
+        Ok((start, end, body))
+    }
+    pub fn references(
+        &self,
+        id: u32,
+        incoming: bool,
+        start: u64,
+        limit: usize,
+        include_weak: bool,
+    ) -> Result<Vec<EdgeFact>> {
+        page_limit(limit)?;
+        let (begin, end, body) = self.adjacency(id, incoming)?;
+        let mut skipped = 0u64;
+        let mut result = Vec::with_capacity(limit.min(1024));
+        for at in begin..end {
+            if result.len() == limit {
+                break;
+            }
+            let edge = self.edge(self.number(body, at)?)?;
+            if include_weak || edge.strength == EdgeStrength::Strong {
+                if skipped < start {
+                    skipped += 1;
+                } else {
+                    result.push(edge);
+                }
+            }
+        }
+        Ok(result)
+    }
+    pub fn reference_count(&self, id: u32, incoming: bool, include_weak: bool) -> Result<u64> {
+        let (begin, end, body) = self.adjacency(id, incoming)?;
+        if include_weak {
+            return Ok(end - begin);
+        }
+        let mut count = 0;
+        for at in begin..end {
+            if self.edge(self.number(body, at)?)?.strength == EdgeStrength::Strong {
+                count += 1;
+            }
+        }
+        Ok(count)
+    }
+    pub fn graph(&self, include_weak: bool) -> Result<DenseGraph> {
+        let mut graph = DenseGraph::default();
+        let n = self.object_count();
+        graph.addresses.reserve(n);
+        graph.shallow_sizes.reserve(n);
+        for start in (0..n).step_by(MAX_PAGE_ITEMS) {
+            for object in self.objects(start, MAX_PAGE_ITEMS)? {
+                graph.addresses.push(object.address);
+                graph.shallow_sizes.push(object.shallow_size);
+            }
+        }
+        let ids: HashMap<u64, u32> = graph
+            .addresses
+            .iter()
+            .enumerate()
+            .map(|(i, a)| (*a, i as u32))
+            .collect();
+        let mut pairs = Vec::new();
+        let mut out = vec![0u64; n + 1];
+        let mut incoming = vec![0u64; n + 1];
+        for start in (0..self.dir().edges.count).step_by(MAX_PAGE_ITEMS) {
+            let count = (self.dir().edges.count - start).min(MAX_PAGE_ITEMS as u64) as usize;
+            let bytes = self
+                .file
+                .read_at(self.dir().edges.at(start)?, count * EDGE_SIZE as usize)?;
+            for b in bytes.chunks_exact(EDGE_SIZE as usize) {
+                let e = decode_edge(b)?;
+                if !include_weak && e.strength == EdgeStrength::Weak {
+                    continue;
+                }
+                if let (Some(&s), Some(&t)) = (ids.get(&e.source), ids.get(&e.target)) {
+                    out[s as usize + 1] += 1;
+                    incoming[t as usize + 1] += 1;
+                    pairs.push((s, t));
+                }
+            }
+        }
+        for i in 0..n {
+            out[i + 1] += out[i];
+            incoming[i + 1] += incoming[i];
+        }
+        graph.out_targets = vec![0; pairs.len()];
+        graph.in_sources = vec![0; pairs.len()];
+        let mut oc = out.clone();
+        let mut ic = incoming.clone();
+        for (s, t) in pairs {
+            graph.out_targets[oc[s as usize] as usize] = t;
+            oc[s as usize] += 1;
+            graph.in_sources[ic[t as usize] as usize] = s;
+            ic[t as usize] += 1;
+        }
+        graph.out_offsets = out;
+        graph.in_offsets = incoming;
+        graph.roots = self
+            .metadata()
+            .roots
+            .iter()
+            .filter(|r| r.kind != "unreachable")
+            .filter_map(|r| ids.get(&r.object_id).copied())
+            .collect();
+        Ok(graph)
+    }
+    pub fn analysis(&self, include_weak: bool) -> Result<DenseAnalysis> {
+        if include_weak {
+            let mut result = heap_analyzer::analyze_dense(&self.graph(true)?, &|| false)?;
+            result.warnings.extend(self.dir().analysis_warnings.clone());
+            return Ok(result);
+        }
+        let mut result = DenseAnalysis {
+            warnings: self.dir().analysis_warnings.clone(),
+            ..DenseAnalysis::default()
+        };
+        for start in (0..self.object_count()).step_by(MAX_PAGE_ITEMS) {
+            let count = (self.object_count() - start).min(MAX_PAGE_ITEMS);
+            let bytes = self.file.read_at(
+                self.dir().analysis.at(start as u64)?,
+                count * ANALYSIS_SIZE as usize,
+            )?;
+            for b in bytes.chunks_exact(ANALYSIS_SIZE as usize) {
+                let parent = u32_at(b, 0);
+                if parent != u32::MAX && parent as usize >= self.object_count() {
+                    return Err(invalid("invalid dominator id"));
+                }
+                if b[4] > 1 {
+                    return Err(invalid("invalid reachable flag"));
+                }
+                let reachable = b[4] != 0;
+                result
+                    .immediate_dominators
+                    .push((parent != u32::MAX).then_some(parent));
+                result.retained_sizes.push(reachable.then(|| u64_at(b, 8)));
+                result.reachable.push(reachable);
+            }
+        }
+        Ok(result)
+    }
+    pub fn histogram(&self) -> Result<Vec<HistogramRow>> {
+        Ok(self.dir().histogram.clone())
+    }
+    pub fn field_values(&self, id: u32, start: u64, limit: usize) -> Result<Vec<FieldValue>> {
+        page_limit(limit)?;
+        let object = self.object(id)?;
+        let mut source = SectionReader {
+            file: self.file,
+            section: &self.file.directory.raw,
+            pos: 0,
+        };
+        Ok(heap_parser::compact::read_fields(
+            &mut source,
+            self.file.header(),
+            self.metadata(),
+            &object,
+            start,
+            limit,
+        )?)
+    }
+    pub fn array_values(&self, id: u32, start: u64, limit: usize) -> Result<Vec<HeapValue>> {
+        page_limit(limit)?;
+        let object = self.object(id)?;
+        let mut source = SectionReader {
+            file: self.file,
+            section: &self.file.directory.raw,
+            pos: 0,
+        };
+        Ok(heap_parser::compact::read_array(
+            &mut source,
+            self.file.header(),
+            &object,
+            start,
+            limit,
+        )?)
+    }
+    pub fn reference_label(&self, edge: &EdgeFact) -> Result<String> {
+        Ok(match edge.site {
+            ReferenceSite::InstanceField(ordinal) => {
+                let id = self
+                    .find_object(edge.source)?
+                    .ok_or_else(|| invalid("missing field source"))?;
+                let object = self.object(id)?;
+                let class = object
+                    .class_address
+                    .ok_or_else(|| invalid("missing field source class"))?;
+                let layout = self
+                    .metadata()
+                    .layouts
+                    .get(&class)
+                    .and_then(|v| v.get(ordinal as usize))
+                    .ok_or_else(|| invalid("missing field layout ordinal"))?;
+                layout.name.clone()
+            }
+            ReferenceSite::StaticField(ordinal) => self
+                .metadata()
+                .classes
+                .get(&edge.source)
+                .and_then(|c| c.static_fields.get(ordinal as usize))
+                .ok_or_else(|| invalid("missing static field ordinal"))?
+                .name
+                .clone(),
+            ReferenceSite::ArrayElement(index) => format!("[{index}]"),
+            ReferenceSite::Class => "<class>".into(),
+            ReferenceSite::Superclass => "<superclass>".into(),
+            ReferenceSite::ClassLoader => "<classLoader>".into(),
+            ReferenceSite::Signers => "<signers>".into(),
+            ReferenceSite::ProtectionDomain => "<protectionDomain>".into(),
+            ReferenceSite::ConstantPool(i) => format!("<constantPool:{i}>"),
+            ReferenceSite::Reserved(i) => format!("<reserved:{i}>"),
+        })
+    }
+}
+fn page_limit(limit: usize) -> Result<()> {
+    if limit > MAX_PAGE_ITEMS {
+        Err(invalid(format!("page limit exceeds {MAX_PAGE_ITEMS}")))
+    } else {
+        Ok(())
+    }
+}
+struct SectionReader<'a> {
+    file: &'a SnapshotFile,
+    section: &'a Section,
+    pos: u64,
+}
+impl Read for SectionReader<'_> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let count = (self.section.count.saturating_sub(self.pos)).min(buf.len() as u64) as usize;
+        if count == 0 {
+            return Ok(0);
+        }
+        let offset = self
+            .section
+            .offset
+            .checked_add(self.pos)
+            .ok_or_else(|| io::Error::other("source offset overflow"))?;
+        let bytes = self.file.read_at(offset, count).map_err(io::Error::other)?;
+        buf[..count].copy_from_slice(&bytes);
+        self.pos += count as u64;
+        Ok(count)
+    }
+}
+impl Seek for SectionReader<'_> {
+    fn seek(&mut self, from: SeekFrom) -> io::Result<u64> {
+        let pos = match from {
+            SeekFrom::Start(v) => i128::from(v),
+            SeekFrom::Current(v) => i128::from(self.pos) + i128::from(v),
+            SeekFrom::End(v) => i128::from(self.section.count) + i128::from(v),
+        };
+        if pos < 0 || pos > i128::from(self.section.count) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "seek outside embedded HPROF",
+            ));
+        }
+        self.pos = pos as u64;
+        Ok(self.pos)
+    }
+}

@@ -1,0 +1,17 @@
+[package]
+name = "heap-snapshot"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+heap-model.workspace = true
+heap-parser.workspace = true
+heap-analyzer.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+sha2 = "0.10"
+
+[lints]
+workspace = true
