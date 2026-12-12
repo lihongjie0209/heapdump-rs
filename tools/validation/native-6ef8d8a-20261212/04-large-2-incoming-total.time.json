@@ -1,0 +1,22 @@
+{
+  "wall_seconds": 3.08,
+  "user_seconds": 2.8,
+  "system_seconds": 0.14,
+  "peak_rss_kib": 8768,
+  "exit_code": 0,
+  "command": [
+    "/root/code/heapdump-rs/var/native-6ef8d8a/heapdump",
+    "--catalog-dir",
+    "/tmp/heap-native-validation-6ef8d8a-20261212/04-large-2/independent-cwd/empty-query-catalog",
+    "--format",
+    "json",
+    "--quiet",
+    "query",
+    "/tmp/heap-native-validation-6ef8d8a-20261212/04-large-2/independent-cwd/heap.heap",
+    "--sql",
+    "SELECT count(*) AS value FROM refs WHERE target = 2161268608"
+  ],
+  "observed_wall_seconds": 3.1061320889857598,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/native-6ef8d8a-20261212/04-large-2-incoming-total.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/native-6ef8d8a-20261212/04-large-2-incoming-total.stderr.log"
+}

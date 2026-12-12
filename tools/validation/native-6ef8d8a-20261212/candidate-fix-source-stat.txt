@@ -1,0 +1,4 @@
+6ef8d8a fix(snapshot): qualify field reference labels by declaring class
+ crates/heap-snapshot/src/reader.rs   | 27 +++++++++-----
+ crates/heap-snapshot/tests/native.rs | 68 +++++++++++++++++++++++++++++++++++-
+ 2 files changed, 85 insertions(+), 10 deletions(-)

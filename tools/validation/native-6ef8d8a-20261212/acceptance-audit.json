@@ -1,0 +1,61 @@
+{
+  "checks": [
+    {
+      "run": "00-small-0",
+      "exact_signature_pass": true,
+      "source_deleted": true,
+      "magic": "RHEAP001",
+      "relocated_file_bytes": 13894317,
+      "relocated_directory_files": [
+        "heap.heap"
+      ]
+    },
+    {
+      "run": "01-medium-0",
+      "exact_signature_pass": true,
+      "source_deleted": true,
+      "magic": "RHEAP001",
+      "relocated_file_bytes": 84796268,
+      "relocated_directory_files": [
+        "heap.heap"
+      ]
+    },
+    {
+      "run": "02-large-0",
+      "exact_signature_pass": true,
+      "source_deleted": true,
+      "magic": "RHEAP001",
+      "relocated_file_bytes": 370559654,
+      "relocated_directory_files": [
+        "heap.heap"
+      ]
+    },
+    {
+      "run": "03-large-1",
+      "exact_signature_pass": true,
+      "source_deleted": true,
+      "magic": "RHEAP001",
+      "relocated_file_bytes": 370559654,
+      "relocated_directory_files": [
+        "heap.heap"
+      ]
+    },
+    {
+      "run": "04-large-2",
+      "exact_signature_pass": true,
+      "source_deleted": true,
+      "magic": "RHEAP001",
+      "relocated_file_bytes": 370559654,
+      "relocated_directory_files": [
+        "heap.heap"
+      ]
+    }
+  ],
+  "completed_native_imports": 5,
+  "large_native_samples": 3,
+  "reference_labels_normalized": false,
+  "final_sha_verified": true,
+  "driver": "unchanged native_validation.py as prepared in20694df",
+  "query_report": "all recorded query time.json extracted; no extra query executions",
+  "cpu_window": "released immediately after final run, only report/evidence/Git work follows"
+}

@@ -1,0 +1,1 @@
+{"code":"OK","data":{"database_path":"/tmp/heap-native-validation-6ef8d8a-20261212/00-small-0/independent-cwd/heap.heap","schema_version":1,"snapshot_count":1,"source_name":"private-source.hprof","source_sha256":"f702c456a32d2b5734931ff9e9ecfccea0eed031fb1d81270c7ec3eb43bdf8d5","source_size":"5773512"},"message":"success"}

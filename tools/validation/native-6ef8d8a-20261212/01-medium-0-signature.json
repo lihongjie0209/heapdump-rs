@@ -1,0 +1,254 @@
+{
+  "summary": {
+    "object_count": "236027",
+    "class_count": "851",
+    "root_count": "810",
+    "reachable_count": "229933",
+    "unreachable_count": "6094",
+    "shallow_size": "9807888"
+  },
+  "histogram": [
+    {
+      "class_id": "2406582584",
+      "class_name": "ScaleFixture$Node",
+      "count": "200000",
+      "shallow_size": "6400000"
+    },
+    {
+      "class_id": "2406582800",
+      "class_name": "ScaleFixture$Node[]",
+      "count": "1",
+      "shallow_size": "800016"
+    }
+  ],
+  "node-count": [
+    {
+      "value": "200000"
+    }
+  ],
+  "null-count": [
+    {
+      "value": "196875"
+    }
+  ],
+  "long-max": [
+    {
+      "value": "9223372036854775807"
+    }
+  ],
+  "long-min": [
+    {
+      "value": "-9223372036854775808"
+    }
+  ],
+  "fields": [
+    {
+      "declaring_class_id": "2406582584",
+      "name": "next",
+      "value": {
+        "type_name": "object",
+        "value": "2406582944"
+      }
+    },
+    {
+      "declaring_class_id": "2406582584",
+      "name": "number",
+      "value": {
+        "type_name": "long",
+        "value": "9223372036854775807"
+      }
+    },
+    {
+      "declaring_class_id": "2406582584",
+      "name": "payload",
+      "value": {
+        "type_name": "object",
+        "value": "2401214432"
+      }
+    },
+    {
+      "declaring_class_id": "2406582584",
+      "name": "shared",
+      "value": {
+        "type_name": "object",
+        "value": "2406582912"
+      }
+    }
+  ],
+  "array": [
+    {
+      "index": "0",
+      "type_name": "long",
+      "value": "-9223372036854775808"
+    },
+    {
+      "index": "1",
+      "type_name": "long",
+      "value": "9007199254740993"
+    },
+    {
+      "index": "2",
+      "type_name": "long",
+      "value": "9223372036854775807"
+    },
+    {
+      "index": "3",
+      "type_name": "long",
+      "value": "0"
+    }
+  ],
+  "incoming-total": [
+    {
+      "value": "11767"
+    }
+  ],
+  "refs-out": [
+    {
+      "class_name": "ScaleFixture$Node",
+      "kind": "instance",
+      "label": "ScaleFixture$Node.next",
+      "shallow_size": "32",
+      "source": "2406582912",
+      "strength": "strong",
+      "target": "2406582944"
+    },
+    {
+      "class_name": "ScaleFixture$Node",
+      "kind": "instance",
+      "label": "ScaleFixture$Node.shared",
+      "shallow_size": "32",
+      "source": "2406582912",
+      "strength": "strong",
+      "target": "2406582912"
+    },
+    {
+      "class_name": "java.lang.Class",
+      "kind": "class",
+      "label": "<class>",
+      "shallow_size": "0",
+      "source": "2406582912",
+      "strength": "strong",
+      "target": "2406582584"
+    },
+    {
+      "class_name": "long[]",
+      "kind": "primitive_array",
+      "label": "ScaleFixture$Node.payload",
+      "shallow_size": "48",
+      "source": "2406582912",
+      "strength": "strong",
+      "target": "2401214432"
+    }
+  ],
+  "refs-in-page": {
+    "count": 20,
+    "truncated": true
+  },
+  "path": {
+    "status": "found",
+    "target": "2406582912",
+    "length": 3
+  },
+  "dominators": [
+    {
+      "object_id": "2147483648",
+      "parent_id": "2406578624",
+      "retained_size": "7350016"
+    },
+    {
+      "object_id": "2399141888",
+      "parent_id": "2406267704",
+      "retained_size": "48"
+    },
+    {
+      "object_id": "2399141936",
+      "parent_id": "2406269752",
+      "retained_size": "48"
+    },
+    {
+      "object_id": "2399141984",
+      "parent_id": "2406271800",
+      "retained_size": "48"
+    },
+    {
+      "object_id": "2399142032",
+      "parent_id": "2406273848",
+      "retained_size": "48"
+    },
+    {
+      "object_id": "2399142080",
+      "parent_id": "2406275896",
+      "retained_size": "48"
+    },
+    {
+      "object_id": "2399142128",
+      "parent_id": "2406277944",
+      "retained_size": "48"
+    },
+    {
+      "object_id": "2399142176",
+      "parent_id": "2406279992",
+      "retained_size": "48"
+    },
+    {
+      "object_id": "2399142224",
+      "parent_id": "2406282040",
+      "retained_size": "48"
+    },
+    {
+      "object_id": "2399142272",
+      "parent_id": "2406284088",
+      "retained_size": "48"
+    },
+    {
+      "object_id": "2399142320",
+      "parent_id": "2406286136",
+      "retained_size": "48"
+    },
+    {
+      "object_id": "2399142368",
+      "parent_id": "2406288184",
+      "retained_size": "48"
+    },
+    {
+      "object_id": "2399142416",
+      "parent_id": "2406290232",
+      "retained_size": "48"
+    },
+    {
+      "object_id": "2399142464",
+      "parent_id": "2406292280",
+      "retained_size": "48"
+    },
+    {
+      "object_id": "2399142512",
+      "parent_id": "2406294328",
+      "retained_size": "48"
+    },
+    {
+      "object_id": "2399142560",
+      "parent_id": "2406296376",
+      "retained_size": "48"
+    },
+    {
+      "object_id": "2399142608",
+      "parent_id": "2406298424",
+      "retained_size": "48"
+    },
+    {
+      "object_id": "2399142656",
+      "parent_id": "2406300472",
+      "retained_size": "48"
+    },
+    {
+      "object_id": "2399142704",
+      "parent_id": "2406302520",
+      "retained_size": "48"
+    },
+    {
+      "object_id": "2399142752",
+      "parent_id": "2406304568",
+      "retained_size": "48"
+    }
+  ]
+}

@@ -1,0 +1,322 @@
+{
+  "samples": [
+    {
+      "sequence": 0,
+      "scale": "small",
+      "repetition": 0,
+      "metrics": {
+        "wall_seconds": 0.99,
+        "user_seconds": 0.12,
+        "system_seconds": 0.73,
+        "peak_rss_kib": 22940,
+        "exit_code": 0,
+        "command": [
+          "/root/code/heapdump-rs/var/native-6ef8d8a/heapdump",
+          "--catalog-dir",
+          "/tmp/heap-native-validation-6ef8d8a-20261212/00-small-0/import-catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "import",
+          "/tmp/heap-native-validation-6ef8d8a-20261212/00-small-0/private-source.hprof",
+          "--output",
+          "/tmp/heap-native-validation-6ef8d8a-20261212/00-small-0/heap.heap",
+          "--name",
+          "native-validation"
+        ],
+        "observed_wall_seconds": 1.0404706689878367,
+        "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/native-6ef8d8a-20261212/00-small-0-import.stdout.log",
+        "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/native-6ef8d8a-20261212/00-small-0-import.stderr.log"
+      },
+      "snapshot_bytes": 13894317,
+      "file_inventory": {
+        "heap.heap": 13894317,
+        "private-source.hprof": 5773512
+      },
+      "source_copy": "/tmp/heap-native-validation-6ef8d8a-20261212/00-small-0/private-source.hprof",
+      "source_deleted": true,
+      "correctness": "pass; matches frozen semantics after source deletion with empty catalog/cwd and PATH",
+      "snapshot_header_first64_hex": "52484541503030310100000000000000201cc800000000004de60b00000000004000000000000000c81858000000000001000000000000000000000000000000",
+      "relocated_snapshot": "/tmp/heap-native-validation-6ef8d8a-20261212/00-small-0/independent-cwd/heap.heap"
+    },
+    {
+      "sequence": 1,
+      "scale": "medium",
+      "repetition": 0,
+      "metrics": {
+        "wall_seconds": 2.53,
+        "user_seconds": 1.21,
+        "system_seconds": 1.18,
+        "peak_rss_kib": 136140,
+        "exit_code": 0,
+        "command": [
+          "/root/code/heapdump-rs/var/native-6ef8d8a/heapdump",
+          "--catalog-dir",
+          "/tmp/heap-native-validation-6ef8d8a-20261212/01-medium-0/import-catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "import",
+          "/tmp/heap-native-validation-6ef8d8a-20261212/01-medium-0/private-source.hprof",
+          "--output",
+          "/tmp/heap-native-validation-6ef8d8a-20261212/01-medium-0/heap.heap",
+          "--name",
+          "native-validation"
+        ],
+        "observed_wall_seconds": 2.558695790998172,
+        "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/native-6ef8d8a-20261212/01-medium-0-import.stdout.log",
+        "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/native-6ef8d8a-20261212/01-medium-0-import.stderr.log"
+      },
+      "snapshot_bytes": 84796268,
+      "file_inventory": {
+        "heap.heap": 84796268,
+        "private-source.hprof": 18337347
+      },
+      "source_copy": "/tmp/heap-native-validation-6ef8d8a-20261212/01-medium-0/private-source.hprof",
+      "source_deleted": true,
+      "correctness": "pass; matches frozen semantics after source deletion with empty catalog/cwd and PATH",
+      "snapshot_header_first64_hex": "524845415030303101000000000000001bcf01050000000011140c0000000000400000000000000043ce17010000000001000000000000000000000000000000",
+      "relocated_snapshot": "/tmp/heap-native-validation-6ef8d8a-20261212/01-medium-0/independent-cwd/heap.heap"
+    },
+    {
+      "sequence": 2,
+      "scale": "large",
+      "repetition": 0,
+      "metrics": {
+        "wall_seconds": 5.1,
+        "user_seconds": 3.68,
+        "system_seconds": 1.32,
+        "peak_rss_kib": 564668,
+        "exit_code": 0,
+        "command": [
+          "/root/code/heapdump-rs/var/native-6ef8d8a/heapdump",
+          "--catalog-dir",
+          "/tmp/heap-native-validation-6ef8d8a-20261212/02-large-0/import-catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "import",
+          "/tmp/heap-native-validation-6ef8d8a-20261212/02-large-0/private-source.hprof",
+          "--output",
+          "/tmp/heap-native-validation-6ef8d8a-20261212/02-large-0/heap.heap",
+          "--name",
+          "native-validation"
+        ],
+        "observed_wall_seconds": 5.137468755012378,
+        "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/native-6ef8d8a-20261212/02-large-0-import.stdout.log",
+        "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/native-6ef8d8a-20261212/02-large-0-import.stderr.log"
+      },
+      "snapshot_bytes": 370559654,
+      "file_inventory": {
+        "heap.heap": 370559654,
+        "private-source.hprof": 71374818
+      },
+      "source_copy": "/tmp/heap-native-validation-6ef8d8a-20261212/02-large-0/private-source.hprof",
+      "source_deleted": true,
+      "correctness": "pass; matches frozen semantics after source deletion with empty catalog/cwd and PATH",
+      "snapshot_header_first64_hex": "52484541503030310100000000000000ba3a0a1600000000ac0f0c00000000004000000000000000e21741040000000001000000000000000000000000000000",
+      "relocated_snapshot": "/tmp/heap-native-validation-6ef8d8a-20261212/02-large-0/independent-cwd/heap.heap"
+    },
+    {
+      "sequence": 3,
+      "scale": "large",
+      "repetition": 1,
+      "metrics": {
+        "wall_seconds": 6.84,
+        "user_seconds": 4.22,
+        "system_seconds": 1.86,
+        "peak_rss_kib": 564572,
+        "exit_code": 0,
+        "command": [
+          "/root/code/heapdump-rs/var/native-6ef8d8a/heapdump",
+          "--catalog-dir",
+          "/tmp/heap-native-validation-6ef8d8a-20261212/03-large-1/import-catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "import",
+          "/tmp/heap-native-validation-6ef8d8a-20261212/03-large-1/private-source.hprof",
+          "--output",
+          "/tmp/heap-native-validation-6ef8d8a-20261212/03-large-1/heap.heap",
+          "--name",
+          "native-validation"
+        ],
+        "observed_wall_seconds": 6.85176214799867,
+        "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/native-6ef8d8a-20261212/03-large-1-import.stdout.log",
+        "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/native-6ef8d8a-20261212/03-large-1-import.stderr.log"
+      },
+      "snapshot_bytes": 370559654,
+      "file_inventory": {
+        "heap.heap": 370559654,
+        "private-source.hprof": 71374818
+      },
+      "source_copy": "/tmp/heap-native-validation-6ef8d8a-20261212/03-large-1/private-source.hprof",
+      "source_deleted": true,
+      "correctness": "pass; matches frozen semantics after source deletion with empty catalog/cwd and PATH",
+      "snapshot_header_first64_hex": "52484541503030310100000000000000ba3a0a1600000000ac0f0c00000000004000000000000000e21741040000000001000000000000000000000000000000",
+      "relocated_snapshot": "/tmp/heap-native-validation-6ef8d8a-20261212/03-large-1/independent-cwd/heap.heap"
+    },
+    {
+      "sequence": 4,
+      "scale": "large",
+      "repetition": 2,
+      "metrics": {
+        "wall_seconds": 5.77,
+        "user_seconds": 3.68,
+        "system_seconds": 1.91,
+        "peak_rss_kib": 564624,
+        "exit_code": 0,
+        "command": [
+          "/root/code/heapdump-rs/var/native-6ef8d8a/heapdump",
+          "--catalog-dir",
+          "/tmp/heap-native-validation-6ef8d8a-20261212/04-large-2/import-catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "import",
+          "/tmp/heap-native-validation-6ef8d8a-20261212/04-large-2/private-source.hprof",
+          "--output",
+          "/tmp/heap-native-validation-6ef8d8a-20261212/04-large-2/heap.heap",
+          "--name",
+          "native-validation"
+        ],
+        "observed_wall_seconds": 5.7999096529965755,
+        "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/native-6ef8d8a-20261212/04-large-2-import.stdout.log",
+        "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/native-6ef8d8a-20261212/04-large-2-import.stderr.log"
+      },
+      "snapshot_bytes": 370559654,
+      "file_inventory": {
+        "heap.heap": 370559654,
+        "private-source.hprof": 71374818
+      },
+      "source_copy": "/tmp/heap-native-validation-6ef8d8a-20261212/04-large-2/private-source.hprof",
+      "source_deleted": true,
+      "correctness": "pass; matches frozen semantics after source deletion with empty catalog/cwd and PATH",
+      "snapshot_header_first64_hex": "52484541503030310100000000000000ba3a0a1600000000ac0f0c00000000004000000000000000e21741040000000001000000000000000000000000000000",
+      "relocated_snapshot": "/tmp/heap-native-validation-6ef8d8a-20261212/04-large-2/independent-cwd/heap.heap"
+    }
+  ],
+  "distributions": {
+    "small": {
+      "wall_seconds": {
+        "samples": 1,
+        "median": 0.99,
+        "minimum": 0.99,
+        "maximum": 0.99
+      },
+      "observed_wall_seconds": {
+        "samples": 1,
+        "median": 1.0404706689878367,
+        "minimum": 1.0404706689878367,
+        "maximum": 1.0404706689878367
+      },
+      "user_seconds": {
+        "samples": 1,
+        "median": 0.12,
+        "minimum": 0.12,
+        "maximum": 0.12
+      },
+      "system_seconds": {
+        "samples": 1,
+        "median": 0.73,
+        "minimum": 0.73,
+        "maximum": 0.73
+      },
+      "peak_rss_kib": {
+        "samples": 1,
+        "median": 22940,
+        "minimum": 22940,
+        "maximum": 22940
+      },
+      "snapshot_bytes": {
+        "samples": 1,
+        "median": 13894317,
+        "minimum": 13894317,
+        "maximum": 13894317
+      }
+    },
+    "medium": {
+      "wall_seconds": {
+        "samples": 1,
+        "median": 2.53,
+        "minimum": 2.53,
+        "maximum": 2.53
+      },
+      "observed_wall_seconds": {
+        "samples": 1,
+        "median": 2.558695790998172,
+        "minimum": 2.558695790998172,
+        "maximum": 2.558695790998172
+      },
+      "user_seconds": {
+        "samples": 1,
+        "median": 1.21,
+        "minimum": 1.21,
+        "maximum": 1.21
+      },
+      "system_seconds": {
+        "samples": 1,
+        "median": 1.18,
+        "minimum": 1.18,
+        "maximum": 1.18
+      },
+      "peak_rss_kib": {
+        "samples": 1,
+        "median": 136140,
+        "minimum": 136140,
+        "maximum": 136140
+      },
+      "snapshot_bytes": {
+        "samples": 1,
+        "median": 84796268,
+        "minimum": 84796268,
+        "maximum": 84796268
+      }
+    },
+    "large": {
+      "wall_seconds": {
+        "samples": 3,
+        "median": 5.77,
+        "minimum": 5.1,
+        "maximum": 6.84
+      },
+      "observed_wall_seconds": {
+        "samples": 3,
+        "median": 5.7999096529965755,
+        "minimum": 5.137468755012378,
+        "maximum": 6.85176214799867
+      },
+      "user_seconds": {
+        "samples": 3,
+        "median": 3.68,
+        "minimum": 3.68,
+        "maximum": 4.22
+      },
+      "system_seconds": {
+        "samples": 3,
+        "median": 1.86,
+        "minimum": 1.32,
+        "maximum": 1.91
+      },
+      "peak_rss_kib": {
+        "samples": 3,
+        "median": 564624,
+        "minimum": 564572,
+        "maximum": 564668
+      },
+      "snapshot_bytes": {
+        "samples": 3,
+        "median": 370559654,
+        "minimum": 370559654,
+        "maximum": 370559654
+      }
+    }
+  },
+  "final_binary_sha256": {
+    "native": "d059c0ad77c3ab19c2e44a4414e00804cd62849d336329484f09fd12eec56f41",
+    "frozen": "ba8aef13b2046f27c8644d3a73b8fa5aa11d4e59da980d3720971578189c8fe7"
+  },
+  "correctness": "every native run matches freshly collected frozen semantics after imported source deletion",
+  "historical_comparison": "not recomputed or pooled; old Rust and MAT remain historical evidence with separate semantics/cache/timing caveats",
+  "format_scope": "native fixed-width pages v1; no compression/external spilling assumed; preserve observed resource improvements or regressions without universal superiority claim"
+}
