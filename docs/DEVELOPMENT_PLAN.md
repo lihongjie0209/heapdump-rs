@@ -42,14 +42,14 @@ crates/heap-cli 是入口及目录/进程/输出；heap-parser 只解码格式�
 
 ## 当前并行任务与审批
 
-最多三个子 Agent 同时运行，所有任务使用 HERDR 独立 worktree，父工作区负责契约、CLI、集成和最终审批。旧 frontend worktree 保留不改，不恢复 Web。
+所有任务使用 HERDR 独立 worktree，父工作区负责契约、CLI、集成和最终审批。用户额外授权 HERDR 管理更多 Agent，不受内置协作槽位数量限制；资源密集构建仍需限并发。旧 frontend worktree 保留不改，不恢复 Web。
 
 | 编号 | 角色 | 所有权 | 验收 | 状态 |
 | --- | --- | --- | --- | --- |
 | P-01 | parser Agent | crates/heap-parser、tools/parser、docs/PARSER_SUPPORT.md、docs/REFERENCES.md | 标准 HPROF、损坏输入、真实 dump、Java 参考来源 | 待派发 |
 | A-01 | analyzer Agent | crates/heap-analyzer、tools/analyzer、docs/ANALYZER.md | idom/retained/path、删除可达性独立 oracle、大链不栈溢出 | 待派发 |
 | S-01 | store Agent | crates/heap-store、tools/store、docs/STORAGE.md | 真 DuckDB、静态链接、结构化索引、payload、重开/无源查询 | 待派发 |
-| L-01 | 独立 query Agent（下一空闲槽） | crates/heap-query 前端、docs/QUERY.md | MAT 源码/现有 Rust 评估；OQL/SQL→共享IR；无 Java/存储依赖 | 等待调度 |
+| L-01 | 独立 HERDR query Agent | crates/heap-query 前端、docs/QUERY.md | MAT 源码/现有 Rust 评估；OQL/SQL→共享IR；无 Java/存储依赖 | 准备派发 |
 | C-01 | 协调者 | heap-cli、heap-model、Cargo/lock、catalog、docs/CLI.md、CI | import/list/query 闭环、幂等/原子/退出码/JSON | 实施中 |
 | Q-01 | 协调者，后续可委派 | 集成、真实 Java/MAT 对照、基准与发布 | 通过测试再合并；性能不达标明确记录 | 待执行 |
 
