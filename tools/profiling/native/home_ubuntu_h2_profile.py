@@ -143,6 +143,9 @@ class Capture:
         self.token = uuid.uuid4().hex
         self.active = None
         self.native_pids = set()
+        self.environment = {key: os.environ[key] for key in ('HOME', 'USER', 'LOGNAME', 'TMPDIR')
+                            if key in os.environ}
+        self.environment.update(PATH='/usr/local/bin:/usr/bin:/bin', LC_ALL='C', LANG='C', TZ='UTC')
         self.state = {'run_token': self.token, 'authorization_window': args.authorization_window,
                       'phase': 'prepared', 'active_owner': None, 'complete': False,
                       'binary': BINARY, 'binary_sha256_expected': BIN_SHA,
@@ -233,13 +236,15 @@ class Capture:
         started = time.monotonic()
         known_native = {}
         result = {'command': argv, 'timeout_including_stop_seconds': 900,
+                  'controlled_environment': self.environment,
                   'started_unix': time.time(), 'event': 'cpu-clock' if trace_cap else None,
                   'frequency_hz': (49 if name == 'import' else 99) if trace_cap else None,
                   'stack_bytes': 8192, 'trace_cap_bytes': trace_cap}
         try:
             with (out / 'stdout.json').open('w') as stdout, (out / 'stderr.log').open('w') as stderr, (out / 'resources.jsonl').open('w') as resources:
                 self.guard()
-                process = subprocess.Popen(argv, stdout=stdout, stderr=stderr, start_new_session=True)
+                process = subprocess.Popen(argv, stdout=stdout, stderr=stderr,
+                                           env=self.environment, start_new_session=True)
                 try:
                     self.active = proc(process.pid)
                     self.active['command_sha256'] = hashlib.sha256(json.dumps(argv).encode()).hexdigest()
