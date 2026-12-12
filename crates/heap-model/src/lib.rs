@@ -3,6 +3,8 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+pub mod compact;
+
 /// A dump can contain multiple independent heap snapshots.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HeapDump {
