@@ -1,0 +1,130 @@
+{
+  "database-hashes.json": {
+    "bytes": 1339,
+    "sha256": "30f97946e15ab741fce2ff40f26d5de4ae1e1ea3d55627b57b1b8667cb409813"
+  },
+  "00-a.memory.jsonl": {
+    "bytes": 911,
+    "sha256": "4c8f3ea7f5f95d0347e66b112b73397d551fbcb048b7edff8363b2126886ffa5"
+  },
+  "status.json": {
+    "bytes": 133,
+    "sha256": "cefb2e6fe05ef29ebcd885d27caf0262635868cc24d924c7777f955b1d722544"
+  },
+  "00-a.time.json": {
+    "bytes": 85,
+    "sha256": "16c042d8b566fceb9bb8f5c7fe5d9f32ccb494dda91e5a905cf8704d06789d65"
+  },
+  "00-a.stdout.json": {
+    "bytes": 190,
+    "sha256": "ce5d4a2a6ddb1a29dfadf6f0b52969d167099399502b7467033491e94dc4cbd5"
+  },
+  "02-a.stderr.txt": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "samples.json": {
+    "bytes": 2612,
+    "sha256": "0d99fa81a3b98bafd83c2c23dcd0afee20104b4bdfca816040089eb5f2e041a4"
+  },
+  "pair1-gate.json": {
+    "bytes": 24,
+    "sha256": "99388c17936ded344bc6626b4ceb3a0efc6e6eb34b951a0dec57ae2ca51f1086"
+  },
+  "01-b.stderr.txt": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "01-a.stdout.json": {
+    "bytes": 190,
+    "sha256": "ce5d4a2a6ddb1a29dfadf6f0b52969d167099399502b7467033491e94dc4cbd5"
+  },
+  "commands.json": {
+    "bytes": 9154,
+    "sha256": "6f3624a207d120f8b2b48ba771b4f370112aff088b57fb58a2b544750a4a7934"
+  },
+  "01-b.time.json": {
+    "bytes": 85,
+    "sha256": "0428eb3f7a0214d786ca0656089cc8d9914222cdc722e49be7a572ad9762a91a"
+  },
+  "02-b.stdout.json": {
+    "bytes": 190,
+    "sha256": "ce5d4a2a6ddb1a29dfadf6f0b52969d167099399502b7467033491e94dc4cbd5"
+  },
+  "pair2-gate.json": {
+    "bytes": 24,
+    "sha256": "99388c17936ded344bc6626b4ceb3a0efc6e6eb34b951a0dec57ae2ca51f1086"
+  },
+  "02-a.memory.jsonl": {
+    "bytes": 913,
+    "sha256": "0ff0ccd1f43e5ed59e7040bd38ddc1b3c31a75701dc0f02175e4714a8e36d3f8"
+  },
+  "02-a.time.json": {
+    "bytes": 85,
+    "sha256": "0022e693e6d07f380df13bac8b13ea591ad348ac479d5088671ea69447ab115f"
+  },
+  "01-a.memory.jsonl": {
+    "bytes": 912,
+    "sha256": "522d6fe78ff8ebf292209aac2d443f03eb299cd604f3bdb9ed74d8c0c9176443"
+  },
+  "02-a.stdout.json": {
+    "bytes": 190,
+    "sha256": "ce5d4a2a6ddb1a29dfadf6f0b52969d167099399502b7467033491e94dc4cbd5"
+  },
+  "02-b.stderr.txt": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "02-b.memory.jsonl": {
+    "bytes": 912,
+    "sha256": "09d6951086b61d10b2e6a6411ef262d93a4b8b7a5519e21c9b29a6d7996ec29d"
+  },
+  "01-a.time.json": {
+    "bytes": 85,
+    "sha256": "a6b9d831e732080762ae83af9b2dd3f2fdbbd91478cc9f149d342d683134311d"
+  },
+  "00-b.time.json": {
+    "bytes": 85,
+    "sha256": "99a426102213c86709971e8bf43a27c32219aca17fe8208a7152f73153f74c78"
+  },
+  "01-b.memory.jsonl": {
+    "bytes": 912,
+    "sha256": "0677d81a5475bf778a9acc577a9434ef903efeabf558100842b3798670e1c125"
+  },
+  "01-a.stderr.txt": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "02-b.time.json": {
+    "bytes": 85,
+    "sha256": "e6907b9912f614c6b80b8a37302ce40614a06c7a847166f8fd0d9bf2f58b8461"
+  },
+  "01-b.stdout.json": {
+    "bytes": 190,
+    "sha256": "ce5d4a2a6ddb1a29dfadf6f0b52969d167099399502b7467033491e94dc4cbd5"
+  },
+  "00-b.stdout.json": {
+    "bytes": 190,
+    "sha256": "ce5d4a2a6ddb1a29dfadf6f0b52969d167099399502b7467033491e94dc4cbd5"
+  },
+  "00-b.stderr.txt": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "00-a.stderr.txt": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "00-b.memory.jsonl": {
+    "bytes": 913,
+    "sha256": "0f0c670353d4d4a321d1d77ebc4849459cb32a6beac2da06ce29970aa203226b"
+  },
+  "identity.json": {
+    "bytes": 1194,
+    "sha256": "b1cf8f7824224fd2ff8185fc06e9e437afb4bfae435abbf1720054b51d16f182"
+  },
+  "pair0-gate.json": {
+    "bytes": 24,
+    "sha256": "99388c17936ded344bc6626b4ceb3a0efc6e6eb34b951a0dec57ae2ca51f1086"
+  }
+}
