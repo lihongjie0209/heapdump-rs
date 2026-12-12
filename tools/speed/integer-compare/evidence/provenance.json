@@ -1,0 +1,52 @@
+{
+  "baseline_source": "620849be558a914d7abe9da30da2c80730f90fe7",
+  "baseline_numeric_sha256": "5ff37cf3b7daf4ab044ad6b8f4fd58fd7f380d6a04fc3eae10fc6c32d0f5541b",
+  "candidate_numeric_sha256": "9e01bf348ae24d0ba1bc0d9b3292ad164d3129ee5e2f528937f01958f774cf6c",
+  "rustc": "rustc 1.96.0 (ac68faa20 2026-05-25)\nbinary: rustc\ncommit-hash: ac68faa20c58cbccd01ee7208bf3b6e93a7d7f96\ncommit-date: 2026-05-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.96.0\nLLVM version: 22.1.2\n",
+  "host": [
+    "Linux",
+    "LAPTOP-5CGUPN3K",
+    "6.18.58.1-microsoft-standard-WSL2",
+    "#1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026",
+    "x86_64"
+  ],
+  "local_cpu_affinity_observed": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+  ],
+  "timed_child_affinity": [
+    0,
+    1
+  ],
+  "baseline_binary": "/mnt/wsl-cache/heapdump-rs/perf-speed-frozen/baseline-query-diagnostic",
+  "baseline_binary_sha256": "e04c002de070cd3f9abfd7b7969131fae18b15e44310a1e279ba5106c0138eb1",
+  "candidate_binary": "/mnt/wsl-cache/heapdump-rs/perf-speed-frozen/candidate-query-diagnostic",
+  "candidate_binary_sha256": "7591543a97dafcda9d764b6ee69f1956dee7c6af6871f70bcea2efa8a1883b78",
+  "build_command": "CARGO_TARGET_DIR=/mnt/wsl-cache/heapdump-rs/perf-speed cargo build --release --manifest-path tools/speed/integer-compare/Cargo.toml --offline -j2",
+  "production_tests_command": "CARGO_TARGET_DIR=/mnt/wsl-cache/heapdump-rs/perf-speed cargo test -p heap-query-exec --locked -j2",
+  "production_tests": {
+    "unit": 3,
+    "integration": 13,
+    "all_passed": true
+  },
+  "production_clippy": "cargo clippy -p heap-query-exec --all-targets --locked -j2 -- -D warnings PASS",
+  "instrumentation": "Global System allocator wrapper only in diagnostic tool, never in product. Counts enabled once separately per arm; disabled in all six paired samples. Even disabled wrapper retains its flag check, so diagnostic speed ratio is not a product-runtime ratio.",
+  "source_note": "Both frozen harness binaries use the same runtime/validation code. Final source was formatted and adds a lint-only expect for intentionally exact decimal-JSON-string comparison after measurement; no timing-loop or allocator behavior changed.",
+  "scope": "LOCAL ONLY. No SSH, heap dump, MAT, snapshot writes or remote workload. Root/peer paused heavy builds during six short samples; shared host/OS is not fully isolated. No sample dropped."
+}

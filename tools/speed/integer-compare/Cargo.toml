@@ -1,0 +1,11 @@
+[package]
+name = "heap-integer-compare-diagnostic"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+
+[dependencies]
+heap-query = { path = "../../../crates/heap-query" }
+heap-query-exec = { path = "../../../crates/heap-query-exec" }
+serde_json = "1"

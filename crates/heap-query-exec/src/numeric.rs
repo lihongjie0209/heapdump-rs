@@ -178,7 +178,60 @@ pub(crate) fn compare(a: &Scalar, b: &Scalar) -> Result<Option<Ordering>, Execut
                 "mixed exact/IEEE comparison needs an explicit typed coercion policy",
             ));
         }
+        (
+            Scalar::Signed(_) | Scalar::Unsigned(_) | Scalar::Reference(_) | Scalar::Integer(_),
+            Scalar::Signed(_) | Scalar::Unsigned(_) | Scalar::Reference(_) | Scalar::Integer(_),
+        ) => Some(compare_integers(a, b)?),
         _ => Some(rational(a)?.cmp(&rational(b)?)),
+    })
+}
+
+enum ExactInteger<'a> {
+    Small(i128),
+    Large(&'a BigInt),
+}
+fn integer(value: &Scalar) -> Result<ExactInteger<'_>, ExecutionError> {
+    Ok(match value {
+        Scalar::Signed(value) => ExactInteger::Small(i128::from(*value)),
+        Scalar::Unsigned(value) | Scalar::Reference(value) => {
+            ExactInteger::Small(i128::from(*value))
+        }
+        Scalar::Integer(value) => {
+            // Preserve the old rational path's validation even if comparing two
+            // enormous integers could determine their order without allocating.
+            bounded(value)?;
+            value
+                .to_i128()
+                .map_or(ExactInteger::Large(value), ExactInteger::Small)
+        }
+        _ => {
+            return Err(ExecutionError::new(
+                K::Type,
+                "expected an exact integer value",
+            ));
+        }
+    })
+}
+fn compare_integers(a: &Scalar, b: &Scalar) -> Result<Ordering, ExecutionError> {
+    // i128 contains every i64/u64/reference value. BigInts outside this range
+    // compare to a small value by sign; two large values use borrowed BigInt cmp.
+    Ok(match (integer(a)?, integer(b)?) {
+        (ExactInteger::Small(a), ExactInteger::Small(b)) => a.cmp(&b),
+        (ExactInteger::Large(a), ExactInteger::Large(b)) => a.cmp(b),
+        (ExactInteger::Large(a), ExactInteger::Small(_)) => {
+            if a.is_negative() {
+                Ordering::Less
+            } else {
+                Ordering::Greater
+            }
+        }
+        (ExactInteger::Small(_), ExactInteger::Large(b)) => {
+            if b.is_negative() {
+                Ordering::Greater
+            } else {
+                Ordering::Less
+            }
+        }
     })
 }
 
@@ -262,4 +315,137 @@ pub(crate) fn negate(value: Scalar) -> Result<Scalar, ExecutionError> {
         }
         value => return exact(-rational(&value)?, matches!(value, Scalar::Decimal(_))),
     })
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod comparison_tests {
+    use super::*;
+
+    fn rational_order(a: &Scalar, b: &Scalar) -> Result<Option<Ordering>, ExecutionError> {
+        if null(a) || null(b) {
+            Ok(None)
+        } else {
+            Ok(Some(rational(a)?.cmp(&rational(b)?)))
+        }
+    }
+
+    #[test]
+    fn integer_pairs_match_rational_oracle_across_full_width_and_bigint_boundaries() {
+        let mut values = vec![Scalar::Null, Scalar::Reference(0)];
+        for value in [i64::MIN, -1, 0, 1, i64::MAX] {
+            values.push(Scalar::Signed(value));
+            values.push(Scalar::Integer(BigInt::from(value)));
+        }
+        for value in [0, 1, 9007199254740993, i64::MAX as u64, u64::MAX] {
+            values.push(Scalar::Unsigned(value));
+            values.push(Scalar::Reference(value));
+            values.push(Scalar::Integer(BigInt::from(value)));
+        }
+        for shift in [64usize, 127, 128, 255, 4096, MAX_DIGITS * 3 - 1] {
+            let n = BigInt::from(1) << shift;
+            values.extend([
+                Scalar::Integer(&n - 1),
+                Scalar::Integer(n.clone()),
+                Scalar::Integer(&n + 1),
+                Scalar::Integer(-&n - 1),
+                Scalar::Integer(-&n),
+                Scalar::Integer(-&n + 1),
+            ]);
+        }
+        let mut state = 0x8e65_9fd2_7a13_ae45u64;
+        for _ in 0..48 {
+            state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+            values.extend([
+                Scalar::Signed(state as i64),
+                Scalar::Unsigned(state),
+                Scalar::Reference(state),
+                Scalar::Integer(BigInt::from(state)),
+            ]);
+        }
+        for a in &values {
+            for b in &values {
+                assert_eq!(compare(a, b), rational_order(a, b), "a={a:?} b={b:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn integer_fast_path_keeps_null_budget_and_mixed_type_errors() {
+        let oversized = Scalar::Integer(BigInt::from(1) << (MAX_DIGITS * 3));
+        for value in [
+            Scalar::Signed(1),
+            Scalar::Unsigned(u64::MAX),
+            Scalar::Reference(1),
+        ] {
+            assert_eq!(
+                compare(&oversized, &value),
+                rational_order(&oversized, &value)
+            );
+            assert_eq!(
+                compare(&value, &oversized),
+                rational_order(&value, &oversized)
+            );
+        }
+        for null in [Scalar::Null, Scalar::Reference(0)] {
+            assert_eq!(compare(&null, &oversized).unwrap(), None);
+            assert_eq!(compare(&oversized, &null).unwrap(), None);
+        }
+        for float in [Scalar::Float32(f32::NAN), Scalar::Float64(f64::INFINITY)] {
+            assert_eq!(
+                compare(&float, &oversized).unwrap_err().kind,
+                K::Unsupported
+            );
+            assert_eq!(
+                compare(&oversized, &float).unwrap_err().kind,
+                K::Unsupported
+            );
+        }
+        for value in [Scalar::Text("1".into()), Scalar::Boolean(true)] {
+            assert_eq!(
+                compare(&value, &Scalar::Signed(1)).unwrap_err().kind,
+                K::Type
+            );
+            assert_eq!(compare(&value, &oversized).unwrap_err().kind, K::Type);
+            assert_eq!(compare(&oversized, &value).unwrap_err().kind, K::Budget);
+        }
+    }
+
+    #[test]
+    fn decimal_and_ieee_comparisons_keep_existing_exact_policies() {
+        for decimal in [
+            "0",
+            "-1.25",
+            "9007199254740993.000",
+            "18446744073709551615",
+            "1e30",
+        ] {
+            let decimal = Scalar::Decimal(decimal.into());
+            for value in [
+                Scalar::Signed(i64::MIN),
+                Scalar::Unsigned(u64::MAX),
+                Scalar::Integer(BigInt::from(1) << 128),
+            ] {
+                assert_eq!(compare(&value, &decimal), rational_order(&value, &decimal));
+                assert_eq!(compare(&decimal, &value), rational_order(&decimal, &value));
+            }
+        }
+        assert_eq!(
+            compare(&Scalar::Float64(f64::NAN), &Scalar::Float64(1.0)).unwrap(),
+            None
+        );
+        assert_eq!(
+            compare(&Scalar::Float32(-0.0), &Scalar::Float64(0.0)).unwrap(),
+            Some(Ordering::Equal)
+        );
+        assert_eq!(
+            compare(
+                &Scalar::Unsigned(u64::MAX),
+                &Scalar::Float64(u64::MAX as f64)
+            )
+            .unwrap_err()
+            .kind,
+            K::Unsupported
+        );
+    }
 }

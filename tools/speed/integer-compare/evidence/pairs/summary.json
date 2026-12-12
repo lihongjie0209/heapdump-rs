@@ -1,0 +1,12 @@
+{
+  "samples": 6,
+  "rows": 262144,
+  "baseline_sha256": "e04c002de070cd3f9abfd7b7969131fae18b15e44310a1e279ba5106c0138eb1",
+  "candidate_sha256": "7591543a97dafcda9d764b6ee69f1956dee7c6af6871f70bcea2efa8a1883b78",
+  "internal_query_elapsed_medians": {
+    "a": 0.086777151,
+    "b": 0.076623724
+  },
+  "wall_ratio": 1.1325102262061812,
+  "scope": "local generated streaming source; no heap I/O/MAT; allocator wrapper present with counting disabled; shared host not fully isolated"
+}
