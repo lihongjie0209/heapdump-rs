@@ -44,11 +44,11 @@
 
 首对Rust更慢，内存更低；只有一对，不能报告三轮中位数。第二对MAT流程70.20秒、查询11.40秒完成，Rust导入被基础设施故障中断，未得到第二对完整结果。用户要求暂停全部远程操作并自行恢复机器。
 
-故障证据：远端guest ext4变只读后SSH不可用；只读宿主检查发现Ubuntu VHD位于D盘，该盘只剩6,107,136字节，而此前guest显示400GB以上虚拟空余。预检漏查宿主物理分区，后续必须同时检查guest与VHD宿主容量。当前未做修复、重启、重挂载或删除。故障前读到的[本地观察摘要](../tools/remote-validation/evidence/h2-full-fe26294-20261212-pairs01/local-observation.json)与[宿主容量检查](../tools/remote-validation/evidence/h2-full-fe26294-20261212-pairs01/host-disk-observation.json)已保存；完整远端raw证据尚未取回，数据完整性待恢复后核验，不将观察摘要冒充完整原始日志。
+故障证据：远端guest ext4变只读后SSH不可用；只读宿主检查发现Ubuntu VHD位于D盘，该盘只剩6,107,136字节，而此前guest显示400GB以上虚拟空余。预检漏查宿主物理分区，后续必须同时检查guest与VHD宿主容量。协调者未做修复、重启、重挂载或删除，机器由用户恢复。故障前读到的[本地观察摘要](../tools/remote-validation/evidence/h2-full-fe26294-20261212-pairs01/local-observation.json)与[宿主容量检查](../tools/remote-validation/evidence/h2-full-fe26294-20261212-pairs01/host-disk-observation.json)已保存；该观察摘要最初不含完整远端raw证据；恢复后原始小证据已取回并核验，二者分别保留。
 
 协议：相同冻结文件与源码、同CPU/磁盘，三对交替顺序，各引擎建库后立即查询；MAT24GiB最大堆、禁止discard，完整parse/支配树/直方图纳入流程。逐命令900秒限制与内存/磁盘guard；保留全部失败与慢样本。所有原始大文件保留远端，不下载10GB到本地。
 
-执行计划见[H2_LARGE_PLAN.md](../tools/remote-validation/H2_LARGE_PLAN.md)，功能边界见[H2_BENCHMARK_CONTRACT.md](H2_BENCHMARK_CONTRACT.md)。远端操作等待用户通知恢复；恢复后先核验原始证据与宿主容量，再决定后续采样，不覆盖历史报告。
+执行计划见[H2_LARGE_PLAN.md](../tools/remote-validation/H2_LARGE_PLAN.md)，功能边界见[H2_BENCHMARK_CONTRACT.md](H2_BENCHMARK_CONTRACT.md)。用户已通知恢复。只读复核确认guest ext4为rw、可用内存约45GiB且swap为空，宿主D盘约308GiB空闲；已取回120份小证据并逐SHA核验，第二对仍保留为未完成。新增宿主物理容量lease守卫通过实际读取/过期与模拟低盘取消测试。当前先采集冻结V1的H2火焰图，再安排V1/V2独立A/B；未将恢复或采样耗时算作优化收益。恢复证据见[恢复记录](../tools/remote-validation/evidence/h2-full-recovery-20261212/README.md)。
 
 ## 已实施优化与证据
 
