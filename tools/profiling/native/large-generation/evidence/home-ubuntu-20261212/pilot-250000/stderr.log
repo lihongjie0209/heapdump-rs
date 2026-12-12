@@ -1,0 +1,6 @@
+loaded_rows=50000
+loaded_rows=100000
+loaded_rows=150000
+loaded_rows=200000
+loaded_rows=250000
+phase_ready_after_commit_sql_oracle

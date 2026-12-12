@@ -1,0 +1,23 @@
+	Command being timed: "java -Xms512m -Xmx20g -XX:+UseG1GC -XX:+UseCompressedOops -XX:+UseCompressedClassPointers -XX:+CompactStrings -XX:-UseStringDeduplication -Xlog:gc*:file=/root/heapdump-rs-validation/20261212/large-generation/pilot-50000/gc.log:time,uptime,level,tags -cp /root/heapdump-rs-validation/20261212/large-generation/classes:/root/heapdump-rs-validation/20261212/large-generation/h2-2.3.232.jar H2LargeLoad 50000 /root/heapdump-rs-validation/20261212/large-generation/pilot-50000"
+	User time (seconds): 2.57
+	System time (seconds): 1.23
+	Percent of CPU this job got: 308%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:01.23
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 757804
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 1
+	Minor (reclaiming a frame) page faults: 192181
+	Voluntary context switches: 15126
+	Involuntary context switches: 11
+	Swaps: 0
+	File system inputs: 16448
+	File system outputs: 473592
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

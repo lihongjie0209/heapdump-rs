@@ -1,0 +1,29 @@
+{
+  "label": "controlled H2 database workload with generated data, not production dump",
+  "java_version": "openjdk version \"21.0.13.1\" 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-24.04.1-Ubuntu)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-24.04.1-Ubuntu, mixed mode, sharing)\n",
+  "resources_before": {
+    "disk_free_bytes": 435464015872,
+    "available_bytes": 46671216640,
+    "swap_used_bytes": 117411840
+  },
+  "pilot_rows": [
+    50000,
+    250000
+  ],
+  "pilot_dump_bytes": [
+    242407538,
+    1182518305
+  ],
+  "size_fit_bytes_per_row": 4700.553835,
+  "size_fit_intercept_bytes": 7379846.25,
+  "proposed_full_rows": 2120000,
+  "proposed_payload_chars": 4096,
+  "target_decimal_bytes": 10000000000,
+  "estimated_full_dump_bytes": 9972553976.449999,
+  "post_live_dump_heap_slope_bytes_per_row": 4501.71684,
+  "estimated_full_post_gc_heap_bytes": 9550651922.8,
+  "full_generation_started": false,
+  "full_generation_requires_root_approval": true,
+  "limitations": "Two-point empirical extrapolation only. GC/page/index/HPROF overhead is not guaranteed linear; full phase must repeat all gates and resource guards.",
+  "combined_wall_seconds": 11.795414709020406
+}
