@@ -1,0 +1,3538 @@
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg version="1.1" width="1200" height="822" onload="init(evt)" viewBox="0 0 1200 822" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<!-- Flame graph stack visualization. See https://github.com/brendangregg/FlameGraph for latest version, and http://www.brendangregg.com/flamegraphs.html for examples. -->
+<!-- NOTES:  -->
+<defs>
+	<linearGradient id="background" y1="0" y2="1" x1="0" x2="0" >
+		<stop stop-color="#eeeeee" offset="5%" />
+		<stop stop-color="#eeeeb0" offset="95%" />
+	</linearGradient>
+</defs>
+<style type="text/css">
+	text { font-family:Verdana; font-size:12px; fill:rgb(0,0,0); }
+	#search, #ignorecase { opacity:0.1; cursor:pointer; }
+	#search:hover, #search.show, #ignorecase:hover, #ignorecase.show { opacity:1; }
+	#subtitle { text-anchor:middle; font-color:rgb(160,160,160); }
+	#title { text-anchor:middle; font-size:17px}
+	#unzoom { cursor:pointer; }
+	#frames > *:hover { stroke:black; stroke-width:0.5; cursor:pointer; }
+	.hide { display:none; }
+	.parent { opacity:0.5; }
+</style>
+<script type="text/ecmascript">
+<![CDATA[
+	"use strict";
+	var details, searchbtn, unzoombtn, matchedtxt, svg, searching, currentSearchTerm, ignorecase, ignorecaseBtn;
+	function init(evt) {
+		details = document.getElementById("details").firstChild;
+		searchbtn = document.getElementById("search");
+		ignorecaseBtn = document.getElementById("ignorecase");
+		unzoombtn = document.getElementById("unzoom");
+		matchedtxt = document.getElementById("matched");
+		svg = document.getElementsByTagName("svg")[0];
+		searching = 0;
+		currentSearchTerm = null;
+
+		// use GET parameters to restore a flamegraphs state.
+		var params = get_params();
+		if (params.x && params.y)
+			zoom(find_group(document.querySelector('[x="' + params.x + '"][y="' + params.y + '"]')));
+                if (params.s) search(params.s);
+	}
+
+	// event listeners
+	window.addEventListener("click", function(e) {
+		var target = find_group(e.target);
+		if (target) {
+			if (target.nodeName == "a") {
+				if (e.ctrlKey === false) return;
+				e.preventDefault();
+			}
+			if (target.classList.contains("parent")) unzoom(true);
+			zoom(target);
+			if (!document.querySelector('.parent')) {
+				// we have basically done a clearzoom so clear the url
+				var params = get_params();
+				if (params.x) delete params.x;
+				if (params.y) delete params.y;
+				history.replaceState(null, null, parse_params(params));
+				unzoombtn.classList.add("hide");
+				return;
+			}
+
+			// set parameters for zoom state
+			var el = target.querySelector("rect");
+			if (el && el.attributes && el.attributes.y && el.attributes._orig_x) {
+				var params = get_params()
+				params.x = el.attributes._orig_x.value;
+				params.y = el.attributes.y.value;
+				history.replaceState(null, null, parse_params(params));
+			}
+		}
+		else if (e.target.id == "unzoom") clearzoom();
+		else if (e.target.id == "search") search_prompt();
+		else if (e.target.id == "ignorecase") toggle_ignorecase();
+	}, false)
+
+	// mouse-over for info
+	// show
+	window.addEventListener("mouseover", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = "Function: " + g_to_text(target);
+	}, false)
+
+	// clear
+	window.addEventListener("mouseout", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = ' ';
+	}, false)
+
+	// ctrl-F for search
+	// ctrl-I to toggle case-sensitive search
+	window.addEventListener("keydown",function (e) {
+		if (e.keyCode === 114 || (e.ctrlKey && e.keyCode === 70)) {
+			e.preventDefault();
+			search_prompt();
+		}
+		else if (e.ctrlKey && e.keyCode === 73) {
+			e.preventDefault();
+			toggle_ignorecase();
+		}
+	}, false)
+
+	// functions
+	function get_params() {
+		var params = {};
+		var paramsarr = window.location.search.substr(1).split('&');
+		for (var i = 0; i < paramsarr.length; ++i) {
+			var tmp = paramsarr[i].split("=");
+			if (!tmp[0] || !tmp[1]) continue;
+			params[tmp[0]]  = decodeURIComponent(tmp[1]);
+		}
+		return params;
+	}
+	function parse_params(params) {
+		var uri = "?";
+		for (var key in params) {
+			uri += key + '=' + encodeURIComponent(params[key]) + '&';
+		}
+		if (uri.slice(-1) == "&")
+			uri = uri.substring(0, uri.length - 1);
+		if (uri == '?')
+			uri = window.location.href.split('?')[0];
+		return uri;
+	}
+	function find_child(node, selector) {
+		var children = node.querySelectorAll(selector);
+		if (children.length) return children[0];
+	}
+	function find_group(node) {
+		var parent = node.parentElement;
+		if (!parent) return;
+		if (parent.id == "frames") return node;
+		return find_group(parent);
+	}
+	function orig_save(e, attr, val) {
+		if (e.attributes["_orig_" + attr] != undefined) return;
+		if (e.attributes[attr] == undefined) return;
+		if (val == undefined) val = e.attributes[attr].value;
+		e.setAttribute("_orig_" + attr, val);
+	}
+	function orig_load(e, attr) {
+		if (e.attributes["_orig_"+attr] == undefined) return;
+		e.attributes[attr].value = e.attributes["_orig_" + attr].value;
+		e.removeAttribute("_orig_"+attr);
+	}
+	function g_to_text(e) {
+		var text = find_child(e, "title").firstChild.nodeValue;
+		return (text)
+	}
+	function g_to_func(e) {
+		var func = g_to_text(e);
+		// if there's any manipulation we want to do to the function
+		// name before it's searched, do it here before returning.
+		return (func);
+	}
+	function update_text(e) {
+		var r = find_child(e, "rect");
+		var t = find_child(e, "text");
+		var w = parseFloat(r.attributes.width.value) -3;
+		var txt = find_child(e, "title").textContent.replace(/\([^(]*\)$/,"");
+		t.attributes.x.value = parseFloat(r.attributes.x.value) + 3;
+
+		// Smaller than this size won't fit anything
+		if (w < 2 * 12 * 0.59) {
+			t.textContent = "";
+			return;
+		}
+
+		t.textContent = txt;
+		var sl = t.getSubStringLength(0, txt.length);
+		// check if only whitespace or if we can fit the entire string into width w
+		if (/^ *$/.test(txt) || sl < w)
+			return;
+
+		// this isn't perfect, but gives a good starting point
+		// and avoids calling getSubStringLength too often
+		var start = Math.floor((w/sl) * txt.length);
+		for (var x = start; x > 0; x = x-2) {
+			if (t.getSubStringLength(0, x + 2) <= w) {
+				t.textContent = txt.substring(0, x) + "..";
+				return;
+			}
+		}
+		t.textContent = "";
+	}
+
+	// zoom
+	function zoom_reset(e) {
+		if (e.attributes != undefined) {
+			orig_load(e, "x");
+			orig_load(e, "width");
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_reset(c[i]);
+		}
+	}
+	function zoom_child(e, x, ratio) {
+		if (e.attributes != undefined) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = (parseFloat(e.attributes.x.value) - x - 10) * ratio + 10;
+				if (e.tagName == "text")
+					e.attributes.x.value = find_child(e.parentNode, "rect[x]").attributes.x.value + 3;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseFloat(e.attributes.width.value) * ratio;
+			}
+		}
+
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_child(c[i], x - 10, ratio);
+		}
+	}
+	function zoom_parent(e) {
+		if (e.attributes) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = 10;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseInt(svg.width.baseVal.value) - (10 * 2);
+			}
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_parent(c[i]);
+		}
+	}
+	function zoom(node) {
+		var attr = find_child(node, "rect").attributes;
+		var width = parseFloat(attr.width.value);
+		var xmin = parseFloat(attr.x.value);
+		var xmax = parseFloat(xmin + width);
+		var ymin = parseFloat(attr.y.value);
+		var ratio = (svg.width.baseVal.value - 2 * 10) / width;
+
+		// XXX: Workaround for JavaScript float issues (fix me)
+		var fudge = 0.0001;
+
+		unzoombtn.classList.remove("hide");
+
+		var el = document.getElementById("frames").children;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var a = find_child(e, "rect").attributes;
+			var ex = parseFloat(a.x.value);
+			var ew = parseFloat(a.width.value);
+			var upstack;
+			// Is it an ancestor
+			if (0 == 0) {
+				upstack = parseFloat(a.y.value) > ymin;
+			} else {
+				upstack = parseFloat(a.y.value) < ymin;
+			}
+			if (upstack) {
+				// Direct ancestor
+				if (ex <= xmin && (ex+ew+fudge) >= xmax) {
+					e.classList.add("parent");
+					zoom_parent(e);
+					update_text(e);
+				}
+				// not in current path
+				else
+					e.classList.add("hide");
+			}
+			// Children maybe
+			else {
+				// no common path
+				if (ex < xmin || ex + fudge >= xmax) {
+					e.classList.add("hide");
+				}
+				else {
+					zoom_child(e, xmin, ratio);
+					update_text(e);
+				}
+			}
+		}
+		search();
+	}
+	function unzoom(dont_update_text) {
+		unzoombtn.classList.add("hide");
+		var el = document.getElementById("frames").children;
+		for(var i = 0; i < el.length; i++) {
+			el[i].classList.remove("parent");
+			el[i].classList.remove("hide");
+			zoom_reset(el[i]);
+			if(!dont_update_text) update_text(el[i]);
+		}
+		search();
+	}
+	function clearzoom() {
+		unzoom();
+
+		// remove zoom state
+		var params = get_params();
+		if (params.x) delete params.x;
+		if (params.y) delete params.y;
+		history.replaceState(null, null, parse_params(params));
+	}
+
+	// search
+	function toggle_ignorecase() {
+		ignorecase = !ignorecase;
+		if (ignorecase) {
+			ignorecaseBtn.classList.add("show");
+		} else {
+			ignorecaseBtn.classList.remove("show");
+		}
+		reset_search();
+		search();
+	}
+	function reset_search() {
+		var el = document.querySelectorAll("#frames rect");
+		for (var i = 0; i < el.length; i++) {
+			orig_load(el[i], "fill")
+		}
+		var params = get_params();
+		delete params.s;
+		history.replaceState(null, null, parse_params(params));
+	}
+	function search_prompt() {
+		if (!searching) {
+			var term = prompt("Enter a search term (regexp " +
+			    "allowed, eg: ^ext4_)"
+			    + (ignorecase ? ", ignoring case" : "")
+			    + "\nPress Ctrl-i to toggle case sensitivity", "");
+			if (term != null) search(term);
+		} else {
+			reset_search();
+			searching = 0;
+			currentSearchTerm = null;
+			searchbtn.classList.remove("show");
+			searchbtn.firstChild.nodeValue = "Search"
+			matchedtxt.classList.add("hide");
+			matchedtxt.firstChild.nodeValue = ""
+		}
+	}
+	function search(term) {
+		if (term) currentSearchTerm = term;
+		if (currentSearchTerm === null) return;
+
+		var re = new RegExp(currentSearchTerm, ignorecase ? 'i' : '');
+		var el = document.getElementById("frames").children;
+		var matches = new Object();
+		var maxwidth = 0;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var func = g_to_func(e);
+			var rect = find_child(e, "rect");
+			if (func == null || rect == null)
+				continue;
+
+			// Save max width. Only works as we have a root frame
+			var w = parseFloat(rect.attributes.width.value);
+			if (w > maxwidth)
+				maxwidth = w;
+
+			if (func.match(re)) {
+				// highlight
+				var x = parseFloat(rect.attributes.x.value);
+				orig_save(rect, "fill");
+				rect.attributes.fill.value = "rgb(230,0,230)";
+
+				// remember matches
+				if (matches[x] == undefined) {
+					matches[x] = w;
+				} else {
+					if (w > matches[x]) {
+						// overwrite with parent
+						matches[x] = w;
+					}
+				}
+				searching = 1;
+			}
+		}
+		if (!searching)
+			return;
+		var params = get_params();
+		params.s = currentSearchTerm;
+		history.replaceState(null, null, parse_params(params));
+
+		searchbtn.classList.add("show");
+		searchbtn.firstChild.nodeValue = "Reset Search";
+
+		// calculate percent matched, excluding vertical overlap
+		var count = 0;
+		var lastx = -1;
+		var lastw = 0;
+		var keys = Array();
+		for (k in matches) {
+			if (matches.hasOwnProperty(k))
+				keys.push(k);
+		}
+		// sort the matched frames by their x location
+		// ascending, then width descending
+		keys.sort(function(a, b){
+			return a - b;
+		});
+		// Step through frames saving only the biggest bottom-up frames
+		// thanks to the sort order. This relies on the tree property
+		// where children are always smaller than their parents.
+		var fudge = 0.0001;	// JavaScript floating point
+		for (var k in keys) {
+			var x = parseFloat(keys[k]);
+			var w = matches[keys[k]];
+			if (x >= lastx + lastw - fudge) {
+				count += w;
+				lastx = x;
+				lastw = w;
+			}
+		}
+		// display matched percent
+		matchedtxt.classList.remove("hide");
+		var pct = 100 * count / maxwidth;
+		if (pct != 100) pct = pct.toFixed(1)
+		matchedtxt.firstChild.nodeValue = "Matched: " + pct + "%";
+	}
+]]>
+</script>
+<rect x="0.0" y="0" width="1200.0" height="822.0" fill="url(#background)"  />
+<text id="title" x="600.00" y="24" >837c78d full pilot import cpu-clock</text>
+<text id="details" x="10.00" y="805" > </text>
+<text id="unzoom" x="10.00" y="24" class="hide">Reset Zoom</text>
+<text id="search" x="1090.00" y="24" >Search</text>
+<text id="ignorecase" x="1174.00" y="24" >ic</text>
+<text id="matched" x="1090.00" y="805" > </text>
+<g id="frames">
+<g >
+<title>__x64_sys_lseek (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1091.3" y="421" width="4.1" height="15.0" fill="rgb(244,182,43)" rx="2" ry="2" />
+<text  x="1094.32" y="431.5" ></text>
+</g>
+<g >
+<title>heap_cli::catalog::LockedCatalog::insert (2,004,008 sampled CPU ns, 0.17%)</title><rect x="976.2" y="581" width="2.1" height="15.0" fill="rgb(217,55,13)" rx="2" ry="2" />
+<text  x="979.20" y="591.5" ></text>
+</g>
+<g >
+<title>serde_json::de::from_trait (4,008,016 sampled CPU ns, 0.35%)</title><rect x="51.1" y="693" width="4.1" height="15.0" fill="rgb(247,193,46)" rx="2" ry="2" />
+<text  x="54.11" y="703.5" ></text>
+</g>
+<g >
+<title>ext4_get_reserved_space (2,004,008 sampled CPU ns, 0.17%)</title><rect x="412.9" y="405" width="2.1" height="15.0" fill="rgb(226,97,23)" rx="2" ry="2" />
+<text  x="415.93" y="415.5" ></text>
+</g>
+<g >
+<title>filemap_get_read_batch (2,004,008 sampled CPU ns, 0.17%)</title><rect x="750.1" y="373" width="2.0" height="15.0" fill="rgb(231,123,29)" rx="2" ry="2" />
+<text  x="753.07" y="383.5" ></text>
+</g>
+<g >
+<title>heap_parser::reader::Reader&lt;R&gt;::u32 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1185.9" y="549" width="2.0" height="15.0" fill="rgb(239,156,37)" rx="2" ry="2" />
+<text  x="1188.89" y="559.5" ></text>
+</g>
+<g >
+<title>heap_parser::reader::Reader&lt;R&gt;::u32 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1177.7" y="533" width="2.0" height="15.0" fill="rgb(239,156,37)" rx="2" ry="2" />
+<text  x="1180.67" y="543.5" ></text>
+</g>
+<g >
+<title>vfs_read (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1099.5" y="373" width="4.2" height="15.0" fill="rgb(224,88,21)" rx="2" ry="2" />
+<text  x="1102.55" y="383.5" ></text>
+</g>
+<g >
+<title>__handle_mm_fault (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1126.3" y="373" width="2.0" height="15.0" fill="rgb(207,9,2)" rx="2" ry="2" />
+<text  x="1129.27" y="383.5" ></text>
+</g>
+<g >
+<title>_ZN3std2io8buffered9bufwriter18BufWriter$LT$W$GT$9flush_buf17hfb0f18fdfe24194bE.llvm.14871279178089554009 (4,008,016 sampled CPU ns, 0.35%)</title><rect x="314.3" y="677" width="4.1" height="15.0" fill="rgb(238,152,36)" rx="2" ry="2" />
+<text  x="317.25" y="687.5" ></text>
+</g>
+<g >
+<title>__GI___libc_write (130,260,520 sampled CPU ns, 11.32%)</title><rect x="540.4" y="645" width="133.6" height="15.0" fill="rgb(217,57,13)" rx="2" ry="2" />
+<text  x="543.38" y="655.5" >__GI___libc_write</text>
+</g>
+<g >
+<title>asm_sysvec_hyperv_callback (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="357" width="2.1" height="15.0" fill="rgb(247,194,46)" rx="2" ry="2" />
+<text  x="29.45" y="367.5" ></text>
+</g>
+<g >
+<title>_ZN8heap_cli7catalog13LockedCatalog4save17h20c9dfb32bfea4b8E.llvm.12727187255145159901 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="976.2" y="565" width="2.1" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
+<text  x="979.20" y="575.5" ></text>
+</g>
+<g >
+<title>do_vmi_munmap (2,004,008 sampled CPU ns, 0.17%)</title><rect x="193.0" y="565" width="2.0" height="15.0" fill="rgb(253,223,53)" rx="2" ry="2" />
+<text  x="195.96" y="575.5" ></text>
+</g>
+<g >
+<title>heap_snapshot::writer::AddressIndex::get (16,032,064 sampled CPU ns, 1.39%)</title><rect x="279.3" y="693" width="16.4" height="15.0" fill="rgb(211,30,7)" rx="2" ry="2" />
+<text  x="282.30" y="703.5" ></text>
+</g>
+<g >
+<title>scsi_complete (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="165" width="2.1" height="15.0" fill="rgb(210,23,5)" rx="2" ry="2" />
+<text  x="29.45" y="175.5" ></text>
+</g>
+<g >
+<title>__GI_munmap (2,004,008 sampled CPU ns, 0.17%)</title><rect x="193.0" y="661" width="2.0" height="15.0" fill="rgb(217,57,13)" rx="2" ry="2" />
+<text  x="195.96" y="671.5" ></text>
+</g>
+<g >
+<title>generic_file_read_iter (10,020,040 sampled CPU ns, 0.87%)</title><rect x="1076.9" y="325" width="10.3" height="15.0" fill="rgb(222,78,18)" rx="2" ry="2" />
+<text  x="1079.93" y="335.5" ></text>
+</g>
+<g >
+<title>tlb_flush_mmu (2,004,008 sampled CPU ns, 0.17%)</title><rect x="127.2" y="421" width="2.0" height="15.0" fill="rgb(214,45,10)" rx="2" ry="2" />
+<text  x="130.18" y="431.5" ></text>
+</g>
+<g >
+<title>__vm_munmap (2,004,008 sampled CPU ns, 0.17%)</title><rect x="193.0" y="581" width="2.0" height="15.0" fill="rgb(231,121,28)" rx="2" ry="2" />
+<text  x="195.96" y="591.5" ></text>
+</g>
+<g >
+<title>&lt;std::io::buffered::bufreader::BufReader&lt;R&gt; as std::io::Read&gt;::read_exact (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1095.4" y="517" width="4.1" height="15.0" fill="rgb(212,33,8)" rx="2" ry="2" />
+<text  x="1098.44" y="527.5" ></text>
+</g>
+<g >
+<title>_raw_spin_unlock_irqrestore (2,004,008 sampled CPU ns, 0.17%)</title><rect x="240.2" y="501" width="2.1" height="15.0" fill="rgb(228,106,25)" rx="2" ry="2" />
+<text  x="243.24" y="511.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (20,040,080 sampled CPU ns, 1.74%)</title><rect x="318.4" y="597" width="20.5" height="15.0" fill="rgb(218,63,15)" rx="2" ry="2" />
+<text  x="321.36" y="607.5" ></text>
+</g>
+<g >
+<title>vfs_read (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1179.7" y="389" width="6.2" height="15.0" fill="rgb(224,88,21)" rx="2" ry="2" />
+<text  x="1182.72" y="399.5" ></text>
+</g>
+<g >
+<title>__filemap_get_folio (50,100,200 sampled CPU ns, 4.36%)</title><rect x="349.2" y="453" width="51.4" height="15.0" fill="rgb(231,120,28)" rx="2" ry="2" />
+<text  x="352.20" y="463.5" >__fil..</text>
+</g>
+<g >
+<title>alloc_pages_mpol (12,024,048 sampled CPU ns, 1.05%)</title><rect x="322.5" y="389" width="12.3" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="325.47" y="399.5" ></text>
+</g>
+<g >
+<title>_int_realloc (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1126.3" y="485" width="2.0" height="15.0" fill="rgb(230,117,28)" rx="2" ry="2" />
+<text  x="1129.27" y="495.5" ></text>
+</g>
+<g >
+<title>serde_json::de::from_trait (2,004,008 sampled CPU ns, 0.17%)</title><rect x="16.2" y="709" width="2.0" height="15.0" fill="rgb(247,193,46)" rx="2" ry="2" />
+<text  x="19.17" y="719.5" ></text>
+</g>
+<g >
+<title>tasklet_action (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="277" width="2.1" height="15.0" fill="rgb(218,64,15)" rx="2" ry="2" />
+<text  x="29.45" y="287.5" ></text>
+</g>
+<g >
+<title>ksys_write (2,004,008 sampled CPU ns, 0.17%)</title><rect x="20.3" y="565" width="2.0" height="15.0" fill="rgb(205,4,1)" rx="2" ry="2" />
+<text  x="23.28" y="575.5" ></text>
+</g>
+<g >
+<title>__tlb_batch_free_encoded_pages (4,008,016 sampled CPU ns, 0.35%)</title><rect x="119.0" y="501" width="4.1" height="15.0" fill="rgb(205,3,0)" rx="2" ry="2" />
+<text  x="121.95" y="511.5" ></text>
+</g>
+<g >
+<title>alloc::collections::btree::search::&lt;impl alloc::collections::btree::node::NodeRef&lt;BorrowType,K,V,alloc::collections::btree::node::marker::LeafOrInternal&gt;&gt;::search_tree (10,020,040 sampled CPU ns, 0.87%)</title><rect x="133.3" y="677" width="10.3" height="15.0" fill="rgb(223,86,20)" rx="2" ry="2" />
+<text  x="136.34" y="687.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_in_place&lt;heap_parser::compact::Metadata&gt; (2,004,008 sampled CPU ns, 0.17%)</title><rect x="986.5" y="549" width="2.0" height="15.0" fill="rgb(213,40,9)" rx="2" ry="2" />
+<text  x="989.48" y="559.5" ></text>
+</g>
+<g >
+<title>__GI___libc_read (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1099.5" y="485" width="4.2" height="15.0" fill="rgb(241,166,39)" rx="2" ry="2" />
+<text  x="1102.55" y="495.5" ></text>
+</g>
+<g >
+<title>alloc_pages_mpol (2,004,008 sampled CPU ns, 0.17%)</title><rect x="114.8" y="549" width="2.1" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="117.84" y="559.5" ></text>
+</g>
+<g >
+<title>alloc::collections::btree::map::entry::VacantEntry&lt;K,V,A&gt;::insert_entry (2,004,008 sampled CPU ns, 0.17%)</title><rect x="984.4" y="533" width="2.1" height="15.0" fill="rgb(225,95,22)" rx="2" ry="2" />
+<text  x="987.43" y="543.5" ></text>
+</g>
+<g >
+<title>_int_free (2,004,008 sampled CPU ns, 0.17%)</title><rect x="127.2" y="677" width="2.0" height="15.0" fill="rgb(247,196,46)" rx="2" ry="2" />
+<text  x="130.18" y="687.5" ></text>
+</g>
+<g >
+<title>generic_file_read_iter (10,020,040 sampled CPU ns, 0.87%)</title><rect x="38.8" y="549" width="10.3" height="15.0" fill="rgb(222,78,18)" rx="2" ry="2" />
+<text  x="41.78" y="559.5" ></text>
+</g>
+<g >
+<title>all (1,150,300,592 sampled CPU ns, 100%)</title><rect x="10.0" y="773" width="1180.0" height="15.0" fill="rgb(213,39,9)" rx="2" ry="2" />
+<text  x="13.00" y="783.5" ></text>
+</g>
+<g >
+<title>__GI___libc_read (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1179.7" y="501" width="6.2" height="15.0" fill="rgb(241,166,39)" rx="2" ry="2" />
+<text  x="1182.72" y="511.5" ></text>
+</g>
+<g >
+<title>vfs_read (2,004,008 sampled CPU ns, 0.17%)</title><rect x="306.0" y="533" width="2.1" height="15.0" fill="rgb(224,88,21)" rx="2" ry="2" />
+<text  x="309.03" y="543.5" ></text>
+</g>
+<g >
+<title>generic_perform_write (2,004,008 sampled CPU ns, 0.17%)</title><rect x="308.1" y="485" width="2.0" height="15.0" fill="rgb(236,146,35)" rx="2" ry="2" />
+<text  x="311.08" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;T,A&gt; as core::clone::Clone&gt;::clone (10,020,040 sampled CPU ns, 0.87%)</title><rect x="108.7" y="693" width="10.3" height="15.0" fill="rgb(240,161,38)" rx="2" ry="2" />
+<text  x="111.68" y="703.5" ></text>
+</g>
+<g >
+<title>__mem_cgroup_uncharge_folios (2,004,008 sampled CPU ns, 0.17%)</title><rect x="119.0" y="453" width="2.0" height="15.0" fill="rgb(226,97,23)" rx="2" ry="2" />
+<text  x="121.95" y="463.5" ></text>
+</g>
+<g >
+<title>_RNvXsa_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io4Read4read (10,020,040 sampled CPU ns, 0.87%)</title><rect x="38.8" y="709" width="10.3" height="15.0" fill="rgb(216,50,12)" rx="2" ry="2" />
+<text  x="41.78" y="719.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (10,020,040 sampled CPU ns, 0.87%)</title><rect x="38.8" y="645" width="10.3" height="15.0" fill="rgb(209,20,4)" rx="2" ry="2" />
+<text  x="41.78" y="655.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (8,016,032 sampled CPU ns, 0.70%)</title><rect x="119.0" y="629" width="8.2" height="15.0" fill="rgb(247,194,46)" rx="2" ry="2" />
+<text  x="121.95" y="639.5" ></text>
+</g>
+<g >
+<title>unmap_single_vma.isra.0 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="127.2" y="453" width="2.0" height="15.0" fill="rgb(236,145,34)" rx="2" ry="2" />
+<text  x="130.18" y="463.5" ></text>
+</g>
+<g >
+<title>std::io::buffered::bufwriter::BufWriter&lt;W&gt;::write_all_cold (20,040,080 sampled CPU ns, 1.74%)</title><rect x="318.4" y="677" width="20.5" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="321.36" y="687.5" ></text>
+</g>
+<g >
+<title>lock_vma_under_rcu (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1002.9" y="437" width="2.1" height="15.0" fill="rgb(251,211,50)" rx="2" ry="2" />
+<text  x="1005.93" y="447.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (16,032,064 sampled CPU ns, 1.39%)</title><rect x="22.3" y="677" width="16.5" height="15.0" fill="rgb(218,63,15)" rx="2" ry="2" />
+<text  x="25.33" y="687.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1033.8" y="373" width="2.0" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1036.76" y="383.5" ></text>
+</g>
+<g >
+<title>alloc_buffer_head (10,020,040 sampled CPU ns, 0.87%)</title><rect x="647.3" y="421" width="10.3" height="15.0" fill="rgb(215,46,11)" rx="2" ry="2" />
+<text  x="650.28" y="431.5" ></text>
+</g>
+<g >
+<title>ext4_es_lookup_extent (4,008,016 sampled CPU ns, 0.35%)</title><rect x="667.8" y="437" width="4.2" height="15.0" fill="rgb(222,80,19)" rx="2" ry="2" />
+<text  x="670.84" y="447.5" ></text>
+</g>
+<g >
+<title>__filemap_get_folio (4,008,016 sampled CPU ns, 0.35%)</title><rect x="314.3" y="453" width="4.1" height="15.0" fill="rgb(231,120,28)" rx="2" ry="2" />
+<text  x="317.25" y="463.5" ></text>
+</g>
+<g >
+<title>_RNvXsb_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io5Write5write (130,260,520 sampled CPU ns, 11.32%)</title><rect x="540.4" y="677" width="133.6" height="15.0" fill="rgb(249,203,48)" rx="2" ry="2" />
+<text  x="543.38" y="687.5" >_RNvXsb_NtCs75vJ..</text>
+</g>
+<g >
+<title>ext4_buffered_write_iter (130,260,520 sampled CPU ns, 11.32%)</title><rect x="540.4" y="517" width="133.6" height="15.0" fill="rgb(213,40,9)" rx="2" ry="2" />
+<text  x="543.38" y="527.5" >ext4_buffered_wr..</text>
+</g>
+<g >
+<title>__mem_cgroup_charge (2,004,008 sampled CPU ns, 0.17%)</title><rect x="254.6" y="565" width="2.1" height="15.0" fill="rgb(218,60,14)" rx="2" ry="2" />
+<text  x="257.63" y="575.5" ></text>
+</g>
+<g >
+<title>__GI___libc_read (2,004,008 sampled CPU ns, 0.17%)</title><rect x="55.2" y="661" width="2.1" height="15.0" fill="rgb(241,166,39)" rx="2" ry="2" />
+<text  x="58.23" y="671.5" ></text>
+</g>
+<g >
+<title>ext4_put_io_end_defer (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="53" width="2.1" height="15.0" fill="rgb(216,53,12)" rx="2" ry="2" />
+<text  x="29.45" y="63.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1179.7" y="469" width="6.2" height="15.0" fill="rgb(218,63,15)" rx="2" ry="2" />
+<text  x="1182.72" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;std::io::buffered::bufreader::BufReader&lt;R&gt; as std::io::Read&gt;::read_exact (8,016,032 sampled CPU ns, 0.70%)</title><rect x="1169.4" y="517" width="8.3" height="15.0" fill="rgb(212,33,8)" rx="2" ry="2" />
+<text  x="1172.44" y="527.5" ></text>
+</g>
+<g >
+<title>_RNvXsb_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io5Write5write (20,040,080 sampled CPU ns, 1.74%)</title><rect x="318.4" y="645" width="20.5" height="15.0" fill="rgb(249,203,48)" rx="2" ry="2" />
+<text  x="321.36" y="655.5" ></text>
+</g>
+<g >
+<title>__handle_mm_fault (32,064,128 sampled CPU ns, 2.79%)</title><rect x="153.9" y="629" width="32.9" height="15.0" fill="rgb(207,9,2)" rx="2" ry="2" />
+<text  x="156.90" y="639.5" >__..</text>
+</g>
+<g >
+<title>ext4_da_write_begin (2,004,008 sampled CPU ns, 0.17%)</title><rect x="20.3" y="485" width="2.0" height="15.0" fill="rgb(211,32,7)" rx="2" ry="2" />
+<text  x="23.28" y="495.5" ></text>
+</g>
+<g >
+<title>ext4_da_get_block_prep (14,028,056 sampled CPU ns, 1.22%)</title><rect x="657.6" y="453" width="14.4" height="15.0" fill="rgb(241,168,40)" rx="2" ry="2" />
+<text  x="660.56" y="463.5" ></text>
+</g>
+<g >
+<title>bio_endio (2,004,008 sampled CPU ns, 0.17%)</title><rect x="36.7" y="165" width="2.1" height="15.0" fill="rgb(217,55,13)" rx="2" ry="2" />
+<text  x="39.72" y="175.5" ></text>
+</g>
+<g >
+<title>scsi_end_request (2,004,008 sampled CPU ns, 0.17%)</title><rect x="36.7" y="197" width="2.1" height="15.0" fill="rgb(254,226,54)" rx="2" ry="2" />
+<text  x="39.72" y="207.5" ></text>
+</g>
+<g >
+<title>xas_load (2,004,008 sampled CPU ns, 0.17%)</title><rect x="44.9" y="485" width="2.1" height="15.0" fill="rgb(217,59,14)" rx="2" ry="2" />
+<text  x="47.95" y="495.5" ></text>
+</g>
+<g >
+<title>policy_nodemask (2,004,008 sampled CPU ns, 0.17%)</title><rect x="252.6" y="533" width="2.0" height="15.0" fill="rgb(221,74,17)" rx="2" ry="2" />
+<text  x="255.58" y="543.5" ></text>
+</g>
+<g >
+<title>__x64_sys_read (2,004,008 sampled CPU ns, 0.17%)</title><rect x="306.0" y="565" width="2.1" height="15.0" fill="rgb(219,68,16)" rx="2" ry="2" />
+<text  x="309.03" y="575.5" ></text>
+</g>
+<g >
+<title>vms_clear_ptes.part.0 (8,016,032 sampled CPU ns, 0.70%)</title><rect x="119.0" y="533" width="8.2" height="15.0" fill="rgb(215,49,11)" rx="2" ry="2" />
+<text  x="121.95" y="543.5" ></text>
+</g>
+<g >
+<title>__x64_sys_munmap (2,004,008 sampled CPU ns, 0.17%)</title><rect x="193.0" y="597" width="2.0" height="15.0" fill="rgb(206,7,1)" rx="2" ry="2" />
+<text  x="195.96" y="607.5" ></text>
+</g>
+<g >
+<title>ext4_mb_new_blocks (2,004,008 sampled CPU ns, 0.17%)</title><rect x="24.4" y="405" width="2.0" height="15.0" fill="rgb(219,65,15)" rx="2" ry="2" />
+<text  x="27.39" y="415.5" ></text>
+</g>
+<g >
+<title>heap_snapshot::writer::write_snapshot (348,697,392 sampled CPU ns, 30.31%)</title><rect x="57.3" y="709" width="357.7" height="15.0" fill="rgb(236,146,34)" rx="2" ry="2" />
+<text  x="60.28" y="719.5" >heap_snapshot::writer::write_snapshot</text>
+</g>
+<g >
+<title>ext4_put_io_end_defer (2,004,008 sampled CPU ns, 0.17%)</title><rect x="36.7" y="133" width="2.1" height="15.0" fill="rgb(216,53,12)" rx="2" ry="2" />
+<text  x="39.72" y="143.5" ></text>
+</g>
+<g >
+<title>free_pages_and_swap_cache (2,004,008 sampled CPU ns, 0.17%)</title><rect x="127.2" y="389" width="2.0" height="15.0" fill="rgb(222,82,19)" rx="2" ry="2" />
+<text  x="130.18" y="399.5" ></text>
+</g>
+<g >
+<title>folio_wait_writeback (2,004,008 sampled CPU ns, 0.17%)</title><rect x="22.3" y="533" width="2.1" height="15.0" fill="rgb(218,62,14)" rx="2" ry="2" />
+<text  x="25.33" y="543.5" ></text>
+</g>
+<g >
+<title>vms_clear_ptes.part.0 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="193.0" y="517" width="2.0" height="15.0" fill="rgb(215,49,11)" rx="2" ry="2" />
+<text  x="195.96" y="527.5" ></text>
+</g>
+<g >
+<title>asm_sysvec_hyperv_callback (2,004,008 sampled CPU ns, 0.17%)</title><rect x="36.7" y="437" width="2.1" height="15.0" fill="rgb(247,194,46)" rx="2" ry="2" />
+<text  x="39.72" y="447.5" ></text>
+</g>
+<g >
+<title>__GI___libc_read (10,020,040 sampled CPU ns, 0.87%)</title><rect x="38.8" y="677" width="10.3" height="15.0" fill="rgb(241,166,39)" rx="2" ry="2" />
+<text  x="41.78" y="687.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (2,004,008 sampled CPU ns, 0.17%)</title><rect x="127.2" y="565" width="2.0" height="15.0" fill="rgb(247,194,46)" rx="2" ry="2" />
+<text  x="130.18" y="575.5" ></text>
+</g>
+<g >
+<title>handle_mm_fault (2,004,008 sampled CPU ns, 0.17%)</title><rect x="240.2" y="597" width="2.1" height="15.0" fill="rgb(234,135,32)" rx="2" ry="2" />
+<text  x="243.24" y="607.5" ></text>
+</g>
+<g >
+<title>__x64_sys_read (76,152,304 sampled CPU ns, 6.62%)</title><rect x="674.0" y="485" width="78.1" height="15.0" fill="rgb(219,68,16)" rx="2" ry="2" />
+<text  x="677.01" y="495.5" >__x64_sys..</text>
+</g>
+<g >
+<title>do_user_addr_fault (48,096,192 sampled CPU ns, 4.18%)</title><rect x="143.6" y="661" width="49.4" height="15.0" fill="rgb(228,108,25)" rx="2" ry="2" />
+<text  x="146.62" y="671.5" >do_u..</text>
+</g>
+<g >
+<title>__alloc_frozen_pages_noprof (96,192,384 sampled CPU ns, 8.36%)</title><rect x="548.6" y="405" width="98.7" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="551.61" y="415.5" >__alloc_fro..</text>
+</g>
+<g >
+<title>generic_file_read_iter (76,152,304 sampled CPU ns, 6.62%)</title><rect x="674.0" y="421" width="78.1" height="15.0" fill="rgb(222,78,18)" rx="2" ry="2" />
+<text  x="677.01" y="431.5" >generic_f..</text>
+</g>
+<g >
+<title>io_schedule (2,004,008 sampled CPU ns, 0.17%)</title><rect x="22.3" y="485" width="2.1" height="15.0" fill="rgb(245,188,45)" rx="2" ry="2" />
+<text  x="25.33" y="495.5" ></text>
+</g>
+<g >
+<title>unmap_single_vma.isra.0 (4,008,016 sampled CPU ns, 0.35%)</title><rect x="123.1" y="501" width="4.1" height="15.0" fill="rgb(236,145,34)" rx="2" ry="2" />
+<text  x="126.07" y="511.5" ></text>
+</g>
+<g >
+<title>asm_exc_page_fault (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1159.2" y="517" width="4.1" height="15.0" fill="rgb(225,93,22)" rx="2" ry="2" />
+<text  x="1162.16" y="527.5" ></text>
+</g>
+<g >
+<title>heap_snapshot::writer::section (2,004,008 sampled CPU ns, 0.17%)</title><rect x="308.1" y="693" width="2.0" height="15.0" fill="rgb(230,116,27)" rx="2" ry="2" />
+<text  x="311.08" y="703.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (2,004,008 sampled CPU ns, 0.17%)</title><rect x="308.1" y="581" width="2.0" height="15.0" fill="rgb(247,194,46)" rx="2" ry="2" />
+<text  x="311.08" y="591.5" ></text>
+</g>
+<g >
+<title>get_page_from_freelist (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1000.9" y="325" width="2.0" height="15.0" fill="rgb(252,218,52)" rx="2" ry="2" />
+<text  x="1003.87" y="335.5" ></text>
+</g>
+<g >
+<title>scsi_finish_command (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="149" width="2.1" height="15.0" fill="rgb(243,178,42)" rx="2" ry="2" />
+<text  x="29.45" y="159.5" ></text>
+</g>
+<g >
+<title>ext4_ext_insert_extent (2,004,008 sampled CPU ns, 0.17%)</title><rect x="24.4" y="437" width="2.0" height="15.0" fill="rgb(223,83,20)" rx="2" ry="2" />
+<text  x="27.39" y="447.5" ></text>
+</g>
+<g >
+<title>handle_softirqs (2,004,008 sampled CPU ns, 0.17%)</title><rect x="36.7" y="373" width="2.1" height="15.0" fill="rgb(238,156,37)" rx="2" ry="2" />
+<text  x="39.72" y="383.5" ></text>
+</g>
+<g >
+<title>__irq_exit_rcu (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="309" width="2.1" height="15.0" fill="rgb(227,101,24)" rx="2" ry="2" />
+<text  x="29.45" y="319.5" ></text>
+</g>
+<g >
+<title>generic_file_llseek_size (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1093.4" y="373" width="2.0" height="15.0" fill="rgb(254,225,53)" rx="2" ry="2" />
+<text  x="1096.38" y="383.5" ></text>
+</g>
+<g >
+<title>__x64_sys_read (10,020,040 sampled CPU ns, 0.87%)</title><rect x="38.8" y="613" width="10.3" height="15.0" fill="rgb(219,68,16)" rx="2" ry="2" />
+<text  x="41.78" y="623.5" ></text>
+</g>
+<g >
+<title>ext4_ext_map_blocks (4,008,016 sampled CPU ns, 0.35%)</title><rect x="24.4" y="453" width="4.1" height="15.0" fill="rgb(206,8,2)" rx="2" ry="2" />
+<text  x="27.39" y="463.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="127.2" y="581" width="2.0" height="15.0" fill="rgb(209,20,4)" rx="2" ry="2" />
+<text  x="130.18" y="591.5" ></text>
+</g>
+<g >
+<title>copy_page_to_iter (2,004,008 sampled CPU ns, 0.17%)</title><rect x="55.2" y="485" width="2.1" height="15.0" fill="rgb(209,22,5)" rx="2" ry="2" />
+<text  x="58.23" y="495.5" ></text>
+</g>
+<g >
+<title>__slab_alloc.isra.0 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="408.8" y="373" width="2.1" height="15.0" fill="rgb(205,0,0)" rx="2" ry="2" />
+<text  x="411.82" y="383.5" ></text>
+</g>
+<g >
+<title>folios_put_refs (2,004,008 sampled CPU ns, 0.17%)</title><rect x="127.2" y="373" width="2.0" height="15.0" fill="rgb(254,229,54)" rx="2" ry="2" />
+<text  x="130.18" y="383.5" ></text>
+</g>
+<g >
+<title>ksys_write (2,004,008 sampled CPU ns, 0.17%)</title><rect x="308.1" y="549" width="2.0" height="15.0" fill="rgb(205,4,1)" rx="2" ry="2" />
+<text  x="311.08" y="559.5" ></text>
+</g>
+<g >
+<title>heap_parser::compact::scan_file_internal (6,012,024 sampled CPU ns, 0.52%)</title><rect x="10.0" y="677" width="6.2" height="15.0" fill="rgb(212,34,8)" rx="2" ry="2" />
+<text  x="13.00" y="687.5" ></text>
+</g>
+<g >
+<title>mem_cgroup_from_task (2,004,008 sampled CPU ns, 0.17%)</title><rect x="260.8" y="613" width="2.1" height="15.0" fill="rgb(247,195,46)" rx="2" ry="2" />
+<text  x="263.80" y="623.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (6,012,024 sampled CPU ns, 0.52%)</title><rect x="10.0" y="597" width="6.2" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="13.00" y="607.5" ></text>
+</g>
+<g >
+<title>alloc_pages_mpol (18,036,072 sampled CPU ns, 1.57%)</title><rect x="1046.1" y="405" width="18.5" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="1049.10" y="415.5" ></text>
+</g>
+<g >
+<title>charge_memcg (2,004,008 sampled CPU ns, 0.17%)</title><rect x="320.4" y="389" width="2.1" height="15.0" fill="rgb(242,170,40)" rx="2" ry="2" />
+<text  x="323.42" y="399.5" ></text>
+</g>
+<g >
+<title>__handle_mm_fault (6,012,024 sampled CPU ns, 0.52%)</title><rect x="112.8" y="597" width="6.2" height="15.0" fill="rgb(207,9,2)" rx="2" ry="2" />
+<text  x="115.79" y="607.5" ></text>
+</g>
+<g >
+<title>__mem_cgroup_charge (2,004,008 sampled CPU ns, 0.17%)</title><rect x="162.1" y="597" width="2.1" height="15.0" fill="rgb(218,60,14)" rx="2" ry="2" />
+<text  x="165.13" y="607.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (2,004,008 sampled CPU ns, 0.17%)</title><rect x="306.0" y="613" width="2.1" height="15.0" fill="rgb(218,63,15)" rx="2" ry="2" />
+<text  x="309.03" y="623.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (2,004,008 sampled CPU ns, 0.17%)</title><rect x="55.2" y="597" width="2.1" height="15.0" fill="rgb(247,194,46)" rx="2" ry="2" />
+<text  x="58.23" y="607.5" ></text>
+</g>
+<g >
+<title>filemap_get_read_batch (2,004,008 sampled CPU ns, 0.17%)</title><rect x="44.9" y="501" width="2.1" height="15.0" fill="rgb(231,123,29)" rx="2" ry="2" />
+<text  x="47.95" y="511.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="20.3" y="613" width="2.0" height="15.0" fill="rgb(209,20,4)" rx="2" ry="2" />
+<text  x="23.28" y="623.5" ></text>
+</g>
+<g >
+<title>alloc_pages_mpol (4,008,016 sampled CPU ns, 0.35%)</title><rect x="314.3" y="405" width="4.1" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="317.25" y="415.5" ></text>
+</g>
+<g >
+<title>__memcpy_avx_unaligned_erms (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1126.3" y="453" width="2.0" height="15.0" fill="rgb(246,190,45)" rx="2" ry="2" />
+<text  x="1129.27" y="463.5" ></text>
+</g>
+<g >
+<title>copy_page_to_iter (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1099.5" y="309" width="4.2" height="15.0" fill="rgb(209,22,5)" rx="2" ry="2" />
+<text  x="1102.55" y="319.5" ></text>
+</g>
+<g >
+<title>__filemap_get_folio (98,196,392 sampled CPU ns, 8.54%)</title><rect x="546.6" y="469" width="100.7" height="15.0" fill="rgb(231,120,28)" rx="2" ry="2" />
+<text  x="549.55" y="479.5" >__filemap_ge..</text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_seq (4,008,016 sampled CPU ns, 0.35%)</title><rect x="51.1" y="661" width="4.1" height="15.0" fill="rgb(227,105,25)" rx="2" ry="2" />
+<text  x="54.11" y="671.5" ></text>
+</g>
+<g >
+<title>__alloc_frozen_pages_noprof (2,004,008 sampled CPU ns, 0.17%)</title><rect x="164.2" y="581" width="2.0" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="167.18" y="591.5" ></text>
+</g>
+<g >
+<title>vma_alloc_folio_noprof (2,004,008 sampled CPU ns, 0.17%)</title><rect x="258.7" y="565" width="2.1" height="15.0" fill="rgb(218,61,14)" rx="2" ry="2" />
+<text  x="261.75" y="575.5" ></text>
+</g>
+<g >
+<title>generic_file_read_iter (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1179.7" y="357" width="6.2" height="15.0" fill="rgb(222,78,18)" rx="2" ry="2" />
+<text  x="1182.72" y="367.5" ></text>
+</g>
+<g >
+<title>ksys_write (130,260,520 sampled CPU ns, 11.32%)</title><rect x="540.4" y="565" width="133.6" height="15.0" fill="rgb(205,4,1)" rx="2" ry="2" />
+<text  x="543.38" y="575.5" >ksys_write</text>
+</g>
+<g >
+<title>x64_sys_call (4,008,016 sampled CPU ns, 0.35%)</title><rect x="314.3" y="581" width="4.1" height="15.0" fill="rgb(247,194,46)" rx="2" ry="2" />
+<text  x="317.25" y="591.5" ></text>
+</g>
+<g >
+<title>generic_file_read_iter (2,004,008 sampled CPU ns, 0.17%)</title><rect x="306.0" y="501" width="2.1" height="15.0" fill="rgb(222,78,18)" rx="2" ry="2" />
+<text  x="309.03" y="511.5" ></text>
+</g>
+<g >
+<title>ext4_da_reserve_space (4,008,016 sampled CPU ns, 0.35%)</title><rect x="410.9" y="421" width="4.1" height="15.0" fill="rgb(216,53,12)" rx="2" ry="2" />
+<text  x="413.87" y="431.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="306.0" y="597" width="2.1" height="15.0" fill="rgb(209,20,4)" rx="2" ry="2" />
+<text  x="309.03" y="607.5" ></text>
+</g>
+<g >
+<title>filemap_alloc_folio_noprof (4,008,016 sampled CPU ns, 0.35%)</title><rect x="314.3" y="437" width="4.1" height="15.0" fill="rgb(219,68,16)" rx="2" ry="2" />
+<text  x="317.25" y="447.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="55.2" y="613" width="2.1" height="15.0" fill="rgb(209,20,4)" rx="2" ry="2" />
+<text  x="58.23" y="623.5" ></text>
+</g>
+<g >
+<title>ext4_map_blocks (4,008,016 sampled CPU ns, 0.35%)</title><rect x="24.4" y="469" width="4.1" height="15.0" fill="rgb(247,196,46)" rx="2" ry="2" />
+<text  x="27.39" y="479.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (130,260,520 sampled CPU ns, 11.32%)</title><rect x="540.4" y="629" width="133.6" height="15.0" fill="rgb(218,63,15)" rx="2" ry="2" />
+<text  x="543.38" y="639.5" >entry_SYSCALL_64..</text>
+</g>
+<g >
+<title>heap_snapshot::writer::write_numbers (28,056,112 sampled CPU ns, 2.44%)</title><rect x="310.1" y="693" width="28.8" height="15.0" fill="rgb(236,143,34)" rx="2" ry="2" />
+<text  x="313.14" y="703.5" >he..</text>
+</g>
+<g >
+<title>copy_folio_from_iter_atomic (10,020,040 sampled CPU ns, 0.87%)</title><rect x="338.9" y="469" width="10.3" height="15.0" fill="rgb(230,115,27)" rx="2" ry="2" />
+<text  x="341.92" y="479.5" ></text>
+</g>
+<g >
+<title>std::io::default_read_exact (2,004,008 sampled CPU ns, 0.17%)</title><rect x="306.0" y="677" width="2.1" height="15.0" fill="rgb(212,34,8)" rx="2" ry="2" />
+<text  x="309.03" y="687.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (20,040,080 sampled CPU ns, 1.74%)</title><rect x="1015.3" y="501" width="20.5" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1018.26" y="511.5" ></text>
+</g>
+<g >
+<title>__x64_sys_write (2,004,008 sampled CPU ns, 0.17%)</title><rect x="308.1" y="565" width="2.0" height="15.0" fill="rgb(246,189,45)" rx="2" ry="2" />
+<text  x="311.08" y="575.5" ></text>
+</g>
+<g >
+<title>do_anonymous_page (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1159.2" y="437" width="2.0" height="15.0" fill="rgb(238,155,37)" rx="2" ry="2" />
+<text  x="1162.16" y="447.5" ></text>
+</g>
+<g >
+<title>free_pages_and_swap_cache (4,008,016 sampled CPU ns, 0.35%)</title><rect x="119.0" y="485" width="4.1" height="15.0" fill="rgb(222,82,19)" rx="2" ry="2" />
+<text  x="121.95" y="495.5" ></text>
+</g>
+<g >
+<title>asm_exc_page_fault (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1002.9" y="469" width="2.1" height="15.0" fill="rgb(225,93,22)" rx="2" ry="2" />
+<text  x="1005.93" y="479.5" ></text>
+</g>
+<g >
+<title>__GI___libc_write (130,260,520 sampled CPU ns, 11.32%)</title><rect x="540.4" y="661" width="133.6" height="15.0" fill="rgb(217,57,13)" rx="2" ry="2" />
+<text  x="543.38" y="671.5" >__GI___libc_write</text>
+</g>
+<g >
+<title>__GI_memcpy (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1126.3" y="469" width="2.0" height="15.0" fill="rgb(236,146,35)" rx="2" ry="2" />
+<text  x="1129.27" y="479.5" ></text>
+</g>
+<g >
+<title>exc_page_fault (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1159.2" y="501" width="4.1" height="15.0" fill="rgb(212,35,8)" rx="2" ry="2" />
+<text  x="1162.16" y="511.5" ></text>
+</g>
+<g >
+<title>generic_perform_write (2,004,008 sampled CPU ns, 0.17%)</title><rect x="20.3" y="501" width="2.0" height="15.0" fill="rgb(236,146,35)" rx="2" ry="2" />
+<text  x="23.28" y="511.5" ></text>
+</g>
+<g >
+<title>alloc_frozen_pages_noprof (2,004,008 sampled CPU ns, 0.17%)</title><rect x="408.8" y="325" width="2.1" height="15.0" fill="rgb(206,5,1)" rx="2" ry="2" />
+<text  x="411.82" y="335.5" ></text>
+</g>
+<g >
+<title>core::iter::traits::iterator::Iterator::try_fold (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1005.0" y="533" width="6.1" height="15.0" fill="rgb(236,142,34)" rx="2" ry="2" />
+<text  x="1007.98" y="543.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1099.5" y="453" width="4.2" height="15.0" fill="rgb(218,63,15)" rx="2" ry="2" />
+<text  x="1102.55" y="463.5" ></text>
+</g>
+<g >
+<title>vma_alloc_folio_noprof (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1159.2" y="421" width="2.0" height="15.0" fill="rgb(218,61,14)" rx="2" ry="2" />
+<text  x="1162.16" y="431.5" ></text>
+</g>
+<g >
+<title>__x64_sys_brk (2,004,008 sampled CPU ns, 0.17%)</title><rect x="127.2" y="549" width="2.0" height="15.0" fill="rgb(220,72,17)" rx="2" ry="2" />
+<text  x="130.18" y="559.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1029.7" y="405" width="6.1" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1032.65" y="415.5" ></text>
+</g>
+<g >
+<title>ext4_sync_file (16,032,064 sampled CPU ns, 1.39%)</title><rect x="22.3" y="581" width="16.5" height="15.0" fill="rgb(211,29,6)" rx="2" ry="2" />
+<text  x="25.33" y="591.5" ></text>
+</g>
+<g >
+<title>__memcpy_avx_unaligned_erms (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1175.6" y="501" width="2.1" height="15.0" fill="rgb(246,190,45)" rx="2" ry="2" />
+<text  x="1178.61" y="511.5" ></text>
+</g>
+<g >
+<title>scsi_done (2,004,008 sampled CPU ns, 0.17%)</title><rect x="36.7" y="293" width="2.1" height="15.0" fill="rgb(220,69,16)" rx="2" ry="2" />
+<text  x="39.72" y="303.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (74,148,296 sampled CPU ns, 6.45%)</title><rect x="338.9" y="581" width="76.1" height="15.0" fill="rgb(247,194,46)" rx="2" ry="2" />
+<text  x="341.92" y="591.5" >x64_sys_..</text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (2,004,008 sampled CPU ns, 0.17%)</title><rect x="14.1" y="485" width="2.1" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="17.11" y="495.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="308.1" y="597" width="2.0" height="15.0" fill="rgb(209,20,4)" rx="2" ry="2" />
+<text  x="311.08" y="607.5" ></text>
+</g>
+<g >
+<title>__GI___libc_write (2,004,008 sampled CPU ns, 0.17%)</title><rect x="20.3" y="661" width="2.0" height="15.0" fill="rgb(217,57,13)" rx="2" ry="2" />
+<text  x="23.28" y="671.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_struct (2,004,008 sampled CPU ns, 0.17%)</title><rect x="16.2" y="693" width="2.0" height="15.0" fill="rgb(229,114,27)" rx="2" ry="2" />
+<text  x="19.17" y="703.5" ></text>
+</g>
+<g >
+<title>filemap_read (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1179.7" y="341" width="6.2" height="15.0" fill="rgb(246,192,46)" rx="2" ry="2" />
+<text  x="1182.72" y="351.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (16,032,064 sampled CPU ns, 1.39%)</title><rect x="1019.4" y="485" width="16.4" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1022.37" y="495.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::shared::smallsort::small_sort_general (2,004,008 sampled CPU ns, 0.17%)</title><rect x="12.1" y="517" width="2.0" height="15.0" fill="rgb(240,162,38)" rx="2" ry="2" />
+<text  x="15.06" y="527.5" ></text>
+</g>
+<g >
+<title>exc_page_fault (2,004,008 sampled CPU ns, 0.17%)</title><rect x="240.2" y="629" width="2.1" height="15.0" fill="rgb(212,35,8)" rx="2" ry="2" />
+<text  x="243.24" y="639.5" ></text>
+</g>
+<g >
+<title>__GI___libc_read (2,004,008 sampled CPU ns, 0.17%)</title><rect x="306.0" y="629" width="2.1" height="15.0" fill="rgb(241,166,39)" rx="2" ry="2" />
+<text  x="309.03" y="639.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (2,004,008 sampled CPU ns, 0.17%)</title><rect x="193.0" y="645" width="2.0" height="15.0" fill="rgb(218,63,15)" rx="2" ry="2" />
+<text  x="195.96" y="655.5" ></text>
+</g>
+<g >
+<title>vms_complete_munmap_vmas (2,004,008 sampled CPU ns, 0.17%)</title><rect x="193.0" y="533" width="2.0" height="15.0" fill="rgb(216,52,12)" rx="2" ry="2" />
+<text  x="195.96" y="543.5" ></text>
+</g>
+<g >
+<title>filemap_read (10,020,040 sampled CPU ns, 0.87%)</title><rect x="38.8" y="533" width="10.3" height="15.0" fill="rgb(246,192,46)" rx="2" ry="2" />
+<text  x="41.78" y="543.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (20,040,080 sampled CPU ns, 1.74%)</title><rect x="318.4" y="565" width="20.5" height="15.0" fill="rgb(247,194,46)" rx="2" ry="2" />
+<text  x="321.36" y="575.5" ></text>
+</g>
+<g >
+<title>folio_add_lru_vma (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1161.2" y="437" width="2.1" height="15.0" fill="rgb(252,216,51)" rx="2" ry="2" />
+<text  x="1164.22" y="447.5" ></text>
+</g>
+<g >
+<title>__GI___libc_malloc (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1000.9" y="501" width="2.0" height="15.0" fill="rgb(219,68,16)" rx="2" ry="2" />
+<text  x="1003.87" y="511.5" ></text>
+</g>
+<g >
+<title>__do_sys_brk (2,004,008 sampled CPU ns, 0.17%)</title><rect x="127.2" y="533" width="2.0" height="15.0" fill="rgb(217,58,13)" rx="2" ry="2" />
+<text  x="130.18" y="543.5" ></text>
+</g>
+<g >
+<title>heap_snapshot::writer::read_graph_columns (10,020,040 sampled CPU ns, 0.87%)</title><rect x="297.8" y="693" width="10.3" height="15.0" fill="rgb(240,161,38)" rx="2" ry="2" />
+<text  x="300.80" y="703.5" ></text>
+</g>
+<g >
+<title>alloc_pages_mpol (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1000.9" y="357" width="2.0" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="1003.87" y="367.5" ></text>
+</g>
+<g >
+<title>_RNvXsb_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io5Write5write (2,004,008 sampled CPU ns, 0.17%)</title><rect x="20.3" y="677" width="2.0" height="15.0" fill="rgb(249,203,48)" rx="2" ry="2" />
+<text  x="23.28" y="687.5" ></text>
+</g>
+<g >
+<title>folio_wait_bit (2,004,008 sampled CPU ns, 0.17%)</title><rect x="22.3" y="517" width="2.1" height="15.0" fill="rgb(233,131,31)" rx="2" ry="2" />
+<text  x="25.33" y="527.5" ></text>
+</g>
+<g >
+<title>ext4_da_get_block_prep (4,008,016 sampled CPU ns, 0.35%)</title><rect x="410.9" y="437" width="4.1" height="15.0" fill="rgb(241,168,40)" rx="2" ry="2" />
+<text  x="413.87" y="447.5" ></text>
+</g>
+<g >
+<title>blk_update_request (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="101" width="2.1" height="15.0" fill="rgb(241,166,39)" rx="2" ry="2" />
+<text  x="29.45" y="111.5" ></text>
+</g>
+<g >
+<title>__x64_sys_write (74,148,296 sampled CPU ns, 6.45%)</title><rect x="338.9" y="565" width="76.1" height="15.0" fill="rgb(246,189,45)" rx="2" ry="2" />
+<text  x="341.92" y="575.5" >__x64_sy..</text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (10,020,040 sampled CPU ns, 0.87%)</title><rect x="1025.5" y="453" width="10.3" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1028.54" y="463.5" ></text>
+</g>
+<g >
+<title>handle_mm_fault (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1000.9" y="421" width="2.0" height="15.0" fill="rgb(234,135,32)" rx="2" ry="2" />
+<text  x="1003.87" y="431.5" ></text>
+</g>
+<g >
+<title>__tlb_batch_free_encoded_pages (2,004,008 sampled CPU ns, 0.17%)</title><rect x="127.2" y="405" width="2.0" height="15.0" fill="rgb(205,3,0)" rx="2" ry="2" />
+<text  x="130.18" y="415.5" ></text>
+</g>
+<g >
+<title>free_frozen_page_commit (4,008,016 sampled CPU ns, 0.35%)</title><rect x="123.1" y="389" width="4.1" height="15.0" fill="rgb(248,199,47)" rx="2" ry="2" />
+<text  x="126.07" y="399.5" ></text>
+</g>
+<g >
+<title>ext4_file_read_iter (76,152,304 sampled CPU ns, 6.62%)</title><rect x="674.0" y="437" width="78.1" height="15.0" fill="rgb(244,180,43)" rx="2" ry="2" />
+<text  x="677.01" y="447.5" >ext4_file..</text>
+</g>
+<g >
+<title>__memcg_slab_post_alloc_hook (6,012,024 sampled CPU ns, 0.52%)</title><rect x="651.4" y="389" width="6.2" height="15.0" fill="rgb(207,9,2)" rx="2" ry="2" />
+<text  x="654.39" y="399.5" ></text>
+</g>
+<g >
+<title>file_update_time_flags (2,004,008 sampled CPU ns, 0.17%)</title><rect x="318.4" y="453" width="2.0" height="15.0" fill="rgb(205,3,0)" rx="2" ry="2" />
+<text  x="321.36" y="463.5" ></text>
+</g>
+<g >
+<title>__memcpy_avx_unaligned_erms (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1185.9" y="517" width="2.0" height="15.0" fill="rgb(246,190,45)" rx="2" ry="2" />
+<text  x="1188.89" y="527.5" ></text>
+</g>
+<g >
+<title>__GI___libc_read (14,028,056 sampled CPU ns, 1.22%)</title><rect x="1072.8" y="469" width="14.4" height="15.0" fill="rgb(241,166,39)" rx="2" ry="2" />
+<text  x="1075.82" y="479.5" ></text>
+</g>
+<g >
+<title>ext4_file_write_iter (2,004,008 sampled CPU ns, 0.17%)</title><rect x="308.1" y="517" width="2.0" height="15.0" fill="rgb(220,71,17)" rx="2" ry="2" />
+<text  x="311.08" y="527.5" ></text>
+</g>
+<g >
+<title>__GI___libc_write (2,004,008 sampled CPU ns, 0.17%)</title><rect x="20.3" y="645" width="2.0" height="15.0" fill="rgb(217,57,13)" rx="2" ry="2" />
+<text  x="23.28" y="655.5" ></text>
+</g>
+<g >
+<title>ext4_da_write_begin (4,008,016 sampled CPU ns, 0.35%)</title><rect x="314.3" y="469" width="4.1" height="15.0" fill="rgb(211,32,7)" rx="2" ry="2" />
+<text  x="317.25" y="479.5" ></text>
+</g>
+<g >
+<title>get_mem_cgroup_from_mm (2,004,008 sampled CPU ns, 0.17%)</title><rect x="254.6" y="549" width="2.1" height="15.0" fill="rgb(218,61,14)" rx="2" ry="2" />
+<text  x="257.63" y="559.5" ></text>
+</g>
+<g >
+<title>tasklet_action (2,004,008 sampled CPU ns, 0.17%)</title><rect x="36.7" y="357" width="2.1" height="15.0" fill="rgb(218,64,15)" rx="2" ry="2" />
+<text  x="39.72" y="367.5" ></text>
+</g>
+<g >
+<title>heap_model::u64_string::deserialize (2,004,008 sampled CPU ns, 0.17%)</title><rect x="53.2" y="565" width="2.0" height="15.0" fill="rgb(220,72,17)" rx="2" ry="2" />
+<text  x="56.17" y="575.5" ></text>
+</g>
+<g >
+<title>filemap_alloc_folio_noprof (50,100,200 sampled CPU ns, 4.36%)</title><rect x="349.2" y="437" width="51.4" height="15.0" fill="rgb(219,68,16)" rx="2" ry="2" />
+<text  x="352.20" y="447.5" >filem..</text>
+</g>
+<g >
+<title>scsi_done_internal (2,004,008 sampled CPU ns, 0.17%)</title><rect x="36.7" y="277" width="2.1" height="15.0" fill="rgb(244,181,43)" rx="2" ry="2" />
+<text  x="39.72" y="287.5" ></text>
+</g>
+<g >
+<title>vfs_read (2,004,008 sampled CPU ns, 0.17%)</title><rect x="55.2" y="549" width="2.1" height="15.0" fill="rgb(224,88,21)" rx="2" ry="2" />
+<text  x="58.23" y="559.5" ></text>
+</g>
+<g >
+<title>__glibc_morecore (2,004,008 sampled CPU ns, 0.17%)</title><rect x="127.2" y="645" width="2.0" height="15.0" fill="rgb(253,221,52)" rx="2" ry="2" />
+<text  x="130.18" y="655.5" ></text>
+</g>
+<g >
+<title>__filemap_get_folio (14,028,056 sampled CPU ns, 1.22%)</title><rect x="320.4" y="437" width="14.4" height="15.0" fill="rgb(231,120,28)" rx="2" ry="2" />
+<text  x="323.42" y="447.5" ></text>
+</g>
+<g >
+<title>__GI_fsync (16,032,064 sampled CPU ns, 1.39%)</title><rect x="22.3" y="693" width="16.5" height="15.0" fill="rgb(208,16,4)" rx="2" ry="2" />
+<text  x="25.33" y="703.5" ></text>
+</g>
+<g >
+<title>alloc_pages_mpol (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1159.2" y="405" width="2.0" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="1162.16" y="415.5" ></text>
+</g>
+<g >
+<title>copy_page_to_iter (74,148,296 sampled CPU ns, 6.45%)</title><rect x="674.0" y="389" width="76.1" height="15.0" fill="rgb(209,22,5)" rx="2" ry="2" />
+<text  x="677.01" y="399.5" >copy_pag..</text>
+</g>
+<g >
+<title>__memcpy_avx_unaligned_erms (4,008,016 sampled CPU ns, 0.35%)</title><rect x="238.2" y="661" width="4.1" height="15.0" fill="rgb(246,190,45)" rx="2" ry="2" />
+<text  x="241.19" y="671.5" ></text>
+</g>
+<g >
+<title>alloc_pages_mpol (2,004,008 sampled CPU ns, 0.17%)</title><rect x="301.9" y="565" width="2.1" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="304.92" y="575.5" ></text>
+</g>
+<g >
+<title>heap_model::_::&lt;impl serde_core::ser::Serialize for heap_model::HeapClass&gt;::serialize (2,004,008 sampled CPU ns, 0.17%)</title><rect x="415.0" y="613" width="2.0" height="15.0" fill="rgb(237,149,35)" rx="2" ry="2" />
+<text  x="417.98" y="623.5" ></text>
+</g>
+<g >
+<title>heap_parser::compact::edge (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1157.1" y="533" width="6.2" height="15.0" fill="rgb(242,172,41)" rx="2" ry="2" />
+<text  x="1160.11" y="543.5" ></text>
+</g>
+<g >
+<title>do_wp_page (6,012,024 sampled CPU ns, 0.52%)</title><rect x="254.6" y="581" width="6.2" height="15.0" fill="rgb(212,36,8)" rx="2" ry="2" />
+<text  x="257.63" y="591.5" ></text>
+</g>
+<g >
+<title>bio_add_page (2,004,008 sampled CPU ns, 0.17%)</title><rect x="30.6" y="405" width="2.0" height="15.0" fill="rgb(221,74,17)" rx="2" ry="2" />
+<text  x="33.56" y="415.5" ></text>
+</g>
+<g >
+<title>alloc::collections::btree::node::Handle&lt;alloc::collections::btree::node::NodeRef&lt;alloc::collections::btree::node::marker::Mut,K,V,alloc::collections::btree::node::marker::Leaf&gt;,alloc::collections::btree::node::marker::Edge&gt;::insert_recursing (2,004,008 sampled CPU ns, 0.17%)</title><rect x="984.4" y="517" width="2.1" height="15.0" fill="rgb(231,120,28)" rx="2" ry="2" />
+<text  x="987.43" y="527.5" ></text>
+</g>
+<g >
+<title>ext4_file_read_iter (2,004,008 sampled CPU ns, 0.17%)</title><rect x="55.2" y="533" width="2.1" height="15.0" fill="rgb(244,180,43)" rx="2" ry="2" />
+<text  x="58.23" y="543.5" ></text>
+</g>
+<g >
+<title>ext4_file_read_iter (10,020,040 sampled CPU ns, 0.87%)</title><rect x="1076.9" y="341" width="10.3" height="15.0" fill="rgb(244,180,43)" rx="2" ry="2" />
+<text  x="1079.93" y="351.5" ></text>
+</g>
+<g >
+<title>ext4_buffered_write_iter (74,148,296 sampled CPU ns, 6.45%)</title><rect x="338.9" y="501" width="76.1" height="15.0" fill="rgb(213,40,9)" rx="2" ry="2" />
+<text  x="341.92" y="511.5" >ext4_buf..</text>
+</g>
+<g >
+<title>atime_needs_update (2,004,008 sampled CPU ns, 0.17%)</title><rect x="47.0" y="501" width="2.1" height="15.0" fill="rgb(217,56,13)" rx="2" ry="2" />
+<text  x="50.00" y="511.5" ></text>
+</g>
+<g >
+<title>__GI___libc_write (4,008,016 sampled CPU ns, 0.35%)</title><rect x="314.3" y="645" width="4.1" height="15.0" fill="rgb(217,57,13)" rx="2" ry="2" />
+<text  x="317.25" y="655.5" ></text>
+</g>
+<g >
+<title>__memcpy_avx_unaligned_erms (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1097.5" y="501" width="2.0" height="15.0" fill="rgb(246,190,45)" rx="2" ry="2" />
+<text  x="1100.49" y="511.5" ></text>
+</g>
+<g >
+<title>clear_page_erms (12,024,048 sampled CPU ns, 1.05%)</title><rect x="322.5" y="357" width="12.3" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="325.47" y="367.5" ></text>
+</g>
+<g >
+<title>_RNvXsb_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io5Write5write (4,008,016 sampled CPU ns, 0.35%)</title><rect x="314.3" y="661" width="4.1" height="15.0" fill="rgb(249,203,48)" rx="2" ry="2" />
+<text  x="317.25" y="671.5" ></text>
+</g>
+<g >
+<title>ext4_block_write_begin (4,008,016 sampled CPU ns, 0.35%)</title><rect x="334.8" y="437" width="4.1" height="15.0" fill="rgb(206,4,1)" rx="2" ry="2" />
+<text  x="337.81" y="447.5" ></text>
+</g>
+<g >
+<title>scsi_complete (2,004,008 sampled CPU ns, 0.17%)</title><rect x="36.7" y="245" width="2.1" height="15.0" fill="rgb(210,23,5)" rx="2" ry="2" />
+<text  x="39.72" y="255.5" ></text>
+</g>
+<g >
+<title>heap_parser::reader::Reader&lt;R&gt;::seek (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1107.8" y="517" width="4.1" height="15.0" fill="rgb(208,15,3)" rx="2" ry="2" />
+<text  x="1110.77" y="527.5" ></text>
+</g>
+<g >
+<title>heap_cli::backend::Database::create (204,408,816 sampled CPU ns, 17.77%)</title><rect x="978.3" y="597" width="209.6" height="15.0" fill="rgb(208,17,4)" rx="2" ry="2" />
+<text  x="981.26" y="607.5" >heap_cli::backend::Database..</text>
+</g>
+<g >
+<title>heap_parser::compact::scan_file_internal (204,408,816 sampled CPU ns, 17.77%)</title><rect x="978.3" y="565" width="209.6" height="15.0" fill="rgb(212,34,8)" rx="2" ry="2" />
+<text  x="981.26" y="575.5" >heap_parser::compact::scan_..</text>
+</g>
+<g >
+<title>do_user_addr_fault (26,052,104 sampled CPU ns, 2.26%)</title><rect x="1039.9" y="485" width="26.8" height="15.0" fill="rgb(228,108,25)" rx="2" ry="2" />
+<text  x="1042.93" y="495.5" >d..</text>
+</g>
+<g >
+<title>heap_cli::backend::Database::create (6,012,024 sampled CPU ns, 0.52%)</title><rect x="10.0" y="709" width="6.2" height="15.0" fill="rgb(208,17,4)" rx="2" ry="2" />
+<text  x="13.00" y="719.5" ></text>
+</g>
+<g >
+<title>schedule (2,004,008 sampled CPU ns, 0.17%)</title><rect x="22.3" y="469" width="2.1" height="15.0" fill="rgb(254,229,54)" rx="2" ry="2" />
+<text  x="25.33" y="479.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (6,012,024 sampled CPU ns, 0.52%)</title><rect x="10.0" y="613" width="6.2" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="13.00" y="623.5" ></text>
+</g>
+<g >
+<title>do_user_addr_fault (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1000.9" y="437" width="2.0" height="15.0" fill="rgb(228,108,25)" rx="2" ry="2" />
+<text  x="1003.87" y="447.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (2,004,008 sampled CPU ns, 0.17%)</title><rect x="14.1" y="469" width="2.1" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="17.11" y="479.5" ></text>
+</g>
+<g >
+<title>__filemap_fdatawrite_range (14,028,056 sampled CPU ns, 1.22%)</title><rect x="24.4" y="549" width="14.4" height="15.0" fill="rgb(233,129,30)" rx="2" ry="2" />
+<text  x="27.39" y="559.5" ></text>
+</g>
+<g >
+<title>__GI___libc_read (76,152,304 sampled CPU ns, 6.62%)</title><rect x="674.0" y="549" width="78.1" height="15.0" fill="rgb(241,166,39)" rx="2" ry="2" />
+<text  x="677.01" y="559.5" >__GI___li..</text>
+</g>
+<g >
+<title>__list_del_entry_valid_or_report (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1060.5" y="341" width="2.0" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
+<text  x="1063.49" y="351.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (130,260,520 sampled CPU ns, 11.32%)</title><rect x="540.4" y="597" width="133.6" height="15.0" fill="rgb(247,194,46)" rx="2" ry="2" />
+<text  x="543.38" y="607.5" >x64_sys_call</text>
+</g>
+<g >
+<title>&lt;D as digest::digest::Digest&gt;::digest (2,004,008 sampled CPU ns, 0.17%)</title><rect x="18.2" y="709" width="2.1" height="15.0" fill="rgb(224,90,21)" rx="2" ry="2" />
+<text  x="21.22" y="719.5" ></text>
+</g>
+<g >
+<title>ext4_file_read_iter (10,020,040 sampled CPU ns, 0.87%)</title><rect x="38.8" y="565" width="10.3" height="15.0" fill="rgb(244,180,43)" rx="2" ry="2" />
+<text  x="41.78" y="575.5" ></text>
+</g>
+<g >
+<title>heap_parser::compact::scan_file_for_native_storage_with_control (6,012,024 sampled CPU ns, 0.52%)</title><rect x="10.0" y="693" width="6.2" height="15.0" fill="rgb(251,215,51)" rx="2" ry="2" />
+<text  x="13.00" y="703.5" ></text>
+</g>
+<g >
+<title>ext4_file_write_iter (2,004,008 sampled CPU ns, 0.17%)</title><rect x="20.3" y="533" width="2.0" height="15.0" fill="rgb(220,71,17)" rx="2" ry="2" />
+<text  x="23.28" y="543.5" ></text>
+</g>
+<g >
+<title>ext4_mb_new_blocks (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="437" width="2.1" height="15.0" fill="rgb(219,65,15)" rx="2" ry="2" />
+<text  x="29.45" y="447.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (130,260,520 sampled CPU ns, 11.32%)</title><rect x="540.4" y="613" width="133.6" height="15.0" fill="rgb(209,20,4)" rx="2" ry="2" />
+<text  x="543.38" y="623.5" >do_syscall_64</text>
+</g>
+<g >
+<title>unlink_chunk (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1187.9" y="725" width="2.1" height="15.0" fill="rgb(236,146,34)" rx="2" ry="2" />
+<text  x="1190.94" y="735.5" ></text>
+</g>
+<g >
+<title>__GI___libc_write (20,040,080 sampled CPU ns, 1.74%)</title><rect x="318.4" y="629" width="20.5" height="15.0" fill="rgb(217,57,13)" rx="2" ry="2" />
+<text  x="321.36" y="639.5" ></text>
+</g>
+<g >
+<title>page_counter_try_charge (2,004,008 sampled CPU ns, 0.17%)</title><rect x="546.6" y="389" width="2.0" height="15.0" fill="rgb(233,132,31)" rx="2" ry="2" />
+<text  x="549.55" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_struct (2,004,008 sampled CPU ns, 0.17%)</title><rect x="16.2" y="645" width="2.0" height="15.0" fill="rgb(229,114,27)" rx="2" ry="2" />
+<text  x="19.17" y="655.5" ></text>
+</g>
+<g >
+<title>generic_perform_write (4,008,016 sampled CPU ns, 0.35%)</title><rect x="314.3" y="485" width="4.1" height="15.0" fill="rgb(236,146,35)" rx="2" ry="2" />
+<text  x="317.25" y="495.5" ></text>
+</g>
+<g >
+<title>__folio_batch_add_and_move (2,004,008 sampled CPU ns, 0.17%)</title><rect x="240.2" y="533" width="2.1" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="243.24" y="543.5" ></text>
+</g>
+<g >
+<title>__GI_munmap (8,016,032 sampled CPU ns, 0.70%)</title><rect x="119.0" y="677" width="8.2" height="15.0" fill="rgb(217,57,13)" rx="2" ry="2" />
+<text  x="121.95" y="687.5" ></text>
+</g>
+<g >
+<title>ext4_writepages (14,028,056 sampled CPU ns, 1.22%)</title><rect x="24.4" y="501" width="14.4" height="15.0" fill="rgb(240,165,39)" rx="2" ry="2" />
+<text  x="27.39" y="511.5" ></text>
+</g>
+<g >
+<title>handle_mm_fault (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1159.2" y="469" width="4.1" height="15.0" fill="rgb(234,135,32)" rx="2" ry="2" />
+<text  x="1162.16" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;serde_core::de::impls::&lt;impl serde_core::de::Deserialize for alloc::vec::Vec&lt;T&gt;&gt;::deserialize::VecVisitor&lt;T&gt; as serde_core::de::Visitor&gt;::visit_seq (2,004,008 sampled CPU ns, 0.17%)</title><rect x="51.1" y="565" width="2.1" height="15.0" fill="rgb(214,45,10)" rx="2" ry="2" />
+<text  x="54.11" y="575.5" ></text>
+</g>
+<g >
+<title>__handle_mm_fault (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1159.2" y="453" width="4.1" height="15.0" fill="rgb(207,9,2)" rx="2" ry="2" />
+<text  x="1162.16" y="463.5" ></text>
+</g>
+<g >
+<title>std::io::default_read_exact (2,004,008 sampled CPU ns, 0.17%)</title><rect x="55.2" y="693" width="2.1" height="15.0" fill="rgb(212,34,8)" rx="2" ry="2" />
+<text  x="58.23" y="703.5" ></text>
+</g>
+<g >
+<title>generic_file_read_iter (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1099.5" y="341" width="4.2" height="15.0" fill="rgb(222,78,18)" rx="2" ry="2" />
+<text  x="1102.55" y="351.5" ></text>
+</g>
+<g >
+<title>ksys_read (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1179.7" y="405" width="6.2" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="1182.72" y="415.5" ></text>
+</g>
+<g >
+<title>heap_analyzer::dense::analyze_dense (80,160,320 sampled CPU ns, 6.97%)</title><rect x="197.1" y="693" width="82.2" height="15.0" fill="rgb(250,209,50)" rx="2" ry="2" />
+<text  x="200.07" y="703.5" >heap_anal..</text>
+</g>
+<g >
+<title>serde_core::ser::SerializeMap::serialize_entry (2,004,008 sampled CPU ns, 0.17%)</title><rect x="415.0" y="597" width="2.0" height="15.0" fill="rgb(253,221,52)" rx="2" ry="2" />
+<text  x="417.98" y="607.5" ></text>
+</g>
+<g >
+<title>___slab_alloc (2,004,008 sampled CPU ns, 0.17%)</title><rect x="408.8" y="357" width="2.1" height="15.0" fill="rgb(230,115,27)" rx="2" ry="2" />
+<text  x="411.82" y="367.5" ></text>
+</g>
+<g >
+<title>_RNvCsGIExRX8pES_7___rustc12___rust_alloc (2,004,008 sampled CPU ns, 0.17%)</title><rect x="53.2" y="533" width="2.0" height="15.0" fill="rgb(220,71,17)" rx="2" ry="2" />
+<text  x="56.17" y="543.5" ></text>
+</g>
+<g >
+<title>__x64_sys_read (14,028,056 sampled CPU ns, 1.22%)</title><rect x="1072.8" y="389" width="14.4" height="15.0" fill="rgb(219,68,16)" rx="2" ry="2" />
+<text  x="1075.82" y="399.5" ></text>
+</g>
+<g >
+<title>__handle_mm_fault (16,032,064 sampled CPU ns, 1.39%)</title><rect x="244.4" y="597" width="16.4" height="15.0" fill="rgb(207,9,2)" rx="2" ry="2" />
+<text  x="247.36" y="607.5" ></text>
+</g>
+<g >
+<title>std::sys::backtrace::__rust_begin_short_backtrace (501,002,000 sampled CPU ns, 43.55%)</title><rect x="674.0" y="645" width="513.9" height="15.0" fill="rgb(210,23,5)" rx="2" ry="2" />
+<text  x="677.01" y="655.5" >std::sys::backtrace::__rust_begin_short_backtrace</text>
+</g>
+<g >
+<title>__alloc_frozen_pages_noprof (18,036,072 sampled CPU ns, 1.57%)</title><rect x="1046.1" y="389" width="18.5" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="1049.10" y="399.5" ></text>
+</g>
+<g >
+<title>folio_add_new_anon_rmap (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1136.6" y="437" width="6.1" height="15.0" fill="rgb(233,133,31)" rx="2" ry="2" />
+<text  x="1139.55" y="447.5" ></text>
+</g>
+<g >
+<title>vma_alloc_folio_noprof (4,008,016 sampled CPU ns, 0.35%)</title><rect x="301.9" y="581" width="4.1" height="15.0" fill="rgb(218,61,14)" rx="2" ry="2" />
+<text  x="304.92" y="591.5" ></text>
+</g>
+<g >
+<title>ext4_do_writepages (14,028,056 sampled CPU ns, 1.22%)</title><rect x="24.4" y="485" width="14.4" height="15.0" fill="rgb(214,42,10)" rx="2" ry="2" />
+<text  x="27.39" y="495.5" ></text>
+</g>
+<g >
+<title>sha2::sha256::x86::digest_blocks (218,436,872 sampled CPU ns, 18.99%)</title><rect x="752.1" y="581" width="224.1" height="15.0" fill="rgb(240,163,39)" rx="2" ry="2" />
+<text  x="755.13" y="591.5" >sha2::sha256::x86::digest_blo..</text>
+</g>
+<g >
+<title>filemap_get_pages (2,004,008 sampled CPU ns, 0.17%)</title><rect x="750.1" y="389" width="2.0" height="15.0" fill="rgb(216,53,12)" rx="2" ry="2" />
+<text  x="753.07" y="399.5" ></text>
+</g>
+<g >
+<title>std::io::buffered::bufwriter::BufWriter&lt;W&gt;::write_all_cold (130,260,520 sampled CPU ns, 11.32%)</title><rect x="540.4" y="709" width="133.6" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="543.38" y="719.5" >std::io::buffere..</text>
+</g>
+<g >
+<title>_int_realloc (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1002.9" y="485" width="2.1" height="15.0" fill="rgb(230,117,28)" rx="2" ry="2" />
+<text  x="1005.93" y="495.5" ></text>
+</g>
+<g >
+<title>_raw_spin_unlock_irqrestore (2,004,008 sampled CPU ns, 0.17%)</title><rect x="127.2" y="357" width="2.0" height="15.0" fill="rgb(228,106,25)" rx="2" ry="2" />
+<text  x="130.18" y="367.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_struct (2,004,008 sampled CPU ns, 0.17%)</title><rect x="16.2" y="549" width="2.0" height="15.0" fill="rgb(229,114,27)" rx="2" ry="2" />
+<text  x="19.17" y="559.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::shared::smallsort::small_sort_general (2,004,008 sampled CPU ns, 0.17%)</title><rect x="10.0" y="565" width="2.1" height="15.0" fill="rgb(240,162,38)" rx="2" ry="2" />
+<text  x="13.00" y="575.5" ></text>
+</g>
+<g >
+<title>__alloc_frozen_pages_noprof (2,004,008 sampled CPU ns, 0.17%)</title><rect x="20.3" y="405" width="2.0" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="23.28" y="415.5" ></text>
+</g>
+<g >
+<title>ext4_mb_scan_groups_linear.constprop.0 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="24.4" y="373" width="2.0" height="15.0" fill="rgb(231,123,29)" rx="2" ry="2" />
+<text  x="27.39" y="383.5" ></text>
+</g>
+<g >
+<title>__vm_munmap (8,016,032 sampled CPU ns, 0.70%)</title><rect x="119.0" y="597" width="8.2" height="15.0" fill="rgb(231,121,28)" rx="2" ry="2" />
+<text  x="121.95" y="607.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (74,148,296 sampled CPU ns, 6.45%)</title><rect x="338.9" y="597" width="76.1" height="15.0" fill="rgb(209,20,4)" rx="2" ry="2" />
+<text  x="341.92" y="607.5" >do_sysca..</text>
+</g>
+<g >
+<title>exc_page_fault (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1126.3" y="421" width="2.0" height="15.0" fill="rgb(212,35,8)" rx="2" ry="2" />
+<text  x="1129.27" y="431.5" ></text>
+</g>
+<g >
+<title>do_vmi_align_munmap (8,016,032 sampled CPU ns, 0.70%)</title><rect x="119.0" y="565" width="8.2" height="15.0" fill="rgb(211,29,7)" rx="2" ry="2" />
+<text  x="121.95" y="575.5" ></text>
+</g>
+<g >
+<title>add_transaction_credits (2,004,008 sampled CPU ns, 0.17%)</title><rect x="318.4" y="341" width="2.0" height="15.0" fill="rgb(235,139,33)" rx="2" ry="2" />
+<text  x="321.36" y="351.5" ></text>
+</g>
+<g >
+<title>blk_update_request (2,004,008 sampled CPU ns, 0.17%)</title><rect x="36.7" y="181" width="2.1" height="15.0" fill="rgb(241,166,39)" rx="2" ry="2" />
+<text  x="39.72" y="191.5" ></text>
+</g>
+<g >
+<title>heapdump-numeri (1,150,300,592 sampled CPU ns, 100.00%)</title><rect x="10.0" y="757" width="1180.0" height="15.0" fill="rgb(231,121,28)" rx="2" ry="2" />
+<text  x="13.00" y="767.5" >heapdump-numeri</text>
+</g>
+<g >
+<title>ext4_new_meta_blocks (2,004,008 sampled CPU ns, 0.17%)</title><rect x="24.4" y="421" width="2.0" height="15.0" fill="rgb(223,86,20)" rx="2" ry="2" />
+<text  x="27.39" y="431.5" ></text>
+</g>
+<g >
+<title>malloc_consolidate (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1187.9" y="741" width="2.1" height="15.0" fill="rgb(239,159,38)" rx="2" ry="2" />
+<text  x="1190.94" y="751.5" ></text>
+</g>
+<g >
+<title>vma_alloc_folio_noprof (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1000.9" y="373" width="2.0" height="15.0" fill="rgb(218,61,14)" rx="2" ry="2" />
+<text  x="1003.87" y="383.5" ></text>
+</g>
+<g >
+<title>exc_page_fault (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1002.9" y="453" width="2.1" height="15.0" fill="rgb(212,35,8)" rx="2" ry="2" />
+<text  x="1005.93" y="463.5" ></text>
+</g>
+<g >
+<title>handle_mm_fault (6,012,024 sampled CPU ns, 0.52%)</title><rect x="112.8" y="613" width="6.2" height="15.0" fill="rgb(234,135,32)" rx="2" ry="2" />
+<text  x="115.79" y="623.5" ></text>
+</g>
+<g >
+<title>asm_exc_page_fault (28,056,112 sampled CPU ns, 2.44%)</title><rect x="1128.3" y="533" width="28.8" height="15.0" fill="rgb(225,93,22)" rx="2" ry="2" />
+<text  x="1131.33" y="543.5" >as..</text>
+</g>
+<g >
+<title>ext4_file_write_iter (130,260,520 sampled CPU ns, 11.32%)</title><rect x="540.4" y="533" width="133.6" height="15.0" fill="rgb(220,71,17)" rx="2" ry="2" />
+<text  x="543.38" y="543.5" >ext4_file_write_..</text>
+</g>
+<g >
+<title>ksys_read (2,004,008 sampled CPU ns, 0.17%)</title><rect x="306.0" y="549" width="2.1" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="309.03" y="559.5" ></text>
+</g>
+<g >
+<title>vfs_write (2,004,008 sampled CPU ns, 0.17%)</title><rect x="20.3" y="549" width="2.0" height="15.0" fill="rgb(250,209,50)" rx="2" ry="2" />
+<text  x="23.28" y="559.5" ></text>
+</g>
+<g >
+<title>tlb_flush_mmu (4,008,016 sampled CPU ns, 0.35%)</title><rect x="123.1" y="469" width="4.1" height="15.0" fill="rgb(214,45,10)" rx="2" ry="2" />
+<text  x="126.07" y="479.5" ></text>
+</g>
+<g >
+<title>touch_atime (2,004,008 sampled CPU ns, 0.17%)</title><rect x="306.0" y="469" width="2.1" height="15.0" fill="rgb(205,2,0)" rx="2" ry="2" />
+<text  x="309.03" y="479.5" ></text>
+</g>
+<g >
+<title>_int_malloc (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1000.9" y="485" width="2.0" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1003.87" y="495.5" ></text>
+</g>
+<g >
+<title>ext4_es_insert_delayed_extent (2,004,008 sampled CPU ns, 0.17%)</title><rect x="334.8" y="405" width="2.1" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="337.81" y="415.5" ></text>
+</g>
+<g >
+<title>__rmqueue_pcplist (2,004,008 sampled CPU ns, 0.17%)</title><rect x="180.6" y="533" width="2.1" height="15.0" fill="rgb(230,118,28)" rx="2" ry="2" />
+<text  x="183.63" y="543.5" ></text>
+</g>
+<g >
+<title>ext4_da_write_end (2,004,008 sampled CPU ns, 0.17%)</title><rect x="672.0" y="485" width="2.0" height="15.0" fill="rgb(242,173,41)" rx="2" ry="2" />
+<text  x="674.95" y="495.5" ></text>
+</g>
+<g >
+<title>ksys_write (4,008,016 sampled CPU ns, 0.35%)</title><rect x="314.3" y="549" width="4.1" height="15.0" fill="rgb(205,4,1)" rx="2" ry="2" />
+<text  x="317.25" y="559.5" ></text>
+</g>
+<g >
+<title>pte_offset_map_rw_nolock (2,004,008 sampled CPU ns, 0.17%)</title><rect x="184.7" y="613" width="2.1" height="15.0" fill="rgb(221,75,18)" rx="2" ry="2" />
+<text  x="187.74" y="623.5" ></text>
+</g>
+<g >
+<title>do_anonymous_page (2,004,008 sampled CPU ns, 0.17%)</title><rect x="186.8" y="629" width="2.1" height="15.0" fill="rgb(238,155,37)" rx="2" ry="2" />
+<text  x="189.79" y="639.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_struct (4,008,016 sampled CPU ns, 0.35%)</title><rect x="51.1" y="677" width="4.1" height="15.0" fill="rgb(229,114,27)" rx="2" ry="2" />
+<text  x="54.11" y="687.5" ></text>
+</g>
+<g >
+<title>alloc_pages_mpol (2,004,008 sampled CPU ns, 0.17%)</title><rect x="408.8" y="309" width="2.1" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="411.82" y="319.5" ></text>
+</g>
+<g >
+<title>try_charge_memcg (2,004,008 sampled CPU ns, 0.17%)</title><rect x="546.6" y="405" width="2.0" height="15.0" fill="rgb(210,27,6)" rx="2" ry="2" />
+<text  x="549.55" y="415.5" ></text>
+</g>
+<g >
+<title>tasklet_action_common (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="261" width="2.1" height="15.0" fill="rgb(212,35,8)" rx="2" ry="2" />
+<text  x="29.45" y="271.5" ></text>
+</g>
+<g >
+<title>__GI___sbrk (2,004,008 sampled CPU ns, 0.17%)</title><rect x="127.2" y="629" width="2.0" height="15.0" fill="rgb(211,28,6)" rx="2" ry="2" />
+<text  x="130.18" y="639.5" ></text>
+</g>
+<g >
+<title>heap_parser::reader::Reader&lt;R&gt;::id (14,028,056 sampled CPU ns, 1.22%)</title><rect x="1163.3" y="533" width="14.4" height="15.0" fill="rgb(223,83,19)" rx="2" ry="2" />
+<text  x="1166.28" y="543.5" ></text>
+</g>
+<g >
+<title>__x64_sys_lseek (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1089.3" y="437" width="2.0" height="15.0" fill="rgb(244,182,43)" rx="2" ry="2" />
+<text  x="1092.27" y="447.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1089.3" y="469" width="6.1" height="15.0" fill="rgb(218,63,15)" rx="2" ry="2" />
+<text  x="1092.27" y="479.5" ></text>
+</g>
+<g >
+<title>ext4_llseek (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1093.4" y="389" width="2.0" height="15.0" fill="rgb(252,219,52)" rx="2" ry="2" />
+<text  x="1096.38" y="399.5" ></text>
+</g>
+<g >
+<title>__GI___libc_write (4,008,016 sampled CPU ns, 0.35%)</title><rect x="314.3" y="629" width="4.1" height="15.0" fill="rgb(217,57,13)" rx="2" ry="2" />
+<text  x="317.25" y="639.5" ></text>
+</g>
+<g >
+<title>&lt;serde_core::de::impls::&lt;impl serde_core::de::Deserialize for alloc::vec::Vec&lt;T&gt;&gt;::deserialize::VecVisitor&lt;T&gt; as serde_core::de::Visitor&gt;::visit_seq (4,008,016 sampled CPU ns, 0.35%)</title><rect x="51.1" y="645" width="4.1" height="15.0" fill="rgb(214,45,10)" rx="2" ry="2" />
+<text  x="54.11" y="655.5" ></text>
+</g>
+<g >
+<title>alloc_pages_mpol (2,004,008 sampled CPU ns, 0.17%)</title><rect x="308.1" y="405" width="2.0" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="311.08" y="415.5" ></text>
+</g>
+<g >
+<title>file_modified (2,004,008 sampled CPU ns, 0.17%)</title><rect x="318.4" y="469" width="2.0" height="15.0" fill="rgb(231,121,29)" rx="2" ry="2" />
+<text  x="321.36" y="479.5" ></text>
+</g>
+<g >
+<title>do_writepages (14,028,056 sampled CPU ns, 1.22%)</title><rect x="24.4" y="517" width="14.4" height="15.0" fill="rgb(240,164,39)" rx="2" ry="2" />
+<text  x="27.39" y="527.5" ></text>
+</g>
+<g >
+<title>ext4_buffered_write_iter (2,004,008 sampled CPU ns, 0.17%)</title><rect x="20.3" y="517" width="2.0" height="15.0" fill="rgb(213,40,9)" rx="2" ry="2" />
+<text  x="23.28" y="527.5" ></text>
+</g>
+<g >
+<title>alloc::collections::btree::map::BTreeMap&lt;K,V,A&gt;::insert (6,012,024 sampled CPU ns, 0.52%)</title><rect x="980.3" y="549" width="6.2" height="15.0" fill="rgb(223,87,20)" rx="2" ry="2" />
+<text  x="983.31" y="559.5" ></text>
+</g>
+<g >
+<title>_raw_spin_unlock_irqrestore (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1134.5" y="389" width="2.1" height="15.0" fill="rgb(228,106,25)" rx="2" ry="2" />
+<text  x="1137.49" y="399.5" ></text>
+</g>
+<g >
+<title>handle_mm_fault (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1066.7" y="485" width="2.0" height="15.0" fill="rgb(234,135,32)" rx="2" ry="2" />
+<text  x="1069.66" y="495.5" ></text>
+</g>
+<g >
+<title>do_user_addr_fault (28,056,112 sampled CPU ns, 2.44%)</title><rect x="1128.3" y="501" width="28.8" height="15.0" fill="rgb(228,108,25)" rx="2" ry="2" />
+<text  x="1131.33" y="511.5" >do..</text>
+</g>
+<g >
+<title>scsi_done_internal (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="197" width="2.1" height="15.0" fill="rgb(244,181,43)" rx="2" ry="2" />
+<text  x="29.45" y="207.5" ></text>
+</g>
+<g >
+<title>folio_add_lru_vma (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1134.5" y="437" width="2.1" height="15.0" fill="rgb(252,216,51)" rx="2" ry="2" />
+<text  x="1137.49" y="447.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (6,012,024 sampled CPU ns, 0.52%)</title><rect x="10.0" y="581" width="6.2" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="13.00" y="591.5" ></text>
+</g>
+<g >
+<title>ext4_block_write_begin (24,048,096 sampled CPU ns, 2.09%)</title><rect x="647.3" y="469" width="24.7" height="15.0" fill="rgb(206,4,1)" rx="2" ry="2" />
+<text  x="650.28" y="479.5" >e..</text>
+</g>
+<g >
+<title>folio_alloc_noprof (12,024,048 sampled CPU ns, 1.05%)</title><rect x="322.5" y="405" width="12.3" height="15.0" fill="rgb(225,92,22)" rx="2" ry="2" />
+<text  x="325.47" y="415.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="193.0" y="629" width="2.0" height="15.0" fill="rgb(209,20,4)" rx="2" ry="2" />
+<text  x="195.96" y="639.5" ></text>
+</g>
+<g >
+<title>_copy_to_iter (2,004,008 sampled CPU ns, 0.17%)</title><rect x="55.2" y="469" width="2.1" height="15.0" fill="rgb(227,105,25)" rx="2" ry="2" />
+<text  x="58.23" y="479.5" ></text>
+</g>
+<g >
+<title>__handle_mm_fault (2,004,008 sampled CPU ns, 0.17%)</title><rect x="240.2" y="581" width="2.1" height="15.0" fill="rgb(207,9,2)" rx="2" ry="2" />
+<text  x="243.24" y="591.5" ></text>
+</g>
+<g >
+<title>&lt;serde_core::de::impls::&lt;impl serde_core::de::Deserialize for alloc::vec::Vec&lt;T&gt;&gt;::deserialize::VecVisitor&lt;T&gt; as serde_core::de::Visitor&gt;::visit_seq (2,004,008 sampled CPU ns, 0.17%)</title><rect x="16.2" y="565" width="2.0" height="15.0" fill="rgb(214,45,10)" rx="2" ry="2" />
+<text  x="19.17" y="575.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_struct (4,008,016 sampled CPU ns, 0.35%)</title><rect x="51.1" y="613" width="4.1" height="15.0" fill="rgb(229,114,27)" rx="2" ry="2" />
+<text  x="54.11" y="623.5" ></text>
+</g>
+<g >
+<title>__brk (2,004,008 sampled CPU ns, 0.17%)</title><rect x="127.2" y="613" width="2.0" height="15.0" fill="rgb(225,94,22)" rx="2" ry="2" />
+<text  x="130.18" y="623.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::shared::smallsort::small_sort_general (2,004,008 sampled CPU ns, 0.17%)</title><rect x="14.1" y="437" width="2.1" height="15.0" fill="rgb(240,162,38)" rx="2" ry="2" />
+<text  x="17.11" y="447.5" ></text>
+</g>
+<g >
+<title>vms_clear_ptes.part.0 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="127.2" y="485" width="2.0" height="15.0" fill="rgb(215,49,11)" rx="2" ry="2" />
+<text  x="130.18" y="495.5" ></text>
+</g>
+<g >
+<title>ext4_mb_scan_groups_linear.constprop.0 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="405" width="2.1" height="15.0" fill="rgb(231,123,29)" rx="2" ry="2" />
+<text  x="29.45" y="415.5" ></text>
+</g>
+<g >
+<title>heap_parser::reader::Reader&lt;R&gt;::set_limit (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1103.7" y="533" width="2.0" height="15.0" fill="rgb(231,120,28)" rx="2" ry="2" />
+<text  x="1106.66" y="543.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_seq (2,004,008 sampled CPU ns, 0.17%)</title><rect x="51.1" y="581" width="2.1" height="15.0" fill="rgb(227,105,25)" rx="2" ry="2" />
+<text  x="54.11" y="591.5" ></text>
+</g>
+<g >
+<title>filemap_read (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1099.5" y="325" width="4.2" height="15.0" fill="rgb(246,192,46)" rx="2" ry="2" />
+<text  x="1102.55" y="335.5" ></text>
+</g>
+<g >
+<title>__alloc_frozen_pages_noprof (50,100,200 sampled CPU ns, 4.36%)</title><rect x="349.2" y="389" width="51.4" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="352.20" y="399.5" >__all..</text>
+</g>
+<g >
+<title>__filemap_get_folio (2,004,008 sampled CPU ns, 0.17%)</title><rect x="308.1" y="453" width="2.0" height="15.0" fill="rgb(231,120,28)" rx="2" ry="2" />
+<text  x="311.08" y="463.5" ></text>
+</g>
+<g >
+<title>try_charge_memcg (2,004,008 sampled CPU ns, 0.17%)</title><rect x="320.4" y="373" width="2.1" height="15.0" fill="rgb(210,27,6)" rx="2" ry="2" />
+<text  x="323.42" y="383.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (74,148,296 sampled CPU ns, 6.45%)</title><rect x="338.9" y="613" width="76.1" height="15.0" fill="rgb(218,63,15)" rx="2" ry="2" />
+<text  x="341.92" y="623.5" >entry_SY..</text>
+</g>
+<g >
+<title>__libc_start_call_main (501,002,000 sampled CPU ns, 43.55%)</title><rect x="674.0" y="709" width="513.9" height="15.0" fill="rgb(210,26,6)" rx="2" ry="2" />
+<text  x="677.01" y="719.5" >__libc_start_call_main</text>
+</g>
+<g >
+<title>__GI___libc_read (2,004,008 sampled CPU ns, 0.17%)</title><rect x="55.2" y="645" width="2.1" height="15.0" fill="rgb(241,166,39)" rx="2" ry="2" />
+<text  x="58.23" y="655.5" ></text>
+</g>
+<g >
+<title>clear_page_erms (50,100,200 sampled CPU ns, 4.36%)</title><rect x="349.2" y="373" width="51.4" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="352.20" y="383.5" >clear..</text>
+</g>
+<g >
+<title>blk_mq_complete_request (2,004,008 sampled CPU ns, 0.17%)</title><rect x="36.7" y="261" width="2.1" height="15.0" fill="rgb(210,27,6)" rx="2" ry="2" />
+<text  x="39.72" y="271.5" ></text>
+</g>
+<g >
+<title>ext4_file_write_iter (20,040,080 sampled CPU ns, 1.74%)</title><rect x="318.4" y="501" width="20.5" height="15.0" fill="rgb(220,71,17)" rx="2" ry="2" />
+<text  x="321.36" y="511.5" ></text>
+</g>
+<g >
+<title>__pte_offset_map_lock (2,004,008 sampled CPU ns, 0.17%)</title><rect x="248.5" y="565" width="2.0" height="15.0" fill="rgb(240,163,39)" rx="2" ry="2" />
+<text  x="251.47" y="575.5" ></text>
+</g>
+<g >
+<title>__ext4_journal_start_sb (2,004,008 sampled CPU ns, 0.17%)</title><rect x="318.4" y="389" width="2.0" height="15.0" fill="rgb(222,81,19)" rx="2" ry="2" />
+<text  x="321.36" y="399.5" ></text>
+</g>
+<g >
+<title>clear_page_erms (2,004,008 sampled CPU ns, 0.17%)</title><rect x="20.3" y="389" width="2.0" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="23.28" y="399.5" ></text>
+</g>
+<g >
+<title>exc_page_fault (28,056,112 sampled CPU ns, 2.44%)</title><rect x="1039.9" y="501" width="28.8" height="15.0" fill="rgb(212,35,8)" rx="2" ry="2" />
+<text  x="1042.93" y="511.5" >ex..</text>
+</g>
+<g >
+<title>x64_sys_call (10,020,040 sampled CPU ns, 0.87%)</title><rect x="38.8" y="629" width="10.3" height="15.0" fill="rgb(247,194,46)" rx="2" ry="2" />
+<text  x="41.78" y="639.5" ></text>
+</g>
+<g >
+<title>do_user_addr_fault (8,016,032 sampled CPU ns, 0.70%)</title><rect x="110.7" y="629" width="8.3" height="15.0" fill="rgb(228,108,25)" rx="2" ry="2" />
+<text  x="113.73" y="639.5" ></text>
+</g>
+<g >
+<title>scsi_io_completion (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="133" width="2.1" height="15.0" fill="rgb(247,196,46)" rx="2" ry="2" />
+<text  x="29.45" y="143.5" ></text>
+</g>
+<g >
+<title>vfs_read (10,020,040 sampled CPU ns, 0.87%)</title><rect x="38.8" y="581" width="10.3" height="15.0" fill="rgb(224,88,21)" rx="2" ry="2" />
+<text  x="41.78" y="591.5" ></text>
+</g>
+<g >
+<title>do_anonymous_page (20,040,080 sampled CPU ns, 1.74%)</title><rect x="1044.0" y="437" width="20.6" height="15.0" fill="rgb(238,155,37)" rx="2" ry="2" />
+<text  x="1047.04" y="447.5" ></text>
+</g>
+<g >
+<title>ext4_dirty_inode (2,004,008 sampled CPU ns, 0.17%)</title><rect x="318.4" y="405" width="2.0" height="15.0" fill="rgb(227,102,24)" rx="2" ry="2" />
+<text  x="321.36" y="415.5" ></text>
+</g>
+<g >
+<title>ksys_read (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1099.5" y="389" width="4.2" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="1102.55" y="399.5" ></text>
+</g>
+<g >
+<title>heap_snapshot::writer::AddressIndex::new (2,004,008 sampled CPU ns, 0.17%)</title><rect x="295.7" y="693" width="2.1" height="15.0" fill="rgb(246,193,46)" rx="2" ry="2" />
+<text  x="298.75" y="703.5" ></text>
+</g>
+<g >
+<title>heap_parser::reader::Reader&lt;R&gt;::u8 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1111.9" y="533" width="2.0" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="1114.88" y="543.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (76,152,304 sampled CPU ns, 6.62%)</title><rect x="674.0" y="533" width="78.1" height="15.0" fill="rgb(218,63,15)" rx="2" ry="2" />
+<text  x="677.01" y="543.5" >entry_SYS..</text>
+</g>
+<g >
+<title>heap_parser::compact::scan_heap (70,140,280 sampled CPU ns, 6.10%)</title><rect x="1113.9" y="549" width="72.0" height="15.0" fill="rgb(251,211,50)" rx="2" ry="2" />
+<text  x="1116.94" y="559.5" >heap_par..</text>
+</g>
+<g >
+<title>copy_page_to_iter (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1179.7" y="325" width="6.2" height="15.0" fill="rgb(209,22,5)" rx="2" ry="2" />
+<text  x="1182.72" y="335.5" ></text>
+</g>
+<g >
+<title>__GI___libc_write (2,004,008 sampled CPU ns, 0.17%)</title><rect x="308.1" y="629" width="2.0" height="15.0" fill="rgb(217,57,13)" rx="2" ry="2" />
+<text  x="311.08" y="639.5" ></text>
+</g>
+<g >
+<title>__alloc_frozen_pages_noprof (2,004,008 sampled CPU ns, 0.17%)</title><rect x="301.9" y="549" width="2.1" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="304.92" y="559.5" ></text>
+</g>
+<g >
+<title>ext4_da_write_begin (18,036,072 sampled CPU ns, 1.57%)</title><rect x="320.4" y="453" width="18.5" height="15.0" fill="rgb(211,32,7)" rx="2" ry="2" />
+<text  x="323.42" y="463.5" ></text>
+</g>
+<g >
+<title>asm_exc_page_fault (8,016,032 sampled CPU ns, 0.70%)</title><rect x="110.7" y="661" width="8.3" height="15.0" fill="rgb(225,93,22)" rx="2" ry="2" />
+<text  x="113.73" y="671.5" ></text>
+</g>
+<g >
+<title>do_user_addr_fault (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1159.2" y="485" width="4.1" height="15.0" fill="rgb(228,108,25)" rx="2" ry="2" />
+<text  x="1162.16" y="495.5" ></text>
+</g>
+<g >
+<title>kthread_blkcg (2,004,008 sampled CPU ns, 0.17%)</title><rect x="299.9" y="565" width="2.0" height="15.0" fill="rgb(249,203,48)" rx="2" ry="2" />
+<text  x="302.86" y="575.5" ></text>
+</g>
+<g >
+<title>__folio_batch_add_and_move (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1134.5" y="421" width="2.1" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="1137.49" y="431.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1089.3" y="453" width="6.1" height="15.0" fill="rgb(209,20,4)" rx="2" ry="2" />
+<text  x="1092.27" y="463.5" ></text>
+</g>
+<g >
+<title>unmap_page_range (2,004,008 sampled CPU ns, 0.17%)</title><rect x="127.2" y="437" width="2.0" height="15.0" fill="rgb(206,5,1)" rx="2" ry="2" />
+<text  x="130.18" y="447.5" ></text>
+</g>
+<g >
+<title>__x64_sys_read (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1099.5" y="405" width="4.2" height="15.0" fill="rgb(219,68,16)" rx="2" ry="2" />
+<text  x="1102.55" y="415.5" ></text>
+</g>
+<g >
+<title>generic_perform_write (18,036,072 sampled CPU ns, 1.57%)</title><rect x="320.4" y="469" width="18.5" height="15.0" fill="rgb(236,146,35)" rx="2" ry="2" />
+<text  x="323.42" y="479.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (6,012,024 sampled CPU ns, 0.52%)</title><rect x="10.0" y="629" width="6.2" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="13.00" y="639.5" ></text>
+</g>
+<g >
+<title>heap_cli::app::publish_database (2,004,008 sampled CPU ns, 0.17%)</title><rect x="976.2" y="597" width="2.1" height="15.0" fill="rgb(217,56,13)" rx="2" ry="2" />
+<text  x="979.20" y="607.5" ></text>
+</g>
+<g >
+<title>___pte_offset_map (2,004,008 sampled CPU ns, 0.17%)</title><rect x="184.7" y="597" width="2.1" height="15.0" fill="rgb(236,142,34)" rx="2" ry="2" />
+<text  x="187.74" y="607.5" ></text>
+</g>
+<g >
+<title>storvsc_on_channel_callback (2,004,008 sampled CPU ns, 0.17%)</title><rect x="36.7" y="309" width="2.1" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
+<text  x="39.72" y="319.5" ></text>
+</g>
+<g >
+<title>filemap_get_pages (2,004,008 sampled CPU ns, 0.17%)</title><rect x="44.9" y="517" width="2.1" height="15.0" fill="rgb(216,53,12)" rx="2" ry="2" />
+<text  x="47.95" y="527.5" ></text>
+</g>
+<g >
+<title>scsi_io_completion (2,004,008 sampled CPU ns, 0.17%)</title><rect x="36.7" y="213" width="2.1" height="15.0" fill="rgb(247,196,46)" rx="2" ry="2" />
+<text  x="39.72" y="223.5" ></text>
+</g>
+<g >
+<title>ptep_clear_flush (2,004,008 sampled CPU ns, 0.17%)</title><rect x="256.7" y="565" width="2.0" height="15.0" fill="rgb(207,11,2)" rx="2" ry="2" />
+<text  x="259.69" y="575.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_struct (4,008,016 sampled CPU ns, 0.35%)</title><rect x="51.1" y="629" width="4.1" height="15.0" fill="rgb(229,114,27)" rx="2" ry="2" />
+<text  x="54.11" y="639.5" ></text>
+</g>
+<g >
+<title>ksys_write (20,040,080 sampled CPU ns, 1.74%)</title><rect x="318.4" y="533" width="20.5" height="15.0" fill="rgb(205,4,1)" rx="2" ry="2" />
+<text  x="321.36" y="543.5" ></text>
+</g>
+<g >
+<title>vfs_write (130,260,520 sampled CPU ns, 11.32%)</title><rect x="540.4" y="549" width="133.6" height="15.0" fill="rgb(250,209,50)" rx="2" ry="2" />
+<text  x="543.38" y="559.5" >vfs_write</text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (10,020,040 sampled CPU ns, 0.87%)</title><rect x="38.8" y="661" width="10.3" height="15.0" fill="rgb(218,63,15)" rx="2" ry="2" />
+<text  x="41.78" y="671.5" ></text>
+</g>
+<g >
+<title>__tlb_remove_folio_pages (2,004,008 sampled CPU ns, 0.17%)</title><rect x="193.0" y="453" width="2.0" height="15.0" fill="rgb(210,25,6)" rx="2" ry="2" />
+<text  x="195.96" y="463.5" ></text>
+</g>
+<g >
+<title>ext4_da_write_begin (122,244,488 sampled CPU ns, 10.63%)</title><rect x="546.6" y="485" width="125.4" height="15.0" fill="rgb(211,32,7)" rx="2" ry="2" />
+<text  x="549.55" y="495.5" >ext4_da_write_b..</text>
+</g>
+<g >
+<title>folio_alloc_noprof (4,008,016 sampled CPU ns, 0.35%)</title><rect x="314.3" y="421" width="4.1" height="15.0" fill="rgb(225,92,22)" rx="2" ry="2" />
+<text  x="317.25" y="431.5" ></text>
+</g>
+<g >
+<title>ksys_lseek (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1091.3" y="405" width="4.1" height="15.0" fill="rgb(254,228,54)" rx="2" ry="2" />
+<text  x="1094.32" y="415.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (4,008,016 sampled CPU ns, 0.35%)</title><rect x="314.3" y="597" width="4.1" height="15.0" fill="rgb(209,20,4)" rx="2" ry="2" />
+<text  x="317.25" y="607.5" ></text>
+</g>
+<g >
+<title>clear_page_erms (2,004,008 sampled CPU ns, 0.17%)</title><rect x="114.8" y="517" width="2.1" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="117.84" y="527.5" ></text>
+</g>
+<g >
+<title>jbd2__journal_start (2,004,008 sampled CPU ns, 0.17%)</title><rect x="318.4" y="373" width="2.0" height="15.0" fill="rgb(252,216,51)" rx="2" ry="2" />
+<text  x="321.36" y="383.5" ></text>
+</g>
+<g >
+<title>free_unref_folios (2,004,008 sampled CPU ns, 0.17%)</title><rect x="121.0" y="453" width="2.1" height="15.0" fill="rgb(209,22,5)" rx="2" ry="2" />
+<text  x="124.01" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::collections::btree::map::BTreeMap&lt;K,V,A&gt; as core::ops::drop::Drop&gt;::drop (2,004,008 sampled CPU ns, 0.17%)</title><rect x="986.5" y="533" width="2.0" height="15.0" fill="rgb(233,132,31)" rx="2" ry="2" />
+<text  x="989.48" y="543.5" ></text>
+</g>
+<g >
+<title>__handle_mm_fault (24,048,096 sampled CPU ns, 2.09%)</title><rect x="1042.0" y="453" width="24.7" height="15.0" fill="rgb(207,9,2)" rx="2" ry="2" />
+<text  x="1044.99" y="463.5" >_..</text>
+</g>
+<g >
+<title>_copy_to_iter (72,144,288 sampled CPU ns, 6.27%)</title><rect x="676.1" y="373" width="74.0" height="15.0" fill="rgb(227,105,25)" rx="2" ry="2" />
+<text  x="679.06" y="383.5" >_copy_to..</text>
+</g>
+<g >
+<title>x64_sys_call (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1091.3" y="437" width="4.1" height="15.0" fill="rgb(247,194,46)" rx="2" ry="2" />
+<text  x="1094.32" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;serde_core::de::impls::&lt;impl serde_core::de::Deserialize for alloc::vec::Vec&lt;T&gt;&gt;::deserialize::VecVisitor&lt;T&gt; as serde_core::de::Visitor&gt;::visit_seq (2,004,008 sampled CPU ns, 0.17%)</title><rect x="16.2" y="661" width="2.0" height="15.0" fill="rgb(214,45,10)" rx="2" ry="2" />
+<text  x="19.17" y="671.5" ></text>
+</g>
+<g >
+<title>ksys_write (74,148,296 sampled CPU ns, 6.45%)</title><rect x="338.9" y="549" width="76.1" height="15.0" fill="rgb(205,4,1)" rx="2" ry="2" />
+<text  x="341.92" y="559.5" >ksys_write</text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (8,016,032 sampled CPU ns, 0.70%)</title><rect x="119.0" y="661" width="8.2" height="15.0" fill="rgb(218,63,15)" rx="2" ry="2" />
+<text  x="121.95" y="671.5" ></text>
+</g>
+<g >
+<title>alloc_pages_mpol (12,024,048 sampled CPU ns, 1.05%)</title><rect x="1142.7" y="421" width="12.4" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="1145.72" y="431.5" ></text>
+</g>
+<g >
+<title>_start (501,002,000 sampled CPU ns, 43.55%)</title><rect x="674.0" y="741" width="513.9" height="15.0" fill="rgb(245,185,44)" rx="2" ry="2" />
+<text  x="677.01" y="751.5" >_start</text>
+</g>
+<g >
+<title>_ZN3std2rt10lang_start28_$u7b$$u7b$closure$u7d$$u7d$17h3eef3a3f568e706fE.llvm.12383926720730931325 (501,002,000 sampled CPU ns, 43.55%)</title><rect x="674.0" y="661" width="513.9" height="15.0" fill="rgb(235,141,33)" rx="2" ry="2" />
+<text  x="677.01" y="671.5" >_ZN3std2rt10lang_start28_$u7b$$u7b$closure$u7d$$u7d$17h3eef3a3f568e706..</text>
+</g>
+<g >
+<title>folio_batch_move_lru (2,004,008 sampled CPU ns, 0.17%)</title><rect x="250.5" y="533" width="2.1" height="15.0" fill="rgb(207,10,2)" rx="2" ry="2" />
+<text  x="253.52" y="543.5" ></text>
+</g>
+<g >
+<title>heap_parser::compact::scan_file_for_native_storage_with_control (204,408,816 sampled CPU ns, 17.77%)</title><rect x="978.3" y="581" width="209.6" height="15.0" fill="rgb(251,215,51)" rx="2" ry="2" />
+<text  x="981.26" y="591.5" >heap_parser::compact::scan_..</text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_map (4,008,016 sampled CPU ns, 0.35%)</title><rect x="51.1" y="597" width="4.1" height="15.0" fill="rgb(248,202,48)" rx="2" ry="2" />
+<text  x="54.11" y="607.5" ></text>
+</g>
+<g >
+<title>_raw_spin_unlock_irqrestore (2,004,008 sampled CPU ns, 0.17%)</title><rect x="36.7" y="117" width="2.1" height="15.0" fill="rgb(228,106,25)" rx="2" ry="2" />
+<text  x="39.72" y="127.5" ></text>
+</g>
+<g >
+<title>__x64_sys_munmap (8,016,032 sampled CPU ns, 0.70%)</title><rect x="119.0" y="613" width="8.2" height="15.0" fill="rgb(206,7,1)" rx="2" ry="2" />
+<text  x="121.95" y="623.5" ></text>
+</g>
+<g >
+<title>_copy_to_iter (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1079.0" y="277" width="6.2" height="15.0" fill="rgb(227,105,25)" rx="2" ry="2" />
+<text  x="1081.99" y="287.5" ></text>
+</g>
+<g >
+<title>__GI___libc_free (2,004,008 sampled CPU ns, 0.17%)</title><rect x="978.3" y="549" width="2.0" height="15.0" fill="rgb(252,218,52)" rx="2" ry="2" />
+<text  x="981.26" y="559.5" ></text>
+</g>
+<g >
+<title>heap_parser::compact::resolve_symbol (26,052,104 sampled CPU ns, 2.26%)</title><rect x="1068.7" y="533" width="26.7" height="15.0" fill="rgb(207,11,2)" rx="2" ry="2" />
+<text  x="1071.71" y="543.5" >h..</text>
+</g>
+<g >
+<title>file_write_and_wait_range (16,032,064 sampled CPU ns, 1.39%)</title><rect x="22.3" y="565" width="16.5" height="15.0" fill="rgb(238,154,37)" rx="2" ry="2" />
+<text  x="25.33" y="575.5" ></text>
+</g>
+<g >
+<title>handle_mm_fault (6,012,024 sampled CPU ns, 0.52%)</title><rect x="299.9" y="629" width="6.1" height="15.0" fill="rgb(234,135,32)" rx="2" ry="2" />
+<text  x="302.86" y="639.5" ></text>
+</g>
+<g >
+<title>systrim (2,004,008 sampled CPU ns, 0.17%)</title><rect x="127.2" y="661" width="2.0" height="15.0" fill="rgb(227,105,25)" rx="2" ry="2" />
+<text  x="130.18" y="671.5" ></text>
+</g>
+<g >
+<title>_ZN3std2io8buffered9bufwriter18BufWriter$LT$W$GT$9flush_buf17hfb0f18fdfe24194bE.llvm.14871279178089554009 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="20.3" y="693" width="2.0" height="15.0" fill="rgb(238,152,36)" rx="2" ry="2" />
+<text  x="23.28" y="703.5" ></text>
+</g>
+<g >
+<title>__alloc_frozen_pages_noprof (2,004,008 sampled CPU ns, 0.17%)</title><rect x="258.7" y="533" width="2.1" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="261.75" y="543.5" ></text>
+</g>
+<g >
+<title>vmbus_on_event (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="245" width="2.1" height="15.0" fill="rgb(233,130,31)" rx="2" ry="2" />
+<text  x="29.45" y="255.5" ></text>
+</g>
+<g >
+<title>__GI___libc_read (2,004,008 sampled CPU ns, 0.17%)</title><rect x="306.0" y="645" width="2.1" height="15.0" fill="rgb(241,166,39)" rx="2" ry="2" />
+<text  x="309.03" y="655.5" ></text>
+</g>
+<g >
+<title>__folio_batch_add_and_move (2,004,008 sampled CPU ns, 0.17%)</title><rect x="250.5" y="549" width="2.1" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="253.52" y="559.5" ></text>
+</g>
+<g >
+<title>start_this_handle (2,004,008 sampled CPU ns, 0.17%)</title><rect x="318.4" y="357" width="2.0" height="15.0" fill="rgb(234,133,31)" rx="2" ry="2" />
+<text  x="321.36" y="367.5" ></text>
+</g>
+<g >
+<title>asm_exc_page_fault (20,040,080 sampled CPU ns, 1.74%)</title><rect x="242.3" y="661" width="20.6" height="15.0" fill="rgb(225,93,22)" rx="2" ry="2" />
+<text  x="245.30" y="671.5" ></text>
+</g>
+<g >
+<title>__mark_inode_dirty (2,004,008 sampled CPU ns, 0.17%)</title><rect x="318.4" y="421" width="2.0" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="321.36" y="431.5" ></text>
+</g>
+<g >
+<title>heap_parser::reader::Reader&lt;R&gt;::seek (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1089.3" y="517" width="6.1" height="15.0" fill="rgb(208,15,3)" rx="2" ry="2" />
+<text  x="1092.27" y="527.5" ></text>
+</g>
+<g >
+<title>heap_snapshot::format::_::&lt;impl serde_core::ser::Serialize for heap_snapshot::format::Directory&gt;::serialize (2,004,008 sampled CPU ns, 0.17%)</title><rect x="415.0" y="693" width="2.0" height="15.0" fill="rgb(249,203,48)" rx="2" ry="2" />
+<text  x="417.98" y="703.5" ></text>
+</g>
+<g >
+<title>generic_update_time (2,004,008 sampled CPU ns, 0.17%)</title><rect x="318.4" y="437" width="2.0" height="15.0" fill="rgb(213,37,8)" rx="2" ry="2" />
+<text  x="321.36" y="447.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (16,032,064 sampled CPU ns, 1.39%)</title><rect x="22.3" y="645" width="16.5" height="15.0" fill="rgb(247,194,46)" rx="2" ry="2" />
+<text  x="25.33" y="655.5" ></text>
+</g>
+<g >
+<title>exc_page_fault (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1000.9" y="453" width="2.0" height="15.0" fill="rgb(212,35,8)" rx="2" ry="2" />
+<text  x="1003.87" y="463.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (4,008,016 sampled CPU ns, 0.35%)</title><rect x="12.1" y="533" width="4.1" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="15.06" y="543.5" ></text>
+</g>
+<g >
+<title>alloc_pages_mpol (2,004,008 sampled CPU ns, 0.17%)</title><rect x="252.6" y="549" width="2.0" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="255.58" y="559.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (8,016,032 sampled CPU ns, 0.70%)</title><rect x="119.0" y="645" width="8.2" height="15.0" fill="rgb(209,20,4)" rx="2" ry="2" />
+<text  x="121.95" y="655.5" ></text>
+</g>
+<g >
+<title>handle_mm_fault (24,048,096 sampled CPU ns, 2.09%)</title><rect x="1042.0" y="469" width="24.7" height="15.0" fill="rgb(234,135,32)" rx="2" ry="2" />
+<text  x="1044.99" y="479.5" >h..</text>
+</g>
+<g >
+<title>do_user_addr_fault (20,040,080 sampled CPU ns, 1.74%)</title><rect x="242.3" y="629" width="20.6" height="15.0" fill="rgb(228,108,25)" rx="2" ry="2" />
+<text  x="245.30" y="639.5" ></text>
+</g>
+<g >
+<title>_RNvXsb_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io5Write5write (2,004,008 sampled CPU ns, 0.17%)</title><rect x="308.1" y="661" width="2.0" height="15.0" fill="rgb(249,203,48)" rx="2" ry="2" />
+<text  x="311.08" y="671.5" ></text>
+</g>
+<g >
+<title>heap_analyzer::eval (16,032,064 sampled CPU ns, 1.39%)</title><rect x="262.9" y="661" width="16.4" height="15.0" fill="rgb(217,55,13)" rx="2" ry="2" />
+<text  x="265.86" y="671.5" ></text>
+</g>
+<g >
+<title>_RNvXsa_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io4Read4read (2,004,008 sampled CPU ns, 0.17%)</title><rect x="306.0" y="661" width="2.1" height="15.0" fill="rgb(216,50,12)" rx="2" ry="2" />
+<text  x="309.03" y="671.5" ></text>
+</g>
+<g >
+<title>__GI___libc_read (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1179.7" y="485" width="6.2" height="15.0" fill="rgb(241,166,39)" rx="2" ry="2" />
+<text  x="1182.72" y="495.5" ></text>
+</g>
+<g >
+<title>free_pages_and_swap_cache (4,008,016 sampled CPU ns, 0.35%)</title><rect x="123.1" y="437" width="4.1" height="15.0" fill="rgb(222,82,19)" rx="2" ry="2" />
+<text  x="126.07" y="447.5" ></text>
+</g>
+<g >
+<title>sha2::sha256::x86::digest_blocks (120,240,480 sampled CPU ns, 10.45%)</title><rect x="417.0" y="709" width="123.4" height="15.0" fill="rgb(240,163,39)" rx="2" ry="2" />
+<text  x="420.04" y="719.5" >sha2::sha256::x..</text>
+</g>
+<g >
+<title>clear_page_erms (8,016,032 sampled CPU ns, 0.70%)</title><rect x="1144.8" y="389" width="8.2" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="1147.77" y="399.5" ></text>
+</g>
+<g >
+<title>do_anonymous_page (26,052,104 sampled CPU ns, 2.26%)</title><rect x="158.0" y="613" width="26.7" height="15.0" fill="rgb(238,155,37)" rx="2" ry="2" />
+<text  x="161.01" y="623.5" >d..</text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_struct (2,004,008 sampled CPU ns, 0.17%)</title><rect x="51.1" y="549" width="2.1" height="15.0" fill="rgb(229,114,27)" rx="2" ry="2" />
+<text  x="54.11" y="559.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (76,152,304 sampled CPU ns, 6.62%)</title><rect x="674.0" y="517" width="78.1" height="15.0" fill="rgb(209,20,4)" rx="2" ry="2" />
+<text  x="677.01" y="527.5" >do_syscal..</text>
+</g>
+<g >
+<title>core::slice::&lt;impl [T]&gt;::sort_unstable_by_key (6,012,024 sampled CPU ns, 0.52%)</title><rect x="10.0" y="645" width="6.2" height="15.0" fill="rgb(234,135,32)" rx="2" ry="2" />
+<text  x="13.00" y="655.5" ></text>
+</g>
+<g >
+<title>filemap_read (2,004,008 sampled CPU ns, 0.17%)</title><rect x="306.0" y="485" width="2.1" height="15.0" fill="rgb(246,192,46)" rx="2" ry="2" />
+<text  x="309.03" y="495.5" ></text>
+</g>
+<g >
+<title>ext4_da_reserve_space (2,004,008 sampled CPU ns, 0.17%)</title><rect x="665.8" y="437" width="2.0" height="15.0" fill="rgb(216,53,12)" rx="2" ry="2" />
+<text  x="668.78" y="447.5" ></text>
+</g>
+<g >
+<title>alloc_pages_mpol (18,036,072 sampled CPU ns, 1.57%)</title><rect x="166.2" y="581" width="18.5" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="169.24" y="591.5" ></text>
+</g>
+<g >
+<title>scsi_end_request (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="117" width="2.1" height="15.0" fill="rgb(254,226,54)" rx="2" ry="2" />
+<text  x="29.45" y="127.5" ></text>
+</g>
+<g >
+<title>__x64_sys_write (130,260,520 sampled CPU ns, 11.32%)</title><rect x="540.4" y="581" width="133.6" height="15.0" fill="rgb(246,189,45)" rx="2" ry="2" />
+<text  x="543.38" y="591.5" >__x64_sys_write</text>
+</g>
+<g >
+<title>folio_alloc_buffers (8,016,032 sampled CPU ns, 0.70%)</title><rect x="402.6" y="421" width="8.3" height="15.0" fill="rgb(250,208,49)" rx="2" ry="2" />
+<text  x="405.65" y="431.5" ></text>
+</g>
+<g >
+<title>__GI___libc_read (14,028,056 sampled CPU ns, 1.22%)</title><rect x="1072.8" y="453" width="14.4" height="15.0" fill="rgb(241,166,39)" rx="2" ry="2" />
+<text  x="1075.82" y="463.5" ></text>
+</g>
+<g >
+<title>__memcpy_avx_unaligned_erms (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1087.2" y="485" width="2.1" height="15.0" fill="rgb(246,190,45)" rx="2" ry="2" />
+<text  x="1090.21" y="495.5" ></text>
+</g>
+<g >
+<title>ext4_mb_scan_group (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="389" width="2.1" height="15.0" fill="rgb(254,228,54)" rx="2" ry="2" />
+<text  x="29.45" y="399.5" ></text>
+</g>
+<g >
+<title>sha2::sha256::x86::digest_blocks (2,004,008 sampled CPU ns, 0.17%)</title><rect x="18.2" y="693" width="2.1" height="15.0" fill="rgb(240,163,39)" rx="2" ry="2" />
+<text  x="21.22" y="703.5" ></text>
+</g>
+<g >
+<title>do_fsync (16,032,064 sampled CPU ns, 1.39%)</title><rect x="22.3" y="613" width="16.5" height="15.0" fill="rgb(253,221,53)" rx="2" ry="2" />
+<text  x="25.33" y="623.5" ></text>
+</g>
+<g >
+<title>main (501,002,000 sampled CPU ns, 43.55%)</title><rect x="674.0" y="693" width="513.9" height="15.0" fill="rgb(243,179,42)" rx="2" ry="2" />
+<text  x="677.01" y="703.5" >main</text>
+</g>
+<g >
+<title>heapdump::main (501,002,000 sampled CPU ns, 43.55%)</title><rect x="674.0" y="629" width="513.9" height="15.0" fill="rgb(240,164,39)" rx="2" ry="2" />
+<text  x="677.01" y="639.5" >heapdump::main</text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_map (2,004,008 sampled CPU ns, 0.17%)</title><rect x="16.2" y="613" width="2.0" height="15.0" fill="rgb(248,202,48)" rx="2" ry="2" />
+<text  x="19.17" y="623.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_struct (2,004,008 sampled CPU ns, 0.17%)</title><rect x="16.2" y="597" width="2.0" height="15.0" fill="rgb(229,114,27)" rx="2" ry="2" />
+<text  x="19.17" y="607.5" ></text>
+</g>
+<g >
+<title>folio_alloc_noprof (2,004,008 sampled CPU ns, 0.17%)</title><rect x="20.3" y="437" width="2.0" height="15.0" fill="rgb(225,92,22)" rx="2" ry="2" />
+<text  x="23.28" y="447.5" ></text>
+</g>
+<g >
+<title>irq_exit_rcu (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="325" width="2.1" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="29.45" y="335.5" ></text>
+</g>
+<g >
+<title>exc_page_fault (28,056,112 sampled CPU ns, 2.44%)</title><rect x="1128.3" y="517" width="28.8" height="15.0" fill="rgb(212,35,8)" rx="2" ry="2" />
+<text  x="1131.33" y="527.5" >ex..</text>
+</g>
+<g >
+<title>heap_parser::compact::resolve_snapshot (122,244,488 sampled CPU ns, 10.63%)</title><rect x="988.5" y="549" width="125.4" height="15.0" fill="rgb(249,203,48)" rx="2" ry="2" />
+<text  x="991.54" y="559.5" >heap_parser::co..</text>
+</g>
+<g >
+<title>do_vmi_align_munmap (2,004,008 sampled CPU ns, 0.17%)</title><rect x="193.0" y="549" width="2.0" height="15.0" fill="rgb(211,29,7)" rx="2" ry="2" />
+<text  x="195.96" y="559.5" ></text>
+</g>
+<g >
+<title>folios_put_refs (4,008,016 sampled CPU ns, 0.35%)</title><rect x="123.1" y="421" width="4.1" height="15.0" fill="rgb(254,229,54)" rx="2" ry="2" />
+<text  x="126.07" y="431.5" ></text>
+</g>
+<g >
+<title>_copy_to_iter (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1099.5" y="293" width="4.2" height="15.0" fill="rgb(227,105,25)" rx="2" ry="2" />
+<text  x="1102.55" y="303.5" ></text>
+</g>
+<g >
+<title>create_empty_buffers (8,016,032 sampled CPU ns, 0.70%)</title><rect x="402.6" y="437" width="8.3" height="15.0" fill="rgb(229,114,27)" rx="2" ry="2" />
+<text  x="405.65" y="447.5" ></text>
+</g>
+<g >
+<title>__GI___libc_realloc (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1002.9" y="501" width="2.1" height="15.0" fill="rgb(235,139,33)" rx="2" ry="2" />
+<text  x="1005.93" y="511.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (2,004,008 sampled CPU ns, 0.17%)</title><rect x="20.3" y="629" width="2.0" height="15.0" fill="rgb(218,63,15)" rx="2" ry="2" />
+<text  x="23.28" y="639.5" ></text>
+</g>
+<g >
+<title>blk_mq_complete_request (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="181" width="2.1" height="15.0" fill="rgb(210,27,6)" rx="2" ry="2" />
+<text  x="29.45" y="191.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_seq (2,004,008 sampled CPU ns, 0.17%)</title><rect x="16.2" y="677" width="2.0" height="15.0" fill="rgb(227,105,25)" rx="2" ry="2" />
+<text  x="19.17" y="687.5" ></text>
+</g>
+<g >
+<title>_raw_spin_trylock (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1046.1" y="373" width="2.1" height="15.0" fill="rgb(222,80,19)" rx="2" ry="2" />
+<text  x="1049.10" y="383.5" ></text>
+</g>
+<g >
+<title>sysvec_hyperv_callback (2,004,008 sampled CPU ns, 0.17%)</title><rect x="36.7" y="421" width="2.1" height="15.0" fill="rgb(234,135,32)" rx="2" ry="2" />
+<text  x="39.72" y="431.5" ></text>
+</g>
+<g >
+<title>clear_page_erms (4,008,016 sampled CPU ns, 0.35%)</title><rect x="314.3" y="373" width="4.1" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="317.25" y="383.5" ></text>
+</g>
+<g >
+<title>scsi_finish_command (2,004,008 sampled CPU ns, 0.17%)</title><rect x="36.7" y="229" width="2.1" height="15.0" fill="rgb(243,178,42)" rx="2" ry="2" />
+<text  x="39.72" y="239.5" ></text>
+</g>
+<g >
+<title>filemap_add_folio (2,004,008 sampled CPU ns, 0.17%)</title><rect x="320.4" y="421" width="2.1" height="15.0" fill="rgb(207,9,2)" rx="2" ry="2" />
+<text  x="323.42" y="431.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (2,004,008 sampled CPU ns, 0.17%)</title><rect x="14.1" y="453" width="2.1" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="17.11" y="463.5" ></text>
+</g>
+<g >
+<title>unmap_vmas (4,008,016 sampled CPU ns, 0.35%)</title><rect x="123.1" y="517" width="4.1" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
+<text  x="126.07" y="527.5" ></text>
+</g>
+<g >
+<title>_RNvNtCs75vJTIYSa2J_3std2rt19lang_start_internal (501,002,000 sampled CPU ns, 43.55%)</title><rect x="674.0" y="677" width="513.9" height="15.0" fill="rgb(215,46,11)" rx="2" ry="2" />
+<text  x="677.01" y="687.5" >_RNvNtCs75vJTIYSa2J_3std2rt19lang_start_internal</text>
+</g>
+<g >
+<title>current_time (2,004,008 sampled CPU ns, 0.17%)</title><rect x="47.0" y="485" width="2.1" height="15.0" fill="rgb(235,138,33)" rx="2" ry="2" />
+<text  x="50.00" y="495.5" ></text>
+</g>
+<g >
+<title>mpage_map_and_submit_buffers (4,008,016 sampled CPU ns, 0.35%)</title><rect x="28.5" y="469" width="4.1" height="15.0" fill="rgb(247,194,46)" rx="2" ry="2" />
+<text  x="31.50" y="479.5" ></text>
+</g>
+<g >
+<title>__filemap_fdatawait_range (2,004,008 sampled CPU ns, 0.17%)</title><rect x="22.3" y="549" width="2.1" height="15.0" fill="rgb(245,185,44)" rx="2" ry="2" />
+<text  x="25.33" y="559.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (2,004,008 sampled CPU ns, 0.17%)</title><rect x="127.2" y="597" width="2.0" height="15.0" fill="rgb(218,63,15)" rx="2" ry="2" />
+<text  x="130.18" y="607.5" ></text>
+</g>
+<g >
+<title>__GI___libc_write (74,148,296 sampled CPU ns, 6.45%)</title><rect x="338.9" y="629" width="76.1" height="15.0" fill="rgb(217,57,13)" rx="2" ry="2" />
+<text  x="341.92" y="639.5" >__GI___l..</text>
+</g>
+<g >
+<title>&lt;std::io::buffered::bufreader::BufReader&lt;R&gt; as std::io::Read&gt;::read_exact (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1185.9" y="533" width="2.0" height="15.0" fill="rgb(212,33,8)" rx="2" ry="2" />
+<text  x="1188.89" y="543.5" ></text>
+</g>
+<g >
+<title>__folio_throttle_swaprate (2,004,008 sampled CPU ns, 0.17%)</title><rect x="299.9" y="581" width="2.0" height="15.0" fill="rgb(239,160,38)" rx="2" ry="2" />
+<text  x="302.86" y="591.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (2,004,008 sampled CPU ns, 0.17%)</title><rect x="308.1" y="613" width="2.0" height="15.0" fill="rgb(218,63,15)" rx="2" ry="2" />
+<text  x="311.08" y="623.5" ></text>
+</g>
+<g >
+<title>__folio_mod_stat (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1138.6" y="421" width="4.1" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="1141.61" y="431.5" ></text>
+</g>
+<g >
+<title>heap_parser::compact::resolve_snapshot (6,012,024 sampled CPU ns, 0.52%)</title><rect x="10.0" y="661" width="6.2" height="15.0" fill="rgb(249,203,48)" rx="2" ry="2" />
+<text  x="13.00" y="671.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (2,004,008 sampled CPU ns, 0.17%)</title><rect x="306.0" y="581" width="2.1" height="15.0" fill="rgb(247,194,46)" rx="2" ry="2" />
+<text  x="309.03" y="591.5" ></text>
+</g>
+<g >
+<title>get_mem_cgroup_from_mm (2,004,008 sampled CPU ns, 0.17%)</title><rect x="162.1" y="581" width="2.1" height="15.0" fill="rgb(218,61,14)" rx="2" ry="2" />
+<text  x="165.13" y="591.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1029.7" y="421" width="6.1" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1032.65" y="431.5" ></text>
+</g>
+<g >
+<title>handle_mm_fault (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1126.3" y="389" width="2.0" height="15.0" fill="rgb(234,135,32)" rx="2" ry="2" />
+<text  x="1129.27" y="399.5" ></text>
+</g>
+<g >
+<title>clear_page_erms (94,188,376 sampled CPU ns, 8.19%)</title><rect x="548.6" y="389" width="96.6" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="551.61" y="399.5" >clear_page_..</text>
+</g>
+<g >
+<title>heap_cli::app::run (6,012,024 sampled CPU ns, 0.52%)</title><rect x="10.0" y="725" width="6.2" height="15.0" fill="rgb(234,137,32)" rx="2" ry="2" />
+<text  x="13.00" y="735.5" ></text>
+</g>
+<g >
+<title>handle_mm_fault (26,052,104 sampled CPU ns, 2.26%)</title><rect x="1130.4" y="485" width="26.7" height="15.0" fill="rgb(234,135,32)" rx="2" ry="2" />
+<text  x="1133.38" y="495.5" >h..</text>
+</g>
+<g >
+<title>ext4_file_read_iter (2,004,008 sampled CPU ns, 0.17%)</title><rect x="306.0" y="517" width="2.1" height="15.0" fill="rgb(244,180,43)" rx="2" ry="2" />
+<text  x="309.03" y="527.5" ></text>
+</g>
+<g >
+<title>_RNvXsa_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io4Read4read (2,004,008 sampled CPU ns, 0.17%)</title><rect x="55.2" y="677" width="2.1" height="15.0" fill="rgb(216,50,12)" rx="2" ry="2" />
+<text  x="58.23" y="687.5" ></text>
+</g>
+<g >
+<title>generic_perform_write (130,260,520 sampled CPU ns, 11.32%)</title><rect x="540.4" y="501" width="133.6" height="15.0" fill="rgb(236,146,35)" rx="2" ry="2" />
+<text  x="543.38" y="511.5" >generic_perform_..</text>
+</g>
+<g >
+<title>__x64_sys_write (4,008,016 sampled CPU ns, 0.35%)</title><rect x="314.3" y="565" width="4.1" height="15.0" fill="rgb(246,189,45)" rx="2" ry="2" />
+<text  x="317.25" y="575.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1099.5" y="437" width="4.2" height="15.0" fill="rgb(209,20,4)" rx="2" ry="2" />
+<text  x="1102.55" y="447.5" ></text>
+</g>
+<g >
+<title>_RNvXsa_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io4Read8read_buf (14,028,056 sampled CPU ns, 1.22%)</title><rect x="1072.8" y="485" width="14.4" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="1075.82" y="495.5" ></text>
+</g>
+<g >
+<title>heap_parser::reader::Reader&lt;R&gt;::skip (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1105.7" y="533" width="6.2" height="15.0" fill="rgb(211,29,7)" rx="2" ry="2" />
+<text  x="1108.71" y="543.5" ></text>
+</g>
+<g >
+<title>__rmqueue_pcplist (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1153.0" y="373" width="2.1" height="15.0" fill="rgb(230,118,28)" rx="2" ry="2" />
+<text  x="1156.00" y="383.5" ></text>
+</g>
+<g >
+<title>vma_alloc_folio_noprof (12,024,048 sampled CPU ns, 1.05%)</title><rect x="1142.7" y="437" width="12.4" height="15.0" fill="rgb(218,61,14)" rx="2" ry="2" />
+<text  x="1145.72" y="447.5" ></text>
+</g>
+<g >
+<title>do_user_addr_fault (6,012,024 sampled CPU ns, 0.52%)</title><rect x="299.9" y="645" width="6.1" height="15.0" fill="rgb(228,108,25)" rx="2" ry="2" />
+<text  x="302.86" y="655.5" ></text>
+</g>
+<g >
+<title>serde_json::ser::to_vec (2,004,008 sampled CPU ns, 0.17%)</title><rect x="415.0" y="709" width="2.0" height="15.0" fill="rgb(249,205,49)" rx="2" ry="2" />
+<text  x="417.98" y="719.5" ></text>
+</g>
+<g >
+<title>lock_vma_under_rcu (4,008,016 sampled CPU ns, 0.35%)</title><rect x="188.9" y="645" width="4.1" height="15.0" fill="rgb(251,211,50)" rx="2" ry="2" />
+<text  x="191.85" y="655.5" ></text>
+</g>
+<g >
+<title>_RNvNtNtCs27Vx93FoQ6z_4core3str8converts9from_utf8 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="51.1" y="501" width="2.1" height="15.0" fill="rgb(236,142,34)" rx="2" ry="2" />
+<text  x="54.11" y="511.5" ></text>
+</g>
+<g >
+<title>vmbus_on_event (2,004,008 sampled CPU ns, 0.17%)</title><rect x="36.7" y="325" width="2.1" height="15.0" fill="rgb(233,130,31)" rx="2" ry="2" />
+<text  x="39.72" y="335.5" ></text>
+</g>
+<g >
+<title>_copy_to_iter (6,012,024 sampled CPU ns, 0.52%)</title><rect x="38.8" y="501" width="6.1" height="15.0" fill="rgb(227,105,25)" rx="2" ry="2" />
+<text  x="41.78" y="511.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (2,004,008 sampled CPU ns, 0.17%)</title><rect x="55.2" y="629" width="2.1" height="15.0" fill="rgb(218,63,15)" rx="2" ry="2" />
+<text  x="58.23" y="639.5" ></text>
+</g>
+<g >
+<title>__schedule (2,004,008 sampled CPU ns, 0.17%)</title><rect x="22.3" y="453" width="2.1" height="15.0" fill="rgb(227,103,24)" rx="2" ry="2" />
+<text  x="25.33" y="463.5" ></text>
+</g>
+<g >
+<title>filemap_alloc_folio_noprof (2,004,008 sampled CPU ns, 0.17%)</title><rect x="20.3" y="453" width="2.0" height="15.0" fill="rgb(219,68,16)" rx="2" ry="2" />
+<text  x="23.28" y="463.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (2,004,008 sampled CPU ns, 0.17%)</title><rect x="14.1" y="501" width="2.1" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="17.11" y="511.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (4,008,016 sampled CPU ns, 0.35%)</title><rect x="12.1" y="549" width="4.1" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="15.06" y="559.5" ></text>
+</g>
+<g >
+<title>pte_mkwrite (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1064.6" y="437" width="2.1" height="15.0" fill="rgb(243,179,42)" rx="2" ry="2" />
+<text  x="1067.60" y="447.5" ></text>
+</g>
+<g >
+<title>get_page_from_freelist (6,012,024 sampled CPU ns, 0.52%)</title><rect x="176.5" y="549" width="6.2" height="15.0" fill="rgb(252,218,52)" rx="2" ry="2" />
+<text  x="179.52" y="559.5" ></text>
+</g>
+<g >
+<title>__mem_cgroup_charge (2,004,008 sampled CPU ns, 0.17%)</title><rect x="320.4" y="405" width="2.1" height="15.0" fill="rgb(218,60,14)" rx="2" ry="2" />
+<text  x="323.42" y="415.5" ></text>
+</g>
+<g >
+<title>vms_complete_munmap_vmas (2,004,008 sampled CPU ns, 0.17%)</title><rect x="127.2" y="501" width="2.0" height="15.0" fill="rgb(216,52,12)" rx="2" ry="2" />
+<text  x="130.18" y="511.5" ></text>
+</g>
+<g >
+<title>clear_page_erms (12,024,048 sampled CPU ns, 1.05%)</title><rect x="1048.2" y="373" width="12.3" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="1051.15" y="383.5" ></text>
+</g>
+<g >
+<title>mark_buffer_dirty (2,004,008 sampled CPU ns, 0.17%)</title><rect x="672.0" y="437" width="2.0" height="15.0" fill="rgb(240,163,39)" rx="2" ry="2" />
+<text  x="674.95" y="447.5" ></text>
+</g>
+<g >
+<title>__alloc_frozen_pages_noprof (4,008,016 sampled CPU ns, 0.35%)</title><rect x="314.3" y="389" width="4.1" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="317.25" y="399.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (14,028,056 sampled CPU ns, 1.22%)</title><rect x="1072.8" y="421" width="14.4" height="15.0" fill="rgb(209,20,4)" rx="2" ry="2" />
+<text  x="1075.82" y="431.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (24,048,096 sampled CPU ns, 2.09%)</title><rect x="1011.1" y="517" width="24.7" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1014.15" y="527.5" >c..</text>
+</g>
+<g >
+<title>__fsnotify_parent (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1072.8" y="357" width="2.1" height="15.0" fill="rgb(225,96,23)" rx="2" ry="2" />
+<text  x="1075.82" y="367.5" ></text>
+</g>
+<g >
+<title>folio_alloc_noprof (50,100,200 sampled CPU ns, 4.36%)</title><rect x="349.2" y="421" width="51.4" height="15.0" fill="rgb(225,92,22)" rx="2" ry="2" />
+<text  x="352.20" y="431.5" >folio..</text>
+</g>
+<g >
+<title>ext4_da_write_begin (2,004,008 sampled CPU ns, 0.17%)</title><rect x="308.1" y="469" width="2.0" height="15.0" fill="rgb(211,32,7)" rx="2" ry="2" />
+<text  x="311.08" y="479.5" ></text>
+</g>
+<g >
+<title>free_unref_folios (4,008,016 sampled CPU ns, 0.35%)</title><rect x="123.1" y="405" width="4.1" height="15.0" fill="rgb(209,22,5)" rx="2" ry="2" />
+<text  x="126.07" y="415.5" ></text>
+</g>
+<g >
+<title>__next_zones_zonelist (2,004,008 sampled CPU ns, 0.17%)</title><rect x="182.7" y="565" width="2.0" height="15.0" fill="rgb(223,86,20)" rx="2" ry="2" />
+<text  x="185.68" y="575.5" ></text>
+</g>
+<g >
+<title>_ZN3std2io8buffered9bufwriter18BufWriter$LT$W$GT$9flush_buf17hfb0f18fdfe24194bE.llvm.14871279178089554009 (20,040,080 sampled CPU ns, 1.74%)</title><rect x="318.4" y="661" width="20.5" height="15.0" fill="rgb(238,152,36)" rx="2" ry="2" />
+<text  x="321.36" y="671.5" ></text>
+</g>
+<g >
+<title>charge_memcg (2,004,008 sampled CPU ns, 0.17%)</title><rect x="546.6" y="421" width="2.0" height="15.0" fill="rgb(242,170,40)" rx="2" ry="2" />
+<text  x="549.55" y="431.5" ></text>
+</g>
+<g >
+<title>_RNvMs2_NtCs75vJTIYSa2J_3std2fsNtB5_4File8sync_all (16,032,064 sampled CPU ns, 1.39%)</title><rect x="22.3" y="709" width="16.5" height="15.0" fill="rgb(226,100,24)" rx="2" ry="2" />
+<text  x="25.33" y="719.5" ></text>
+</g>
+<g >
+<title>exc_page_fault (48,096,192 sampled CPU ns, 4.18%)</title><rect x="143.6" y="677" width="49.4" height="15.0" fill="rgb(212,35,8)" rx="2" ry="2" />
+<text  x="146.62" y="687.5" >exc_..</text>
+</g>
+<g >
+<title>__memcpy_avx_unaligned_erms (10,020,040 sampled CPU ns, 0.87%)</title><rect x="108.7" y="677" width="10.3" height="15.0" fill="rgb(246,190,45)" rx="2" ry="2" />
+<text  x="111.68" y="687.5" ></text>
+</g>
+<g >
+<title>copy_page_to_iter (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1079.0" y="293" width="6.2" height="15.0" fill="rgb(209,22,5)" rx="2" ry="2" />
+<text  x="1081.99" y="303.5" ></text>
+</g>
+<g >
+<title>__pi_memset (6,012,024 sampled CPU ns, 0.52%)</title><rect x="402.6" y="389" width="6.2" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="405.65" y="399.5" ></text>
+</g>
+<g >
+<title>folio_alloc_noprof (96,192,384 sampled CPU ns, 8.36%)</title><rect x="548.6" y="437" width="98.7" height="15.0" fill="rgb(225,92,22)" rx="2" ry="2" />
+<text  x="551.61" y="447.5" >folio_alloc..</text>
+</g>
+<g >
+<title>filemap_read (76,152,304 sampled CPU ns, 6.62%)</title><rect x="674.0" y="405" width="78.1" height="15.0" fill="rgb(246,192,46)" rx="2" ry="2" />
+<text  x="677.01" y="415.5" >filemap_r..</text>
+</g>
+<g >
+<title>folio_alloc_buffers (10,020,040 sampled CPU ns, 0.87%)</title><rect x="647.3" y="437" width="10.3" height="15.0" fill="rgb(250,208,49)" rx="2" ry="2" />
+<text  x="650.28" y="447.5" ></text>
+</g>
+<g >
+<title>__GI___libc_write (74,148,296 sampled CPU ns, 6.45%)</title><rect x="338.9" y="645" width="76.1" height="15.0" fill="rgb(217,57,13)" rx="2" ry="2" />
+<text  x="341.92" y="655.5" >__GI___l..</text>
+</g>
+<g >
+<title>do_user_addr_fault (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1126.3" y="405" width="2.0" height="15.0" fill="rgb(228,108,25)" rx="2" ry="2" />
+<text  x="1129.27" y="415.5" ></text>
+</g>
+<g >
+<title>__folio_throttle_swaprate (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1044.0" y="421" width="2.1" height="15.0" fill="rgb(239,160,38)" rx="2" ry="2" />
+<text  x="1047.04" y="431.5" ></text>
+</g>
+<g >
+<title>__rcu_read_unlock (2,004,008 sampled CPU ns, 0.17%)</title><rect x="119.0" y="437" width="2.0" height="15.0" fill="rgb(253,224,53)" rx="2" ry="2" />
+<text  x="121.95" y="447.5" ></text>
+</g>
+<g >
+<title>kmem_cache_alloc_noprof (2,004,008 sampled CPU ns, 0.17%)</title><rect x="408.8" y="389" width="2.1" height="15.0" fill="rgb(248,200,47)" rx="2" ry="2" />
+<text  x="411.82" y="399.5" ></text>
+</g>
+<g >
+<title>vma_alloc_folio_noprof (2,004,008 sampled CPU ns, 0.17%)</title><rect x="114.8" y="565" width="2.1" height="15.0" fill="rgb(218,61,14)" rx="2" ry="2" />
+<text  x="117.84" y="575.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (2,004,008 sampled CPU ns, 0.17%)</title><rect x="20.3" y="597" width="2.0" height="15.0" fill="rgb(247,194,46)" rx="2" ry="2" />
+<text  x="23.28" y="607.5" ></text>
+</g>
+<g >
+<title>heap_parser::decode_utf8 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1068.7" y="517" width="2.1" height="15.0" fill="rgb(214,45,10)" rx="2" ry="2" />
+<text  x="1071.71" y="527.5" ></text>
+</g>
+<g >
+<title>heap_analyzer::dominators (70,140,280 sampled CPU ns, 6.10%)</title><rect x="207.4" y="677" width="71.9" height="15.0" fill="rgb(227,104,24)" rx="2" ry="2" />
+<text  x="210.35" y="687.5" >heap_ana..</text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (14,028,056 sampled CPU ns, 1.22%)</title><rect x="1021.4" y="469" width="14.4" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1024.43" y="479.5" ></text>
+</g>
+<g >
+<title>__alloc_frozen_pages_noprof (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1159.2" y="389" width="2.0" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="1162.16" y="399.5" ></text>
+</g>
+<g >
+<title>heap_snapshot::reader::SnapshotFile::open (2,004,008 sampled CPU ns, 0.17%)</title><rect x="16.2" y="725" width="2.0" height="15.0" fill="rgb(230,115,27)" rx="2" ry="2" />
+<text  x="19.17" y="735.5" ></text>
+</g>
+<g >
+<title>get_page_from_freelist (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1060.5" y="373" width="4.1" height="15.0" fill="rgb(252,218,52)" rx="2" ry="2" />
+<text  x="1063.49" y="383.5" ></text>
+</g>
+<g >
+<title>__rmqueue_pcplist (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1000.9" y="309" width="2.0" height="15.0" fill="rgb(230,118,28)" rx="2" ry="2" />
+<text  x="1003.87" y="319.5" ></text>
+</g>
+<g >
+<title>unmap_vmas (2,004,008 sampled CPU ns, 0.17%)</title><rect x="127.2" y="469" width="2.0" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
+<text  x="130.18" y="479.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (2,004,008 sampled CPU ns, 0.17%)</title><rect x="193.0" y="613" width="2.0" height="15.0" fill="rgb(247,194,46)" rx="2" ry="2" />
+<text  x="195.96" y="623.5" ></text>
+</g>
+<g >
+<title>alloc_pages_mpol (2,004,008 sampled CPU ns, 0.17%)</title><rect x="20.3" y="421" width="2.0" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="23.28" y="431.5" ></text>
+</g>
+<g >
+<title>do_anonymous_page (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1126.3" y="357" width="2.0" height="15.0" fill="rgb(238,155,37)" rx="2" ry="2" />
+<text  x="1129.27" y="367.5" ></text>
+</g>
+<g >
+<title>ext4_block_write_begin (14,028,056 sampled CPU ns, 1.22%)</title><rect x="400.6" y="453" width="14.4" height="15.0" fill="rgb(206,4,1)" rx="2" ry="2" />
+<text  x="403.59" y="463.5" ></text>
+</g>
+<g >
+<title>asm_exc_page_fault (2,004,008 sampled CPU ns, 0.17%)</title><rect x="240.2" y="645" width="2.1" height="15.0" fill="rgb(225,93,22)" rx="2" ry="2" />
+<text  x="243.24" y="655.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (4,008,016 sampled CPU ns, 0.35%)</title><rect x="12.1" y="565" width="4.1" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="15.06" y="575.5" ></text>
+</g>
+<g >
+<title>_raw_spin_unlock_irqrestore (2,004,008 sampled CPU ns, 0.17%)</title><rect x="125.1" y="357" width="2.1" height="15.0" fill="rgb(228,106,25)" rx="2" ry="2" />
+<text  x="128.12" y="367.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (16,032,064 sampled CPU ns, 1.39%)</title><rect x="22.3" y="661" width="16.5" height="15.0" fill="rgb(209,20,4)" rx="2" ry="2" />
+<text  x="25.33" y="671.5" ></text>
+</g>
+<g >
+<title>[unknown &lt;ffffffffffffffff&gt;] (647,294,584 sampled CPU ns, 56.27%)</title><rect x="10.0" y="741" width="664.0" height="15.0" fill="rgb(223,82,19)" rx="2" ry="2" />
+<text  x="13.00" y="751.5" >[unknown &lt;ffffffffffffffff&gt;]</text>
+</g>
+<g >
+<title>do_anonymous_page (10,020,040 sampled CPU ns, 0.87%)</title><rect x="244.4" y="581" width="10.2" height="15.0" fill="rgb(238,155,37)" rx="2" ry="2" />
+<text  x="247.36" y="591.5" ></text>
+</g>
+<g >
+<title>mpage_submit_folio (2,004,008 sampled CPU ns, 0.17%)</title><rect x="30.6" y="453" width="2.0" height="15.0" fill="rgb(231,122,29)" rx="2" ry="2" />
+<text  x="33.56" y="463.5" ></text>
+</g>
+<g >
+<title>filemap_alloc_folio_noprof (96,192,384 sampled CPU ns, 8.36%)</title><rect x="548.6" y="453" width="98.7" height="15.0" fill="rgb(219,68,16)" rx="2" ry="2" />
+<text  x="551.61" y="463.5" >filemap_all..</text>
+</g>
+<g >
+<title>_RNvXsc_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io4Seek4seek (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1089.3" y="501" width="6.1" height="15.0" fill="rgb(248,198,47)" rx="2" ry="2" />
+<text  x="1092.27" y="511.5" ></text>
+</g>
+<g >
+<title>serde_core::ser::SerializeMap::serialize_entry (2,004,008 sampled CPU ns, 0.17%)</title><rect x="415.0" y="629" width="2.0" height="15.0" fill="rgb(253,221,52)" rx="2" ry="2" />
+<text  x="417.98" y="639.5" ></text>
+</g>
+<g >
+<title>tasklet_action_common (2,004,008 sampled CPU ns, 0.17%)</title><rect x="36.7" y="341" width="2.1" height="15.0" fill="rgb(212,35,8)" rx="2" ry="2" />
+<text  x="39.72" y="351.5" ></text>
+</g>
+<g >
+<title>&lt;std::io::buffered::bufreader::BufReader&lt;R&gt; as std::io::Read&gt;::read_exact (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1111.9" y="517" width="2.0" height="15.0" fill="rgb(212,33,8)" rx="2" ry="2" />
+<text  x="1114.88" y="527.5" ></text>
+</g>
+<g >
+<title>free_pcppages_bulk (2,004,008 sampled CPU ns, 0.17%)</title><rect x="125.1" y="373" width="2.1" height="15.0" fill="rgb(210,26,6)" rx="2" ry="2" />
+<text  x="128.12" y="383.5" ></text>
+</g>
+<g >
+<title>exc_page_fault (8,016,032 sampled CPU ns, 0.70%)</title><rect x="110.7" y="645" width="8.3" height="15.0" fill="rgb(212,35,8)" rx="2" ry="2" />
+<text  x="113.73" y="655.5" ></text>
+</g>
+<g >
+<title>do_vmi_align_munmap (2,004,008 sampled CPU ns, 0.17%)</title><rect x="127.2" y="517" width="2.0" height="15.0" fill="rgb(211,29,7)" rx="2" ry="2" />
+<text  x="130.18" y="527.5" ></text>
+</g>
+<g >
+<title>_ZN3std2io8buffered9bufwriter18BufWriter$LT$W$GT$9flush_buf17hfb0f18fdfe24194bE.llvm.14871279178089554009 (74,148,296 sampled CPU ns, 6.45%)</title><rect x="338.9" y="677" width="76.1" height="15.0" fill="rgb(238,152,36)" rx="2" ry="2" />
+<text  x="341.92" y="687.5" >_ZN3std2..</text>
+</g>
+<g >
+<title>asm_exc_page_fault (48,096,192 sampled CPU ns, 4.18%)</title><rect x="143.6" y="693" width="49.4" height="15.0" fill="rgb(225,93,22)" rx="2" ry="2" />
+<text  x="146.62" y="703.5" >asm_..</text>
+</g>
+<g >
+<title>_RNvXsa_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io4Read8read_buf (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1099.5" y="501" width="4.2" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="1102.55" y="511.5" ></text>
+</g>
+<g >
+<title>clear_page_erms (2,004,008 sampled CPU ns, 0.17%)</title><rect x="408.8" y="277" width="2.1" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="411.82" y="287.5" ></text>
+</g>
+<g >
+<title>__pte_offset_map_lock (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1126.3" y="341" width="2.0" height="15.0" fill="rgb(240,163,39)" rx="2" ry="2" />
+<text  x="1129.27" y="351.5" ></text>
+</g>
+<g >
+<title>page_counter_try_charge (2,004,008 sampled CPU ns, 0.17%)</title><rect x="320.4" y="357" width="2.1" height="15.0" fill="rgb(233,132,31)" rx="2" ry="2" />
+<text  x="323.42" y="367.5" ></text>
+</g>
+<g >
+<title>exc_page_fault (6,012,024 sampled CPU ns, 0.52%)</title><rect x="299.9" y="661" width="6.1" height="15.0" fill="rgb(212,35,8)" rx="2" ry="2" />
+<text  x="302.86" y="671.5" ></text>
+</g>
+<g >
+<title>__rmqueue_pcplist (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1060.5" y="357" width="4.1" height="15.0" fill="rgb(230,118,28)" rx="2" ry="2" />
+<text  x="1063.49" y="367.5" ></text>
+</g>
+<g >
+<title>ext4_mb_prefetch (2,004,008 sampled CPU ns, 0.17%)</title><rect x="24.4" y="341" width="2.0" height="15.0" fill="rgb(251,214,51)" rx="2" ry="2" />
+<text  x="27.39" y="351.5" ></text>
+</g>
+<g >
+<title>_raw_spin_unlock_irqrestore (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1153.0" y="357" width="2.1" height="15.0" fill="rgb(228,106,25)" rx="2" ry="2" />
+<text  x="1156.00" y="367.5" ></text>
+</g>
+<g >
+<title>___pte_offset_map (2,004,008 sampled CPU ns, 0.17%)</title><rect x="248.5" y="549" width="2.0" height="15.0" fill="rgb(236,142,34)" rx="2" ry="2" />
+<text  x="251.47" y="559.5" ></text>
+</g>
+<g >
+<title>__lruvec_stat_mod_folio (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1140.7" y="405" width="2.0" height="15.0" fill="rgb(246,191,45)" rx="2" ry="2" />
+<text  x="1143.66" y="415.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (20,040,080 sampled CPU ns, 1.74%)</title><rect x="318.4" y="581" width="20.5" height="15.0" fill="rgb(209,20,4)" rx="2" ry="2" />
+<text  x="321.36" y="591.5" ></text>
+</g>
+<g >
+<title>_RNvNtNtCs27Vx93FoQ6z_4core3str8converts9from_utf8 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1068.7" y="501" width="2.1" height="15.0" fill="rgb(236,142,34)" rx="2" ry="2" />
+<text  x="1071.71" y="511.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::ipnsort (2,004,008 sampled CPU ns, 0.17%)</title><rect x="195.0" y="693" width="2.1" height="15.0" fill="rgb(237,150,35)" rx="2" ry="2" />
+<text  x="198.02" y="703.5" ></text>
+</g>
+<g >
+<title>__rcu_read_lock (2,004,008 sampled CPU ns, 0.17%)</title><rect x="24.4" y="325" width="2.0" height="15.0" fill="rgb(220,69,16)" rx="2" ry="2" />
+<text  x="27.39" y="335.5" ></text>
+</g>
+<g >
+<title>std::io::default_read_exact (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1099.5" y="517" width="4.2" height="15.0" fill="rgb(212,34,8)" rx="2" ry="2" />
+<text  x="1102.55" y="527.5" ></text>
+</g>
+<g >
+<title>scsi_done (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="213" width="2.1" height="15.0" fill="rgb(220,69,16)" rx="2" ry="2" />
+<text  x="29.45" y="223.5" ></text>
+</g>
+<g >
+<title>_RNvXsb_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io5Write5write (74,148,296 sampled CPU ns, 6.45%)</title><rect x="338.9" y="661" width="76.1" height="15.0" fill="rgb(249,203,48)" rx="2" ry="2" />
+<text  x="341.92" y="671.5" >_RNvXsb_..</text>
+</g>
+<g >
+<title>ext4_da_get_block_prep (4,008,016 sampled CPU ns, 0.35%)</title><rect x="334.8" y="421" width="4.1" height="15.0" fill="rgb(241,168,40)" rx="2" ry="2" />
+<text  x="337.81" y="431.5" ></text>
+</g>
+<g >
+<title>kmem_cache_alloc_noprof (10,020,040 sampled CPU ns, 0.87%)</title><rect x="647.3" y="405" width="10.3" height="15.0" fill="rgb(248,200,47)" rx="2" ry="2" />
+<text  x="650.28" y="415.5" ></text>
+</g>
+<g >
+<title>get_vma_policy (2,004,008 sampled CPU ns, 0.17%)</title><rect x="304.0" y="565" width="2.0" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="306.97" y="575.5" ></text>
+</g>
+<g >
+<title>ext4_buffered_write_iter (2,004,008 sampled CPU ns, 0.17%)</title><rect x="308.1" y="501" width="2.0" height="15.0" fill="rgb(213,40,9)" rx="2" ry="2" />
+<text  x="311.08" y="511.5" ></text>
+</g>
+<g >
+<title>heap_cli::app::hash_source (294,589,176 sampled CPU ns, 25.61%)</title><rect x="674.0" y="597" width="302.2" height="15.0" fill="rgb(216,53,12)" rx="2" ry="2" />
+<text  x="677.01" y="607.5" >heap_cli::app::hash_source</text>
+</g>
+<g >
+<title>vfs_write (2,004,008 sampled CPU ns, 0.17%)</title><rect x="308.1" y="533" width="2.0" height="15.0" fill="rgb(250,209,50)" rx="2" ry="2" />
+<text  x="311.08" y="543.5" ></text>
+</g>
+<g >
+<title>alloc::raw_vec::RawVec&lt;T,A&gt;::grow_one (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1126.3" y="533" width="2.0" height="15.0" fill="rgb(248,200,47)" rx="2" ry="2" />
+<text  x="1129.27" y="543.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (14,028,056 sampled CPU ns, 1.22%)</title><rect x="1072.8" y="405" width="14.4" height="15.0" fill="rgb(247,194,46)" rx="2" ry="2" />
+<text  x="1075.82" y="415.5" ></text>
+</g>
+<g >
+<title>ext4_mb_regular_allocator (2,004,008 sampled CPU ns, 0.17%)</title><rect x="24.4" y="389" width="2.0" height="15.0" fill="rgb(243,177,42)" rx="2" ry="2" />
+<text  x="27.39" y="399.5" ></text>
+</g>
+<g >
+<title>__libc_start_main_impl (501,002,000 sampled CPU ns, 43.55%)</title><rect x="674.0" y="725" width="513.9" height="15.0" fill="rgb(218,63,15)" rx="2" ry="2" />
+<text  x="677.01" y="735.5" >__libc_start_main_impl</text>
+</g>
+<g >
+<title>srso_alias_safe_ret (2,004,008 sampled CPU ns, 0.17%)</title><rect x="301.9" y="533" width="2.1" height="15.0" fill="rgb(242,170,40)" rx="2" ry="2" />
+<text  x="304.92" y="543.5" ></text>
+</g>
+<g >
+<title>_ZN3std2io8buffered9bufwriter18BufWriter$LT$W$GT$9flush_buf17hfb0f18fdfe24194bE.llvm.14871279178089554009 (130,260,520 sampled CPU ns, 11.32%)</title><rect x="540.4" y="693" width="133.6" height="15.0" fill="rgb(238,152,36)" rx="2" ry="2" />
+<text  x="543.38" y="703.5" >_ZN3std2io8buffe..</text>
+</g>
+<g >
+<title>flush_tlb_mm_range (2,004,008 sampled CPU ns, 0.17%)</title><rect x="256.7" y="549" width="2.0" height="15.0" fill="rgb(215,48,11)" rx="2" ry="2" />
+<text  x="259.69" y="559.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (76,152,304 sampled CPU ns, 6.62%)</title><rect x="674.0" y="501" width="78.1" height="15.0" fill="rgb(247,194,46)" rx="2" ry="2" />
+<text  x="677.01" y="511.5" >x64_sys_c..</text>
+</g>
+<g >
+<title>get_page_from_freelist (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1153.0" y="389" width="2.1" height="15.0" fill="rgb(252,218,52)" rx="2" ry="2" />
+<text  x="1156.00" y="399.5" ></text>
+</g>
+<g >
+<title>ext4_mb_regular_allocator (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="421" width="2.1" height="15.0" fill="rgb(243,177,42)" rx="2" ry="2" />
+<text  x="29.45" y="431.5" ></text>
+</g>
+<g >
+<title>allocate_slab (2,004,008 sampled CPU ns, 0.17%)</title><rect x="408.8" y="341" width="2.1" height="15.0" fill="rgb(242,173,41)" rx="2" ry="2" />
+<text  x="411.82" y="351.5" ></text>
+</g>
+<g >
+<title>clear_page_erms (2,004,008 sampled CPU ns, 0.17%)</title><rect x="308.1" y="373" width="2.0" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="311.08" y="383.5" ></text>
+</g>
+<g >
+<title>vfs_read (76,152,304 sampled CPU ns, 6.62%)</title><rect x="674.0" y="453" width="78.1" height="15.0" fill="rgb(224,88,21)" rx="2" ry="2" />
+<text  x="677.01" y="463.5" >vfs_read</text>
+</g>
+<g >
+<title>alloc::raw_vec::RawVec&lt;T,A&gt;::grow_one (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1000.9" y="533" width="4.1" height="15.0" fill="rgb(248,200,47)" rx="2" ry="2" />
+<text  x="1003.87" y="543.5" ></text>
+</g>
+<g >
+<title>do_anonymous_page (6,012,024 sampled CPU ns, 0.52%)</title><rect x="299.9" y="597" width="6.1" height="15.0" fill="rgb(238,155,37)" rx="2" ry="2" />
+<text  x="302.86" y="607.5" ></text>
+</g>
+<g >
+<title>&lt;serde_json::read::SliceRead as serde_json::read::Read&gt;::parse_str (2,004,008 sampled CPU ns, 0.17%)</title><rect x="16.2" y="533" width="2.0" height="15.0" fill="rgb(236,145,34)" rx="2" ry="2" />
+<text  x="19.17" y="543.5" ></text>
+</g>
+<g >
+<title>ext4_buffered_write_iter (4,008,016 sampled CPU ns, 0.35%)</title><rect x="314.3" y="501" width="4.1" height="15.0" fill="rgb(213,40,9)" rx="2" ry="2" />
+<text  x="317.25" y="511.5" ></text>
+</g>
+<g >
+<title>vfs_fsync_range (16,032,064 sampled CPU ns, 1.39%)</title><rect x="22.3" y="597" width="16.5" height="15.0" fill="rgb(247,193,46)" rx="2" ry="2" />
+<text  x="25.33" y="607.5" ></text>
+</g>
+<g >
+<title>mpage_process_page_bufs (6,012,024 sampled CPU ns, 0.52%)</title><rect x="32.6" y="453" width="6.2" height="15.0" fill="rgb(237,147,35)" rx="2" ry="2" />
+<text  x="35.61" y="463.5" ></text>
+</g>
+<g >
+<title>folio_alloc_noprof (2,004,008 sampled CPU ns, 0.17%)</title><rect x="308.1" y="421" width="2.0" height="15.0" fill="rgb(225,92,22)" rx="2" ry="2" />
+<text  x="311.08" y="431.5" ></text>
+</g>
+<g >
+<title>bio_add_folio (2,004,008 sampled CPU ns, 0.17%)</title><rect x="30.6" y="421" width="2.0" height="15.0" fill="rgb(220,69,16)" rx="2" ry="2" />
+<text  x="33.56" y="431.5" ></text>
+</g>
+<g >
+<title>__tlb_batch_free_encoded_pages (4,008,016 sampled CPU ns, 0.35%)</title><rect x="123.1" y="453" width="4.1" height="15.0" fill="rgb(205,3,0)" rx="2" ry="2" />
+<text  x="126.07" y="463.5" ></text>
+</g>
+<g >
+<title>ext4_es_lookup_extent (2,004,008 sampled CPU ns, 0.17%)</title><rect x="336.9" y="405" width="2.0" height="15.0" fill="rgb(222,80,19)" rx="2" ry="2" />
+<text  x="339.86" y="415.5" ></text>
+</g>
+<g >
+<title>alloc::collections::btree::map::BTreeMap&lt;K,V,A&gt;::entry (12,024,048 sampled CPU ns, 1.05%)</title><rect x="131.3" y="693" width="12.3" height="15.0" fill="rgb(213,38,9)" rx="2" ry="2" />
+<text  x="134.29" y="703.5" ></text>
+</g>
+<g >
+<title>filemap_alloc_folio_noprof (2,004,008 sampled CPU ns, 0.17%)</title><rect x="308.1" y="437" width="2.0" height="15.0" fill="rgb(219,68,16)" rx="2" ry="2" />
+<text  x="311.08" y="447.5" ></text>
+</g>
+<g >
+<title>_copy_to_iter (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1179.7" y="309" width="6.2" height="15.0" fill="rgb(227,105,25)" rx="2" ry="2" />
+<text  x="1182.72" y="319.5" ></text>
+</g>
+<g >
+<title>__handle_mm_fault (6,012,024 sampled CPU ns, 0.52%)</title><rect x="299.9" y="613" width="6.1" height="15.0" fill="rgb(207,9,2)" rx="2" ry="2" />
+<text  x="302.86" y="623.5" ></text>
+</g>
+<g >
+<title>storvsc_on_channel_callback (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="229" width="2.1" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
+<text  x="29.45" y="239.5" ></text>
+</g>
+<g >
+<title>create_empty_buffers (10,020,040 sampled CPU ns, 0.87%)</title><rect x="647.3" y="453" width="10.3" height="15.0" fill="rgb(229,114,27)" rx="2" ry="2" />
+<text  x="650.28" y="463.5" ></text>
+</g>
+<g >
+<title>exc_page_fault (20,040,080 sampled CPU ns, 1.74%)</title><rect x="242.3" y="645" width="20.6" height="15.0" fill="rgb(212,35,8)" rx="2" ry="2" />
+<text  x="245.30" y="655.5" ></text>
+</g>
+<g >
+<title>__x64_sys_read (2,004,008 sampled CPU ns, 0.17%)</title><rect x="55.2" y="581" width="2.1" height="15.0" fill="rgb(219,68,16)" rx="2" ry="2" />
+<text  x="58.23" y="591.5" ></text>
+</g>
+<g >
+<title>serde_json::ser::format_escaped_str (2,004,008 sampled CPU ns, 0.17%)</title><rect x="415.0" y="581" width="2.0" height="15.0" fill="rgb(252,216,51)" rx="2" ry="2" />
+<text  x="417.98" y="591.5" ></text>
+</g>
+<g >
+<title>__alloc_frozen_pages_noprof (2,004,008 sampled CPU ns, 0.17%)</title><rect x="114.8" y="533" width="2.1" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="117.84" y="543.5" ></text>
+</g>
+<g >
+<title>ext4_file_read_iter (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1074.9" y="357" width="2.0" height="15.0" fill="rgb(244,180,43)" rx="2" ry="2" />
+<text  x="1077.88" y="367.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1029.7" y="437" width="6.1" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1032.65" y="447.5" ></text>
+</g>
+<g >
+<title>filemap_fdatawrite_wbc (14,028,056 sampled CPU ns, 1.22%)</title><rect x="24.4" y="533" width="14.4" height="15.0" fill="rgb(210,25,6)" rx="2" ry="2" />
+<text  x="27.39" y="543.5" ></text>
+</g>
+<g >
+<title>blk_cgroup_congested (2,004,008 sampled CPU ns, 0.17%)</title><rect x="160.1" y="581" width="2.0" height="15.0" fill="rgb(250,211,50)" rx="2" ry="2" />
+<text  x="163.07" y="591.5" ></text>
+</g>
+<g >
+<title>alloc_pages_mpol (50,100,200 sampled CPU ns, 4.36%)</title><rect x="349.2" y="405" width="51.4" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="352.20" y="415.5" >alloc..</text>
+</g>
+<g >
+<title>__es_insert_extent (2,004,008 sampled CPU ns, 0.17%)</title><rect x="334.8" y="389" width="2.1" height="15.0" fill="rgb(254,225,54)" rx="2" ry="2" />
+<text  x="337.81" y="399.5" ></text>
+</g>
+<g >
+<title>ext4_buffered_write_iter (20,040,080 sampled CPU ns, 1.74%)</title><rect x="318.4" y="485" width="20.5" height="15.0" fill="rgb(213,40,9)" rx="2" ry="2" />
+<text  x="321.36" y="495.5" ></text>
+</g>
+<g >
+<title>folio_wait_bit_common (2,004,008 sampled CPU ns, 0.17%)</title><rect x="22.3" y="501" width="2.1" height="15.0" fill="rgb(227,102,24)" rx="2" ry="2" />
+<text  x="25.33" y="511.5" ></text>
+</g>
+<g >
+<title>std::io::default_read_exact (18,036,072 sampled CPU ns, 1.57%)</title><rect x="1070.8" y="501" width="18.5" height="15.0" fill="rgb(212,34,8)" rx="2" ry="2" />
+<text  x="1073.77" y="511.5" ></text>
+</g>
+<g >
+<title>__GI___libc_free (10,020,040 sampled CPU ns, 0.87%)</title><rect x="119.0" y="693" width="10.2" height="15.0" fill="rgb(252,218,52)" rx="2" ry="2" />
+<text  x="121.95" y="703.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (14,028,056 sampled CPU ns, 1.22%)</title><rect x="1072.8" y="437" width="14.4" height="15.0" fill="rgb(218,63,15)" rx="2" ry="2" />
+<text  x="1075.82" y="447.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_in_place&lt;heap_model::compact::DenseGraph&gt; (2,004,008 sampled CPU ns, 0.17%)</title><rect x="193.0" y="693" width="2.0" height="15.0" fill="rgb(224,90,21)" rx="2" ry="2" />
+<text  x="195.96" y="703.5" ></text>
+</g>
+<g >
+<title>__tlb_remove_folio_pages_size.isra.0 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="193.0" y="437" width="2.0" height="15.0" fill="rgb(246,190,45)" rx="2" ry="2" />
+<text  x="195.96" y="447.5" ></text>
+</g>
+<g >
+<title>percpu_counter_add_batch (2,004,008 sampled CPU ns, 0.17%)</title><rect x="336.9" y="389" width="2.0" height="15.0" fill="rgb(241,166,39)" rx="2" ry="2" />
+<text  x="339.86" y="399.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1031.7" y="389" width="4.1" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="1034.71" y="399.5" ></text>
+</g>
+<g >
+<title>_RNvXsa_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io4Read8read_buf (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1179.7" y="517" width="6.2" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="1182.72" y="527.5" ></text>
+</g>
+<g >
+<title>ext4_end_bio (2,004,008 sampled CPU ns, 0.17%)</title><rect x="36.7" y="149" width="2.1" height="15.0" fill="rgb(235,141,33)" rx="2" ry="2" />
+<text  x="39.72" y="159.5" ></text>
+</g>
+<g >
+<title>__lseek64 (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1089.3" y="485" width="6.1" height="15.0" fill="rgb(214,44,10)" rx="2" ry="2" />
+<text  x="1092.27" y="495.5" ></text>
+</g>
+<g >
+<title>sysvec_hyperv_callback (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="341" width="2.1" height="15.0" fill="rgb(234,135,32)" rx="2" ry="2" />
+<text  x="29.45" y="351.5" ></text>
+</g>
+<g >
+<title>irq_exit_rcu (2,004,008 sampled CPU ns, 0.17%)</title><rect x="36.7" y="405" width="2.1" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="39.72" y="415.5" ></text>
+</g>
+<g >
+<title>copy_page_to_iter (6,012,024 sampled CPU ns, 0.52%)</title><rect x="38.8" y="517" width="6.1" height="15.0" fill="rgb(209,22,5)" rx="2" ry="2" />
+<text  x="41.78" y="527.5" ></text>
+</g>
+<g >
+<title>__memcpy_avx_unaligned_erms (2,004,008 sampled CPU ns, 0.17%)</title><rect x="984.4" y="501" width="2.1" height="15.0" fill="rgb(246,190,45)" rx="2" ry="2" />
+<text  x="987.43" y="511.5" ></text>
+</g>
+<g >
+<title>__GI___libc_free (2,004,008 sampled CPU ns, 0.17%)</title><rect x="193.0" y="677" width="2.0" height="15.0" fill="rgb(252,218,52)" rx="2" ry="2" />
+<text  x="195.96" y="687.5" ></text>
+</g>
+<g >
+<title>ext4_get_group_desc (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="373" width="2.1" height="15.0" fill="rgb(213,38,9)" rx="2" ry="2" />
+<text  x="29.45" y="383.5" ></text>
+</g>
+<g >
+<title>handle_mm_fault (16,032,064 sampled CPU ns, 1.39%)</title><rect x="244.4" y="613" width="16.4" height="15.0" fill="rgb(234,135,32)" rx="2" ry="2" />
+<text  x="247.36" y="623.5" ></text>
+</g>
+<g >
+<title>unmap_vmas (2,004,008 sampled CPU ns, 0.17%)</title><rect x="193.0" y="501" width="2.0" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
+<text  x="195.96" y="511.5" ></text>
+</g>
+<g >
+<title>clear_page_erms (2,004,008 sampled CPU ns, 0.17%)</title><rect x="258.7" y="517" width="2.1" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="261.75" y="527.5" ></text>
+</g>
+<g >
+<title>_raw_spin_unlock_irqrestore (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1062.5" y="341" width="2.1" height="15.0" fill="rgb(228,106,25)" rx="2" ry="2" />
+<text  x="1065.54" y="351.5" ></text>
+</g>
+<g >
+<title>filemap_read (2,004,008 sampled CPU ns, 0.17%)</title><rect x="55.2" y="501" width="2.1" height="15.0" fill="rgb(246,192,46)" rx="2" ry="2" />
+<text  x="58.23" y="511.5" ></text>
+</g>
+<g >
+<title>vfs_write (4,008,016 sampled CPU ns, 0.35%)</title><rect x="314.3" y="533" width="4.1" height="15.0" fill="rgb(250,209,50)" rx="2" ry="2" />
+<text  x="317.25" y="543.5" ></text>
+</g>
+<g >
+<title>block_commit_write (2,004,008 sampled CPU ns, 0.17%)</title><rect x="672.0" y="453" width="2.0" height="15.0" fill="rgb(229,114,27)" rx="2" ry="2" />
+<text  x="674.95" y="463.5" ></text>
+</g>
+<g >
+<title>std::io::default_read_exact (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1179.7" y="533" width="6.2" height="15.0" fill="rgb(212,34,8)" rx="2" ry="2" />
+<text  x="1182.72" y="543.5" ></text>
+</g>
+<g >
+<title>bio_endio (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="85" width="2.1" height="15.0" fill="rgb(217,55,13)" rx="2" ry="2" />
+<text  x="29.45" y="95.5" ></text>
+</g>
+<g >
+<title>block_write_end (2,004,008 sampled CPU ns, 0.17%)</title><rect x="672.0" y="469" width="2.0" height="15.0" fill="rgb(213,38,9)" rx="2" ry="2" />
+<text  x="674.95" y="479.5" ></text>
+</g>
+<g >
+<title>__x64_sys_write (20,040,080 sampled CPU ns, 1.74%)</title><rect x="318.4" y="549" width="20.5" height="15.0" fill="rgb(246,189,45)" rx="2" ry="2" />
+<text  x="321.36" y="559.5" ></text>
+</g>
+<g >
+<title>__GI___libc_write (20,040,080 sampled CPU ns, 1.74%)</title><rect x="318.4" y="613" width="20.5" height="15.0" fill="rgb(217,57,13)" rx="2" ry="2" />
+<text  x="321.36" y="623.5" ></text>
+</g>
+<g >
+<title>serde_core::ser::SerializeMap::serialize_entry (2,004,008 sampled CPU ns, 0.17%)</title><rect x="415.0" y="677" width="2.0" height="15.0" fill="rgb(253,221,52)" rx="2" ry="2" />
+<text  x="417.98" y="687.5" ></text>
+</g>
+<g >
+<title>_ZN5alloc7raw_vec20RawVecInner$LT$A$GT$11finish_grow17h17be0cc45c6ca20fE.llvm.4418412312400601746 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1126.3" y="517" width="2.0" height="15.0" fill="rgb(208,16,3)" rx="2" ry="2" />
+<text  x="1129.27" y="527.5" ></text>
+</g>
+<g >
+<title>__x64_sys_read (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1179.7" y="421" width="6.2" height="15.0" fill="rgb(219,68,16)" rx="2" ry="2" />
+<text  x="1182.72" y="431.5" ></text>
+</g>
+<g >
+<title>vma_alloc_folio_noprof (18,036,072 sampled CPU ns, 1.57%)</title><rect x="1046.1" y="421" width="18.5" height="15.0" fill="rgb(218,61,14)" rx="2" ry="2" />
+<text  x="1049.10" y="431.5" ></text>
+</g>
+<g >
+<title>filemap_add_folio (2,004,008 sampled CPU ns, 0.17%)</title><rect x="546.6" y="453" width="2.0" height="15.0" fill="rgb(207,9,2)" rx="2" ry="2" />
+<text  x="549.55" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_struct (2,004,008 sampled CPU ns, 0.17%)</title><rect x="53.2" y="581" width="2.0" height="15.0" fill="rgb(229,114,27)" rx="2" ry="2" />
+<text  x="56.17" y="591.5" ></text>
+</g>
+<g >
+<title>__GI___libc_write (2,004,008 sampled CPU ns, 0.17%)</title><rect x="308.1" y="645" width="2.0" height="15.0" fill="rgb(217,57,13)" rx="2" ry="2" />
+<text  x="311.08" y="655.5" ></text>
+</g>
+<g >
+<title>folio_add_lru_vma (2,004,008 sampled CPU ns, 0.17%)</title><rect x="250.5" y="565" width="2.1" height="15.0" fill="rgb(252,216,51)" rx="2" ry="2" />
+<text  x="253.52" y="575.5" ></text>
+</g>
+<g >
+<title>do_user_addr_fault (2,004,008 sampled CPU ns, 0.17%)</title><rect x="240.2" y="613" width="2.1" height="15.0" fill="rgb(228,108,25)" rx="2" ry="2" />
+<text  x="243.24" y="623.5" ></text>
+</g>
+<g >
+<title>__alloc_frozen_pages_noprof (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1000.9" y="341" width="2.0" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="1003.87" y="351.5" ></text>
+</g>
+<g >
+<title>__memcpy_avx_unaligned_erms (2,004,008 sampled CPU ns, 0.17%)</title><rect x="49.1" y="709" width="2.0" height="15.0" fill="rgb(246,190,45)" rx="2" ry="2" />
+<text  x="52.06" y="719.5" ></text>
+</g>
+<g >
+<title>&lt;serde_json::read::SliceRead as serde_json::read::Read&gt;::parse_str (2,004,008 sampled CPU ns, 0.17%)</title><rect x="51.1" y="517" width="2.1" height="15.0" fill="rgb(236,145,34)" rx="2" ry="2" />
+<text  x="54.11" y="527.5" ></text>
+</g>
+<g >
+<title>__alloc_frozen_pages_noprof (12,024,048 sampled CPU ns, 1.05%)</title><rect x="322.5" y="373" width="12.3" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="325.47" y="383.5" ></text>
+</g>
+<g >
+<title>__mem_cgroup_charge (2,004,008 sampled CPU ns, 0.17%)</title><rect x="546.6" y="437" width="2.0" height="15.0" fill="rgb(218,60,14)" rx="2" ry="2" />
+<text  x="549.55" y="447.5" ></text>
+</g>
+<g >
+<title>vms_complete_munmap_vmas (8,016,032 sampled CPU ns, 0.70%)</title><rect x="119.0" y="549" width="8.2" height="15.0" fill="rgb(216,52,12)" rx="2" ry="2" />
+<text  x="121.95" y="559.5" ></text>
+</g>
+<g >
+<title>vfs_write (20,040,080 sampled CPU ns, 1.74%)</title><rect x="318.4" y="517" width="20.5" height="15.0" fill="rgb(250,209,50)" rx="2" ry="2" />
+<text  x="321.36" y="527.5" ></text>
+</g>
+<g >
+<title>_ZN3std2io8buffered9bufwriter18BufWriter$LT$W$GT$9flush_buf17hfb0f18fdfe24194bE.llvm.14871279178089554009 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="308.1" y="677" width="2.0" height="15.0" fill="rgb(238,152,36)" rx="2" ry="2" />
+<text  x="311.08" y="687.5" ></text>
+</g>
+<g >
+<title>copy_folio_from_iter_atomic (6,012,024 sampled CPU ns, 0.52%)</title><rect x="540.4" y="485" width="6.2" height="15.0" fill="rgb(230,115,27)" rx="2" ry="2" />
+<text  x="543.38" y="495.5" ></text>
+</g>
+<g >
+<title>__alloc_frozen_pages_noprof (12,024,048 sampled CPU ns, 1.05%)</title><rect x="1142.7" y="405" width="12.4" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="1145.72" y="415.5" ></text>
+</g>
+<g >
+<title>unmap_page_range (4,008,016 sampled CPU ns, 0.35%)</title><rect x="123.1" y="485" width="4.1" height="15.0" fill="rgb(206,5,1)" rx="2" ry="2" />
+<text  x="126.07" y="495.5" ></text>
+</g>
+<g >
+<title>asm_exc_page_fault (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1126.3" y="437" width="2.0" height="15.0" fill="rgb(225,93,22)" rx="2" ry="2" />
+<text  x="1129.27" y="447.5" ></text>
+</g>
+<g >
+<title>touch_atime (2,004,008 sampled CPU ns, 0.17%)</title><rect x="47.0" y="517" width="2.1" height="15.0" fill="rgb(205,2,0)" rx="2" ry="2" />
+<text  x="50.00" y="527.5" ></text>
+</g>
+<g >
+<title>__handle_mm_fault (22,044,088 sampled CPU ns, 1.92%)</title><rect x="1132.4" y="469" width="22.7" height="15.0" fill="rgb(207,9,2)" rx="2" ry="2" />
+<text  x="1135.44" y="479.5" >_..</text>
+</g>
+<g >
+<title>ext4_end_bio (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="69" width="2.1" height="15.0" fill="rgb(235,141,33)" rx="2" ry="2" />
+<text  x="29.45" y="79.5" ></text>
+</g>
+<g >
+<title>asm_exc_page_fault (6,012,024 sampled CPU ns, 0.52%)</title><rect x="299.9" y="677" width="6.1" height="15.0" fill="rgb(225,93,22)" rx="2" ry="2" />
+<text  x="302.86" y="687.5" ></text>
+</g>
+<g >
+<title>_raw_spin_unlock_irqrestore (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="37" width="2.1" height="15.0" fill="rgb(228,106,25)" rx="2" ry="2" />
+<text  x="29.45" y="47.5" ></text>
+</g>
+<g >
+<title>ext4_file_read_iter (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1179.7" y="373" width="6.2" height="15.0" fill="rgb(244,180,43)" rx="2" ry="2" />
+<text  x="1182.72" y="383.5" ></text>
+</g>
+<g >
+<title>folio_add_lru_vma (2,004,008 sampled CPU ns, 0.17%)</title><rect x="240.2" y="549" width="2.1" height="15.0" fill="rgb(252,216,51)" rx="2" ry="2" />
+<text  x="243.24" y="559.5" ></text>
+</g>
+<g >
+<title>heap_snapshot::format::_::&lt;impl serde_core::ser::Serialize for heap_snapshot::format::SnapshotDirectory&gt;::serialize (2,004,008 sampled CPU ns, 0.17%)</title><rect x="415.0" y="661" width="2.0" height="15.0" fill="rgb(221,74,17)" rx="2" ry="2" />
+<text  x="417.98" y="671.5" ></text>
+</g>
+<g >
+<title>vfs_read (10,020,040 sampled CPU ns, 0.87%)</title><rect x="1076.9" y="357" width="10.3" height="15.0" fill="rgb(224,88,21)" rx="2" ry="2" />
+<text  x="1079.93" y="367.5" ></text>
+</g>
+<g >
+<title>__GI___libc_realloc (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1126.3" y="501" width="2.0" height="15.0" fill="rgb(235,139,33)" rx="2" ry="2" />
+<text  x="1129.27" y="511.5" ></text>
+</g>
+<g >
+<title>folios_put_refs (4,008,016 sampled CPU ns, 0.35%)</title><rect x="119.0" y="469" width="4.1" height="15.0" fill="rgb(254,229,54)" rx="2" ry="2" />
+<text  x="121.95" y="479.5" ></text>
+</g>
+<g >
+<title>__memset_avx2_unaligned_erms (2,004,008 sampled CPU ns, 0.17%)</title><rect x="129.2" y="693" width="2.1" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="132.23" y="703.5" ></text>
+</g>
+<g >
+<title>__alloc_frozen_pages_noprof (2,004,008 sampled CPU ns, 0.17%)</title><rect x="408.8" y="293" width="2.1" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="411.82" y="303.5" ></text>
+</g>
+<g >
+<title>do_anonymous_page (22,044,088 sampled CPU ns, 1.92%)</title><rect x="1132.4" y="453" width="22.7" height="15.0" fill="rgb(238,155,37)" rx="2" ry="2" />
+<text  x="1135.44" y="463.5" >d..</text>
+</g>
+<g >
+<title>tlb_finish_mmu (4,008,016 sampled CPU ns, 0.35%)</title><rect x="119.0" y="517" width="4.1" height="15.0" fill="rgb(251,212,50)" rx="2" ry="2" />
+<text  x="121.95" y="527.5" ></text>
+</g>
+<g >
+<title>clear_page_erms (6,012,024 sampled CPU ns, 0.52%)</title><rect x="170.3" y="549" width="6.2" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="173.35" y="559.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (4,008,016 sampled CPU ns, 0.35%)</title><rect x="314.3" y="613" width="4.1" height="15.0" fill="rgb(218,63,15)" rx="2" ry="2" />
+<text  x="317.25" y="623.5" ></text>
+</g>
+<g >
+<title>vfs_write (74,148,296 sampled CPU ns, 6.45%)</title><rect x="338.9" y="533" width="76.1" height="15.0" fill="rgb(250,209,50)" rx="2" ry="2" />
+<text  x="341.92" y="543.5" >vfs_write</text>
+</g>
+<g >
+<title>ext4_da_write_begin (64,128,256 sampled CPU ns, 5.57%)</title><rect x="349.2" y="469" width="65.8" height="15.0" fill="rgb(211,32,7)" rx="2" ry="2" />
+<text  x="352.20" y="479.5" >ext4_da..</text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_struct (2,004,008 sampled CPU ns, 0.17%)</title><rect x="16.2" y="629" width="2.0" height="15.0" fill="rgb(229,114,27)" rx="2" ry="2" />
+<text  x="19.17" y="639.5" ></text>
+</g>
+<g >
+<title>alloc_pages_mpol (96,192,384 sampled CPU ns, 8.36%)</title><rect x="548.6" y="421" width="98.7" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="551.61" y="431.5" >alloc_pages..</text>
+</g>
+<g >
+<title>heap_snapshot::writer::&lt;impl heap_snapshot::reader::SnapshotFile&gt;::create (639,278,552 sampled CPU ns, 55.57%)</title><rect x="18.2" y="725" width="655.8" height="15.0" fill="rgb(235,140,33)" rx="2" ry="2" />
+<text  x="21.22" y="735.5" >heap_snapshot::writer::&lt;impl heap_snapshot::reader::SnapshotFile&gt;::create</text>
+</g>
+<g >
+<title>_raw_spin_trylock (2,004,008 sampled CPU ns, 0.17%)</title><rect x="168.3" y="549" width="2.0" height="15.0" fill="rgb(222,80,19)" rx="2" ry="2" />
+<text  x="171.29" y="559.5" ></text>
+</g>
+<g >
+<title>ext4_mb_scan_group (2,004,008 sampled CPU ns, 0.17%)</title><rect x="24.4" y="357" width="2.0" height="15.0" fill="rgb(254,228,54)" rx="2" ry="2" />
+<text  x="27.39" y="367.5" ></text>
+</g>
+<g >
+<title>heap_analyzer::dense::validate (2,004,008 sampled CPU ns, 0.17%)</title><rect x="205.3" y="677" width="2.1" height="15.0" fill="rgb(213,37,8)" rx="2" ry="2" />
+<text  x="208.30" y="687.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="22.3" y="437" width="2.1" height="15.0" fill="rgb(246,189,45)" rx="2" ry="2" />
+<text  x="25.33" y="447.5" ></text>
+</g>
+<g >
+<title>filemap_alloc_folio_noprof (12,024,048 sampled CPU ns, 1.05%)</title><rect x="322.5" y="421" width="12.3" height="15.0" fill="rgb(219,68,16)" rx="2" ry="2" />
+<text  x="325.47" y="431.5" ></text>
+</g>
+<g >
+<title>unmap_page_range (2,004,008 sampled CPU ns, 0.17%)</title><rect x="193.0" y="469" width="2.0" height="15.0" fill="rgb(206,5,1)" rx="2" ry="2" />
+<text  x="195.96" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;std::io::buffered::bufwriter::BufWriter&lt;W&gt; as std::io::Seek&gt;::seek (2,004,008 sampled CPU ns, 0.17%)</title><rect x="20.3" y="709" width="2.0" height="15.0" fill="rgb(239,156,37)" rx="2" ry="2" />
+<text  x="23.28" y="719.5" ></text>
+</g>
+<g >
+<title>__GI___libc_read (10,020,040 sampled CPU ns, 0.87%)</title><rect x="38.8" y="693" width="10.3" height="15.0" fill="rgb(241,166,39)" rx="2" ry="2" />
+<text  x="41.78" y="703.5" ></text>
+</g>
+<g >
+<title>__alloc_frozen_pages_noprof (16,032,064 sampled CPU ns, 1.39%)</title><rect x="166.2" y="565" width="16.5" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="169.24" y="575.5" ></text>
+</g>
+<g >
+<title>_raw_spin_unlock_irqrestore (2,004,008 sampled CPU ns, 0.17%)</title><rect x="250.5" y="517" width="2.1" height="15.0" fill="rgb(228,106,25)" rx="2" ry="2" />
+<text  x="253.52" y="527.5" ></text>
+</g>
+<g >
+<title>asm_exc_page_fault (28,056,112 sampled CPU ns, 2.44%)</title><rect x="1039.9" y="517" width="28.8" height="15.0" fill="rgb(225,93,22)" rx="2" ry="2" />
+<text  x="1042.93" y="527.5" >as..</text>
+</g>
+<g >
+<title>touch_atime (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1085.2" y="293" width="2.0" height="15.0" fill="rgb(205,2,0)" rx="2" ry="2" />
+<text  x="1088.16" y="303.5" ></text>
+</g>
+<g >
+<title>generic_perform_write (74,148,296 sampled CPU ns, 6.45%)</title><rect x="338.9" y="485" width="76.1" height="15.0" fill="rgb(236,146,35)" rx="2" ry="2" />
+<text  x="341.92" y="495.5" >generic_..</text>
+</g>
+<g >
+<title>heap_parser::reader::Reader&lt;R&gt;::bytes (18,036,072 sampled CPU ns, 1.57%)</title><rect x="1070.8" y="517" width="18.5" height="15.0" fill="rgb(237,151,36)" rx="2" ry="2" />
+<text  x="1073.77" y="527.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1179.7" y="453" width="6.2" height="15.0" fill="rgb(209,20,4)" rx="2" ry="2" />
+<text  x="1182.72" y="463.5" ></text>
+</g>
+<g >
+<title>ext4_file_write_iter (4,008,016 sampled CPU ns, 0.35%)</title><rect x="314.3" y="517" width="4.1" height="15.0" fill="rgb(220,71,17)" rx="2" ry="2" />
+<text  x="317.25" y="527.5" ></text>
+</g>
+<g >
+<title>unmap_single_vma.isra.0 (2,004,008 sampled CPU ns, 0.17%)</title><rect x="193.0" y="485" width="2.0" height="15.0" fill="rgb(236,145,34)" rx="2" ry="2" />
+<text  x="195.96" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_string (2,004,008 sampled CPU ns, 0.17%)</title><rect x="51.1" y="533" width="2.1" height="15.0" fill="rgb(220,70,16)" rx="2" ry="2" />
+<text  x="54.11" y="543.5" ></text>
+</g>
+<g >
+<title>handle_mm_fault (34,068,136 sampled CPU ns, 2.96%)</title><rect x="153.9" y="645" width="35.0" height="15.0" fill="rgb(234,135,32)" rx="2" ry="2" />
+<text  x="156.90" y="655.5" >ha..</text>
+</g>
+<g >
+<title>__GI___libc_read (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1099.5" y="469" width="4.2" height="15.0" fill="rgb(241,166,39)" rx="2" ry="2" />
+<text  x="1102.55" y="479.5" ></text>
+</g>
+<g >
+<title>alloc::collections::btree::map::BTreeMap&lt;K,V,A&gt;::get (8,016,032 sampled CPU ns, 0.70%)</title><rect x="992.6" y="533" width="8.3" height="15.0" fill="rgb(226,100,23)" rx="2" ry="2" />
+<text  x="995.65" y="543.5" ></text>
+</g>
+<g >
+<title>mpage_prepare_extent_to_map (6,012,024 sampled CPU ns, 0.52%)</title><rect x="32.6" y="469" width="6.2" height="15.0" fill="rgb(225,93,22)" rx="2" ry="2" />
+<text  x="35.61" y="479.5" ></text>
+</g>
+<g >
+<title>__folio_throttle_swaprate (2,004,008 sampled CPU ns, 0.17%)</title><rect x="160.1" y="597" width="2.0" height="15.0" fill="rgb(239,160,38)" rx="2" ry="2" />
+<text  x="163.07" y="607.5" ></text>
+</g>
+<g >
+<title>_ZN5alloc7raw_vec20RawVecInner$LT$A$GT$11finish_grow17h17be0cc45c6ca20fE.llvm.4418412312400601746 (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1000.9" y="517" width="4.1" height="15.0" fill="rgb(208,16,3)" rx="2" ry="2" />
+<text  x="1003.87" y="527.5" ></text>
+</g>
+<g >
+<title>std::io::buffered::bufwriter::BufWriter&lt;W&gt;::write_all_cold (74,148,296 sampled CPU ns, 6.45%)</title><rect x="338.9" y="693" width="76.1" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="341.92" y="703.5" >std::io:..</text>
+</g>
+<g >
+<title>do_vmi_munmap (8,016,032 sampled CPU ns, 0.70%)</title><rect x="119.0" y="581" width="8.2" height="15.0" fill="rgb(253,223,53)" rx="2" ry="2" />
+<text  x="121.95" y="591.5" ></text>
+</g>
+<g >
+<title>do_anonymous_page (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1000.9" y="389" width="2.0" height="15.0" fill="rgb(238,155,37)" rx="2" ry="2" />
+<text  x="1003.87" y="399.5" ></text>
+</g>
+<g >
+<title>filemap_read (10,020,040 sampled CPU ns, 0.87%)</title><rect x="1076.9" y="309" width="10.3" height="15.0" fill="rgb(246,192,46)" rx="2" ry="2" />
+<text  x="1079.93" y="319.5" ></text>
+</g>
+<g >
+<title>__handle_mm_fault (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1000.9" y="405" width="2.0" height="15.0" fill="rgb(207,9,2)" rx="2" ry="2" />
+<text  x="1003.87" y="415.5" ></text>
+</g>
+<g >
+<title>ext4_bio_write_folio (2,004,008 sampled CPU ns, 0.17%)</title><rect x="30.6" y="437" width="2.0" height="15.0" fill="rgb(226,101,24)" rx="2" ry="2" />
+<text  x="33.56" y="447.5" ></text>
+</g>
+<g >
+<title>__alloc_frozen_pages_noprof (2,004,008 sampled CPU ns, 0.17%)</title><rect x="308.1" y="389" width="2.0" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="311.08" y="399.5" ></text>
+</g>
+<g >
+<title>core::slice::sort::unstable::quicksort::quicksort (2,004,008 sampled CPU ns, 0.17%)</title><rect x="14.1" y="517" width="2.1" height="15.0" fill="rgb(215,47,11)" rx="2" ry="2" />
+<text  x="17.11" y="527.5" ></text>
+</g>
+<g >
+<title>get_page_from_freelist (2,004,008 sampled CPU ns, 0.17%)</title><rect x="645.2" y="389" width="2.1" height="15.0" fill="rgb(252,218,52)" rx="2" ry="2" />
+<text  x="648.23" y="399.5" ></text>
+</g>
+<g >
+<title>ksys_read (14,028,056 sampled CPU ns, 1.22%)</title><rect x="1072.8" y="373" width="14.4" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="1075.82" y="383.5" ></text>
+</g>
+<g >
+<title>ksys_read (76,152,304 sampled CPU ns, 6.62%)</title><rect x="674.0" y="469" width="78.1" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="677.01" y="479.5" >ksys_read</text>
+</g>
+<g >
+<title>vma_alloc_folio_noprof (20,040,080 sampled CPU ns, 1.74%)</title><rect x="164.2" y="597" width="20.5" height="15.0" fill="rgb(218,61,14)" rx="2" ry="2" />
+<text  x="167.18" y="607.5" ></text>
+</g>
+<g >
+<title>vma_alloc_folio_noprof (2,004,008 sampled CPU ns, 0.17%)</title><rect x="252.6" y="565" width="2.0" height="15.0" fill="rgb(218,61,14)" rx="2" ry="2" />
+<text  x="255.58" y="575.5" ></text>
+</g>
+<g >
+<title>heap_model::compact::_::&lt;impl serde_core::ser::Serialize for heap_model::compact::SnapshotMetadata&gt;::serialize (2,004,008 sampled CPU ns, 0.17%)</title><rect x="415.0" y="645" width="2.0" height="15.0" fill="rgb(247,196,46)" rx="2" ry="2" />
+<text  x="417.98" y="655.5" ></text>
+</g>
+<g >
+<title>heap_cli::app::run (501,002,000 sampled CPU ns, 43.55%)</title><rect x="674.0" y="613" width="513.9" height="15.0" fill="rgb(234,137,32)" rx="2" ry="2" />
+<text  x="677.01" y="623.5" >heap_cli::app::run</text>
+</g>
+<g >
+<title>ksys_read (10,020,040 sampled CPU ns, 0.87%)</title><rect x="38.8" y="597" width="10.3" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="41.78" y="607.5" ></text>
+</g>
+<g >
+<title>ksys_read (2,004,008 sampled CPU ns, 0.17%)</title><rect x="55.2" y="565" width="2.1" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="58.23" y="575.5" ></text>
+</g>
+<g >
+<title>clear_page_erms (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1159.2" y="373" width="2.0" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="1162.16" y="383.5" ></text>
+</g>
+<g >
+<title>__filemap_get_folio (2,004,008 sampled CPU ns, 0.17%)</title><rect x="20.3" y="469" width="2.0" height="15.0" fill="rgb(231,120,28)" rx="2" ry="2" />
+<text  x="23.28" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_string (2,004,008 sampled CPU ns, 0.17%)</title><rect x="53.2" y="549" width="2.0" height="15.0" fill="rgb(220,70,16)" rx="2" ry="2" />
+<text  x="56.17" y="559.5" ></text>
+</g>
+<g >
+<title>__x64_sys_write (2,004,008 sampled CPU ns, 0.17%)</title><rect x="20.3" y="581" width="2.0" height="15.0" fill="rgb(246,189,45)" rx="2" ry="2" />
+<text  x="23.28" y="591.5" ></text>
+</g>
+<g >
+<title>_RNvXsa_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io4Read4read (76,152,304 sampled CPU ns, 6.62%)</title><rect x="674.0" y="581" width="78.1" height="15.0" fill="rgb(216,50,12)" rx="2" ry="2" />
+<text  x="677.01" y="591.5" >_RNvXsa_N..</text>
+</g>
+<g >
+<title>do_anonymous_page (2,004,008 sampled CPU ns, 0.17%)</title><rect x="114.8" y="581" width="2.1" height="15.0" fill="rgb(238,155,37)" rx="2" ry="2" />
+<text  x="117.84" y="591.5" ></text>
+</g>
+<g >
+<title>folio_add_lru_vma (2,004,008 sampled CPU ns, 0.17%)</title><rect x="116.9" y="581" width="2.1" height="15.0" fill="rgb(252,216,51)" rx="2" ry="2" />
+<text  x="119.90" y="591.5" ></text>
+</g>
+<g >
+<title>do_anonymous_page (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1155.1" y="469" width="2.0" height="15.0" fill="rgb(238,155,37)" rx="2" ry="2" />
+<text  x="1158.05" y="479.5" ></text>
+</g>
+<g >
+<title>ext4_file_write_iter (74,148,296 sampled CPU ns, 6.45%)</title><rect x="338.9" y="517" width="76.1" height="15.0" fill="rgb(220,71,17)" rx="2" ry="2" />
+<text  x="341.92" y="527.5" >ext4_fil..</text>
+</g>
+<g >
+<title>x64_sys_call (6,012,024 sampled CPU ns, 0.52%)</title><rect x="1179.7" y="437" width="6.2" height="15.0" fill="rgb(247,194,46)" rx="2" ry="2" />
+<text  x="1182.72" y="447.5" ></text>
+</g>
+<g >
+<title>handle_softirqs (2,004,008 sampled CPU ns, 0.17%)</title><rect x="26.4" y="293" width="2.1" height="15.0" fill="rgb(238,156,37)" rx="2" ry="2" />
+<text  x="29.45" y="303.5" ></text>
+</g>
+<g >
+<title>do_anonymous_page (2,004,008 sampled CPU ns, 0.17%)</title><rect x="240.2" y="565" width="2.1" height="15.0" fill="rgb(238,155,37)" rx="2" ry="2" />
+<text  x="243.24" y="575.5" ></text>
+</g>
+<g >
+<title>alloc_pages_mpol (2,004,008 sampled CPU ns, 0.17%)</title><rect x="258.7" y="549" width="2.1" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="261.75" y="559.5" ></text>
+</g>
+<g >
+<title>__GI___libc_read (76,152,304 sampled CPU ns, 6.62%)</title><rect x="674.0" y="565" width="78.1" height="15.0" fill="rgb(241,166,39)" rx="2" ry="2" />
+<text  x="677.01" y="575.5" >__GI___li..</text>
+</g>
+<g >
+<title>folio_batch_move_lru (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1134.5" y="405" width="2.1" height="15.0" fill="rgb(207,10,2)" rx="2" ry="2" />
+<text  x="1137.49" y="415.5" ></text>
+</g>
+<g >
+<title>__irq_exit_rcu (2,004,008 sampled CPU ns, 0.17%)</title><rect x="36.7" y="389" width="2.1" height="15.0" fill="rgb(227,101,24)" rx="2" ry="2" />
+<text  x="39.72" y="399.5" ></text>
+</g>
+<g >
+<title>__zone_watermark_ok (2,004,008 sampled CPU ns, 0.17%)</title><rect x="645.2" y="373" width="2.1" height="15.0" fill="rgb(240,162,38)" rx="2" ry="2" />
+<text  x="648.23" y="383.5" ></text>
+</g>
+<g >
+<title>folio_batch_move_lru (2,004,008 sampled CPU ns, 0.17%)</title><rect x="240.2" y="517" width="2.1" height="15.0" fill="rgb(207,10,2)" rx="2" ry="2" />
+<text  x="243.24" y="527.5" ></text>
+</g>
+<g >
+<title>heap_snapshot::reader::SnapshotFile::open (6,012,024 sampled CPU ns, 0.52%)</title><rect x="51.1" y="709" width="6.2" height="15.0" fill="rgb(230,115,27)" rx="2" ry="2" />
+<text  x="54.11" y="719.5" ></text>
+</g>
+<g >
+<title>asm_exc_page_fault (2,004,008 sampled CPU ns, 0.17%)</title><rect x="1000.9" y="469" width="2.0" height="15.0" fill="rgb(225,93,22)" rx="2" ry="2" />
+<text  x="1003.87" y="479.5" ></text>
+</g>
+<g >
+<title>core::slice::&lt;impl [T]&gt;::sort_unstable_by_key (24,048,096 sampled CPU ns, 2.09%)</title><rect x="1011.1" y="533" width="24.7" height="15.0" fill="rgb(234,135,32)" rx="2" ry="2" />
+<text  x="1014.15" y="543.5" >c..</text>
+</g>
+<g >
+<title>generic_file_read_iter (2,004,008 sampled CPU ns, 0.17%)</title><rect x="55.2" y="517" width="2.1" height="15.0" fill="rgb(222,78,18)" rx="2" ry="2" />
+<text  x="58.23" y="527.5" ></text>
+</g>
+<g >
+<title>__x64_sys_fsync (16,032,064 sampled CPU ns, 1.39%)</title><rect x="22.3" y="629" width="16.5" height="15.0" fill="rgb(247,197,47)" rx="2" ry="2" />
+<text  x="25.33" y="639.5" ></text>
+</g>
+<g >
+<title>alloc_buffer_head (8,016,032 sampled CPU ns, 0.70%)</title><rect x="402.6" y="405" width="8.3" height="15.0" fill="rgb(215,46,11)" rx="2" ry="2" />
+<text  x="405.65" y="415.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1099.5" y="421" width="4.2" height="15.0" fill="rgb(247,194,46)" rx="2" ry="2" />
+<text  x="1102.55" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut serde_json::de::Deserializer&lt;R&gt; as serde_core::de::Deserializer&gt;::deserialize_seq (2,004,008 sampled CPU ns, 0.17%)</title><rect x="16.2" y="581" width="2.0" height="15.0" fill="rgb(227,105,25)" rx="2" ry="2" />
+<text  x="19.17" y="591.5" ></text>
+</g>
+<g >
+<title>heap_parser::reader::Reader&lt;R&gt;::id (8,016,032 sampled CPU ns, 0.70%)</title><rect x="1095.4" y="533" width="8.3" height="15.0" fill="rgb(223,83,19)" rx="2" ry="2" />
+<text  x="1098.44" y="543.5" ></text>
+</g>
+<g >
+<title>__dquot_alloc_space (2,004,008 sampled CPU ns, 0.17%)</title><rect x="665.8" y="421" width="2.0" height="15.0" fill="rgb(247,193,46)" rx="2" ry="2" />
+<text  x="668.78" y="431.5" ></text>
+</g>
+<g >
+<title>hyperv_flush_tlb_multi (2,004,008 sampled CPU ns, 0.17%)</title><rect x="256.7" y="533" width="2.0" height="15.0" fill="rgb(251,215,51)" rx="2" ry="2" />
+<text  x="259.69" y="543.5" ></text>
+</g>
+<g >
+<title>heap_parser::compact::edge (32,064,128 sampled CPU ns, 2.79%)</title><rect x="1035.8" y="533" width="32.9" height="15.0" fill="rgb(242,172,41)" rx="2" ry="2" />
+<text  x="1038.82" y="543.5" >he..</text>
+</g>
+<g >
+<title>ext4_file_read_iter (4,008,016 sampled CPU ns, 0.35%)</title><rect x="1099.5" y="357" width="4.2" height="15.0" fill="rgb(244,180,43)" rx="2" ry="2" />
+<text  x="1102.55" y="367.5" ></text>
+</g>
+</g>
+</svg>

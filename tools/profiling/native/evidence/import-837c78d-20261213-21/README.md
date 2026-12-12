@@ -1,0 +1,5 @@
+# Full pilot import baseline CPU profile
+
+Frozen837c78d,242407538B H2 source SHAa7be7684844866b2c4265163ef1b2d0200280bc7c5a3dbb9852e7ced86c2245b, CPU0/1,499Hz cpu-clock/DWARF8192.574samples/lost0. Instrumented time is NOT an import benchmark. SHA digest_blocks self29.62%,kernel clear_page_erms17.25%,copy_to_iter8.36%,writer4.36%; sampling CPU periods, not wall shares. Source and full database SHA/functional signatures/source-independent ONLY-file gates passed. Known native file415906944B/SHA44677898a9440dbcd1ca80d993cb014042a1dad467c555b551db466b1951dc6a. One fresh canonical snapshot retained; explicit1GiB budget/start81/runtime80, no deletions. Runner9980 and render62360 passed; controller2796 exited after done marker.
+
+[Interactive flamegraph](raw/flamegraph.svg), raw perf.data/folded stacks and perf-self.txt retained; raw independently matched remote-sha256.json. Uses existing copied FlameGraph scripts/provenance and CDDL license in [THIRD_PARTY](../../THIRD_PARTY.md); no upstream scripts in product. No after profile, MAT or10GB complete import result.

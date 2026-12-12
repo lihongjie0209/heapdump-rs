@@ -1,0 +1,22 @@
+{
+  "README.md": {
+    "bytes": 607,
+    "sha256": "e33e143f144dcf659236ff110c4f70caad0da16d287a500e21973e01eb7c487c"
+  },
+  "clippy.log": {
+    "bytes": 142,
+    "sha256": "2666d3b3117243e666a2a4d367fa92adbad21e93ccda3e385987699a2f499f88"
+  },
+  "fault-review.json": {
+    "bytes": 1440,
+    "sha256": "c776f83fe3f64dd08aafdf3f1ee4be21e062ef4db788b447c14cdf83b144e69e"
+  },
+  "release.log": {
+    "bytes": 62,
+    "sha256": "2d5694fb348541fae3d68a033b004800c9c79f8f6edb468d5763b1d8f389597a"
+  },
+  "workspace-tests.log": {
+    "bytes": 16687,
+    "sha256": "5610525d4340b01391b293f8efd3bc4096c03aa13f965e197dbdd72943722da1"
+  }
+}

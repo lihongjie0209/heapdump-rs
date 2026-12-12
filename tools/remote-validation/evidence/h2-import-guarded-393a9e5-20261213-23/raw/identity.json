@@ -1,0 +1,30 @@
+{
+  "window": "root-h2-import-guarded-20261213-23",
+  "baseline": "/root/heapdump-rs-validation/20261212/bin/heapdump-import-guarded-393a9e5",
+  "baseline_source": "393a9e5",
+  "baseline_sha256": "709a835433a6dee110099d69638b2c963fbe5c95a5dc43a57af0c6c2e2ec2562",
+  "candidate": "/root/heapdump-rs-validation/20261212/bin/heapdump-import-guarded-393a9e5",
+  "candidate_source": "393a9e5",
+  "candidate_sha256": "709a835433a6dee110099d69638b2c963fbe5c95a5dc43a57af0c6c2e2ec2562",
+  "source": "/root/heapdump-rs-validation/20261212/large-generation/pilot-50000/heap.hprof",
+  "source_bytes": 242407538,
+  "source_sha256": "a7be7684844866b2c4265163ef1b2d0200280bc7c5a3dbb9852e7ced86c2245b",
+  "runner_sha256": "ecee86f4e8a1762a4e429dae8898dfc11b57d2018f991ae9bdd771bf0b4a463c",
+  "helper_sha256": {
+    "fresh_h2_large.py": "b15882e4a6167b4eb43d13a60e5cd5af9ea74201a1f80bddec004d4574bbc8ed",
+    "p2_ab.py": "b8749ca0287e331f78855c5a56116d628f6ab8a87edcbe6f9e7273deac7f4358",
+    "m1_large_diagnostic.py": "e8d33c40a582d540d6520120171c3cbb039805279a168f1f612d9a98a85b9c34",
+    "query_handle_ab.py": "12452330607052b13a6de81036968f9324760fe95594a7f0ff5081ae281304b6",
+    "lease_receiver.py": "8b2dcf03598670ae943a78dd83a34b9447c8e9061f751560cc02ed09fccbbc6c"
+  },
+  "cpus": [
+    0,
+    1
+  ],
+  "min_free_gib": 80,
+  "planned_write_gib": 0.5,
+  "startup_required_host_gib": 80.5,
+  "scope": "fresh complete import; subsequent functional commands are not query benchmarks",
+  "policy": "single final guarded acceptance, no comparative speed claim; same canonical hardlink basename; pre-source SHA outside import timer; only DB MOVE/source-free reopen; all files retained; no previous-sample pooling",
+  "estimated_new_output": "one approximately0.4GB snapshot plus small logs, total less than0.5GiB; actual allocated-byte guard enforced"
+}

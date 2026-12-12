@@ -1,0 +1,5 @@
+# Guarded import candidate: single acceptance, slow observation retained
+
+393a9e5/SHA709a835433a6dee110099d69638b2c963fbe5c95a5dc43a57af0c6c2e2ec2562 adds source len/modified and Unix dev/ino/ctime checks around parallel prep. Same242407538B canonical H2/CPU0,1, fresh reusedfalse import. Wall1.59s,user0.66,sys0.49,RSS111752KiB. Slower observation retained; n1/no concurrent baseline, cannot infer causal regression or improvement, NEVER pooled with9e9cc1e A/B.
+
+Full415906944B native SHA44677898a9440dbcd1ca80d993cb014042a1dad467c555b551db466b1951dc6a and all summary/hist/MAX/MIN/source-deletion/ONLY-file gates pass. Source SHA before/after and binary end SHA unchanged. Explicit0.5GiB new-output budget/start80.5/runtime80; artifact retained, no old files deleted. Runner20941/controller58980 pass. raw/ independently matches remote-sha256.json, runner.py preserves actual source. Final909e8c1 therefore keeps serial default and requires --parallel-import; no remote final909 performance measurement.

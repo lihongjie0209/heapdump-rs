@@ -1,0 +1,1 @@
+Product9e9cc1e/SHAabb31b3ec7f4117982d65f6e9207dec5435c3c667d05f773bd013c821f4e75f8.153workspace tests/one existing ignored micro, fmt/all-targetClippy-Dwarnings/release and9CLI fault checks PASS. New unit exercises threaded prepare, exact SHA/native byte identity, pre-cancel, malformed and missing source errors. Initial/copy/final checksum validations remain.

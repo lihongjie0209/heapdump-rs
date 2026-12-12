@@ -1,0 +1,291 @@
+   Compiling heap-cli v0.1.0 (/root/code/heapdump-rs/crates/heap-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.86s
+     Running unittests src/lib.rs (/mnt/wsl-cache/cargo-target/debug/deps/heap_analyzer-4793b28ccd97ce55)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/graph_analysis.rs (/mnt/wsl-cache/cargo-target/debug/deps/graph_analysis-4874de2c81e20a9c)
+
+running 21 tests
+test cancellation_is_a_partial_query_outcome ... ok
+test all_unsigned_id_bits_are_preserved ... ok
+test dangling_edges_roots_and_missing_classes_are_diagnosed ... ok
+test dense_empty_overflow_and_depth_frontier ... ok
+test depth_and_visit_limits_are_distinct_from_unreachable ... ok
+test dense_paths_budgets_and_invalid_graphs ... ok
+test depth_boundary_without_unseen_predecessors_is_not_truncated ... ok
+test empty_snapshot_is_a_valid_empty_analysis ... ok
+test histogram_covers_unreachable_objects_but_retained_does_not ... ok
+test histogram_size_overflow_returns_a_typed_error ... ok
+test invalid_identity_is_rejected_without_panicking ... ok
+test shortest_root_path_excludes_a_weak_shortcut_and_preserves_edge_labels ... ok
+test unknown_target_is_an_error ... ok
+test zero_visit_budget_does_not_visit_even_a_root ... ok
+test root_target_has_zero_edge_path_with_one_visit ... ok
+test unreachable_marker_is_not_a_root_under_either_reference_policy ... ok
+test analysis_honors_cancellation_after_work_has_started ... ok
+test multi_root_diamond_cycles_duplicates_and_weak_edges_match_removal_definition ... ok
+test dense_long_chain_and_mid_analysis_cancel ... ok
+test deterministic_random_graphs_match_independent_dominator_and_retained_oracle ... ok
+test one_hundred_thousand_node_chain_does_not_recurse ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.13s
+
+     Running unittests src/lib.rs (/mnt/wsl-cache/cargo-target/debug/deps/heap_cli-3831d55afc44a579)
+
+running 15 tests
+test app::tests::addresses_are_not_rounded_through_f64 ... ok
+test backend::query::context_tests::native_context_rejects_reserved_bits_and_allows_address_fallback ... ok
+test backend::query::typed_field_tests::direct_field_mapping_preserves_all_legacy_scalar_and_ieee_policies ... ok
+test backend::query::context_tests::native_object_rows_use_no_internal_columns_and_preserve_full_addresses ... ok
+test args::tests::sql_and_oql_are_exclusive ... ok
+test catalog::tests::corrupt_catalog_is_not_silently_replaced ... ok
+test args::tests::pagination_is_bounded_and_global_flags_work_after_commands ... ok
+test app::tests::parallel_import_requires_explicit_opt_in ... ok
+test args::tests::standalone_query_parser_needs_no_database ... ok
+test app::tests::source_stamp_rejects_modification_and_same_bytes_path_replacement ... ok
+test catalog::tests::duplicate_names_do_not_replace_another_entry ... ok
+test catalog::tests::registry_survives_reopen_and_preserves_u64 ... ok
+test app::tests::parallel_prepare_preserves_exact_fingerprint_and_snapshot_bytes ... ok
+test catalog::tests::unregister_does_not_remove_data ... ok
+test backend::path::tests::indexed_paths_match_dense_oracle_for_random_graphs_and_budgets ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running unittests src/main.rs (/mnt/wsl-cache/cargo-target/debug/deps/heapdump-912ea4830df015d0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/workflow.rs (/mnt/wsl-cache/cargo-target/debug/deps/workflow-51babd0f8317ca16)
+
+running 11 tests
+test depth_limits_are_explicit_and_do_not_mean_unreachable ... ok
+test indexed_class_scan_matches_table_filter_and_preserves_relative_pages ... ok
+test several_field_projections_keep_object_identity_across_reference_cycles ... ok
+test typed_instance_fields_and_stored_statics_keep_legacy_query_values_without_source ... ok
+test java_strings_with_unpaired_surrogates_are_not_lossily_equal_in_queries ... ok
+test query_languages_reach_common_ir_and_errors_keep_envelope ... ok
+test repeated_import_reuses_database_and_bad_force_preserves_old_results ... ok
+test extended_query_frontends_execute_against_reopened_storage_without_source ... ok
+test opaque_object_context_preserves_wildcards_columns_and_reference_function_fallback ... ok
+test import_reopen_query_arrays_without_source_or_runtime_environment ... ok
+test experimental_parallel_import_matches_serial_bytes_and_reopens_without_source ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.20s
+
+     Running unittests src/lib.rs (/mnt/wsl-cache/cargo-target/debug/deps/heap_model-aba23dc3d00b9ae1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/import_facts.rs (/mnt/wsl-cache/cargo-target/debug/deps/import_facts-622bcff285510faa)
+
+running 4 tests
+test import_arrays_use_at_most_sixty_four_and_twenty_four_bytes_per_fact ... ok
+test oversized_import_array_ordinals_are_typed_errors_never_truncated ... ok
+test import_edges_preserve_full_addresses_sites_strengths_and_public_serialization ... ok
+test import_objects_preserve_presence_extremes_and_public_serialization ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (/mnt/wsl-cache/cargo-target/debug/deps/heap_parser-05fff7bc2fb0714d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/records.rs (/mnt/wsl-cache/cargo-target/debug/deps/records-bb99863efdb97d8d)
+
+running 34 tests
+test all_standard_and_supported_android_roots_keep_context_and_duplicates ... ok
+test all_primitive_types_preserve_signed_values_nan_infinity_and_null_slots ... ok
+test compact_all_primitives_preserve_bits_nulls_and_class_identity ... ok
+test cancellation_is_typed_and_array_reader_checks_record_identity ... ok
+test compact_metadata_preserves_stack_frames_traces_and_explicit_thread_names ... ok
+test bad_inheritance_and_instance_lengths_are_rejected ... ok
+test compact_lazy_reads_bound_prefetch_to_record_extent_and_small_page_cap ... ok
+test compact_facts_and_typed_lazy_pages_match_legacy_without_source_path ... ok
+test compact_metadata_class_edges_and_invalid_instance_values_are_validated ... ok
+test compact_single_field_keeps_null_i64_extremes_and_selected_boolean_validation ... ok
+test compact_split_snapshots_root_context_and_weak_policy_match_legacy ... ok
+test constant_pool_signers_protection_loader_and_reserved_class_references_are_retained ... ok
+test compact_missing_metaclass_does_not_classify_class_objects_as_their_own_instances ... ok
+test empty_arrays_and_oversized_payload_counts_are_checked_without_allocating_payloads ... ok
+test compact_single_field_matches_paged_values_and_preserves_hidden_ordinals ... ok
+test compact_single_field_rejects_invalid_prefix_tail_layout_and_short_tail_payload ... ok
+test modified_utf8_names_preserve_null_and_supplementary_characters ... ok
+test four_and_eight_byte_ids_inheritance_static_fields_and_parallel_array_edges ... ok
+test segmented_and_multiple_snapshots_do_not_merge_objects ... ok
+test typed_static_fields_keep_stored_metadata_and_non_instance_objects_return_none ... ok
+test thread_names_are_resolved_from_thread_fields_when_start_thread_record_is_absent ... ok
+test reference_referent_is_weak_but_same_named_application_field_is_strong ... ok
+test native_storage_scan_preserves_bad_input_and_cancellation ... ok
+test stack_frames_traces_threads_and_ended_threads_are_retained ... ok
+test compact_random_symbol_reads_preserve_scan_offsets_across_snapshots_and_far_metadata ... ok
+test typed_field_preserves_header_layout_payload_and_selected_boolean_errors ... ok
+test invalid_identifier_width_unknown_heap_tag_and_unterminated_segments_fail ... ok
+test native_storage_scan_defers_only_target_diagnostic_with_identical_facts ... ok
+test newer_hprof_header_variants_and_unknown_framed_records_are_safe ... ok
+test typed_single_field_matches_old_full_page_for_all_machine_types_and_float_bits ... ok
+test compact_validates_all_header_variants_utf8_roots_and_unframed_unknown_tags ... ok
+test string_previews_handle_legacy_char_latin1_and_utf16_only_with_known_byte_order ... ok
+test record_headers_and_payload_truncations_return_errors_without_panics ... ok
+test compact_bad_input_cancellation_and_tampered_lazy_metadata_fail_safely ... ok
+
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.42s
+
+     Running unittests src/lib.rs (/mnt/wsl-cache/cargo-target/debug/deps/heap_query-57f55d7789ddc001)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/languages.rs (/mnt/wsl-cache/cargo-target/debug/deps/languages-d680a11fe9446fae)
+
+running 22 tests
+test addresses_preserve_all_u64_bits_and_normalize ... ok
+test class_patterns_arrays_and_special_attributes ... ok
+test mat_internal_ids_and_class_objects_are_explicitly_unsupported ... ok
+test languages_produce_equivalent_scalar_ir ... ok
+test mat_like_is_regex_while_sql_like_is_wildcard ... ok
+test mat_relational_like_binds_more_tightly_than_equality ... ok
+test oql_clazz_name_normalizes_to_canonical_root_metadata ... ok
+test mat_null_equality_lowers_without_changing_sql_unknown_semantics ... ok
+test oql_chain_limit_counts_fields_after_source_alias_and_allows_cycles ... ok
+test oql_decimal_long_suffix_is_exact_and_bounded ... ok
+test oql_ordinary_field_chains_resolve_aliases_in_all_clauses ... ok
+test precedence_is_boolean_then_comparison_then_arithmetic ... ok
+test unsupported_oql_and_malformed_inputs_are_diagnostic ... ok
+test strings_comments_unicode_and_exact_decimals ... ok
+test sql_in_not_in_between_preserve_three_valued_null_logic ... ok
+test supported_sql_tables_aliases_null_and_functions ... ok
+test bounded_nesting_and_input_size ... ok
+test wildcard_function_arity_and_dereferences_are_rejected ... ok
+test sql_membership_and_ranges_lower_to_equivalent_supported_ir ... ok
+test unsupported_sql_never_becomes_executable_ir ... ok
+test sql_expansion_budget_prevents_nested_predicate_explosion ... ok
+test deterministic_malformed_utf8_corpus_does_not_panic ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests src/lib.rs (/mnt/wsl-cache/cargo-target/debug/deps/heap_query_exec-560db59e7e86c438)
+
+running 5 tests
+test execute::literal_cache_tests::cache_is_lazy_budgeted_and_private_to_each_execution ... ok
+test numeric::comparison_tests::integer_fast_path_keeps_null_budget_and_mixed_type_errors ... ok
+test numeric::comparison_tests::decimal_and_ieee_comparisons_keep_existing_exact_policies ... ok
+test execute::literal_cache_tests::numeric_cache_keeps_exact_types_and_charges_once_per_spelling ... ok
+test numeric::comparison_tests::integer_pairs_match_rational_oracle_across_full_width_and_bigint_boundaries ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/interpreter.rs (/mnt/wsl-cache/cargo-target/debug/deps/interpreter-93dbc6a160b879d0)
+
+running 15 tests
+test budgets_cancellation_adapter_errors_and_incomplete_display_are_explicit ... ok
+test pagination_is_relative_to_total_query_window_with_both_cursor_names ... ok
+test nulls_sort_last_in_both_directions_and_exact_float_mixing_is_rejected ... ok
+test retained_row_budget_accounts_for_the_opaque_context_field ... ok
+test grouping_distinct_order_alias_and_ordinals ... ok
+test exact_u64_signed_decimal_and_reference_comparisons_never_round ... ok
+test streaming_scan_cancel_and_arithmetic_errors_never_return_partial_success ... ok
+test sql_and_oql_execute_the_same_ir_semantics_and_invalid_ir_is_rejected ... ok
+test source_selection_wildcards_metadata_and_ieee_values_keep_types ... ok
+test sql_null_logic_in_not_in_and_short_circuit ... ok
+test ordered_wildcard_materializes_only_final_page_and_field_paths_are_delegated ... ok
+test opaque_context_survives_deferred_sorted_rows_without_becoming_a_column ... ok
+test sql_wildcards_and_mat_regex_are_distinct_full_matches ... ok
+test bounded_top_k_does_not_buffer_every_input_row_and_ties_are_stable ... ok
+test count_sum_avg_min_max_and_empty_aggregate_are_streaming ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running unittests src/lib.rs (/mnt/wsl-cache/cargo-target/debug/deps/heap_snapshot-3c633b09ceae781d)
+
+running 11 tests
+test writer::address_index_tests::address_mapping_release_microbenchmark ... ignored, local release address-mapping microbenchmark; not dump performance
+test writer::graph_column_readback_tests::independent_file_description_does_not_move_buffered_writer_cursor ... ok
+test writer::address_index_tests::address_directory_build_is_cancellable_and_adapts_to_tiny_snapshots ... ok
+test writer::graph_column_readback_tests::invalid_address_order_is_rejected_before_address_index_construction ... ok
+test writer::tests::mapped_endpoints_stay_within_twelve_bytes_per_raw_edge ... ok
+test writer::graph_column_readback_tests::readback_failure_cleans_unpublished_temporary_and_preserves_existing_results ... ok
+test writer::graph_column_readback_tests::empty_and_cancellation_paths_do_not_read_past_their_boundary ... ok
+test writer::graph_column_readback_tests::malformed_sections_truncation_and_read_errors_are_typed_failures ... ok
+test writer::graph_column_readback_tests::bounded_readback_preserves_little_endian_columns_across_blocks_and_u64_extremes ... ok
+test reader::buffer_tests::caller_buffers_preserve_cross_page_evicted_tail_and_invalid_read_behavior ... ok
+test writer::address_index_tests::compact_directory_matches_random_state_hashmap_across_full_u64_and_skew ... ok
+
+test result: ok. 10 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/native.rs (/mnt/wsl-cache/cargo-target/debug/deps/native-81ca9a38c26f0022)
+
+running 19 tests
+test cancellation_and_invalid_import_leave_no_file_or_temporary ... ok
+test field_labels_preserve_declaring_classes_for_hidden_and_static_fields ... ok
+test owned_creation_supports_empty_snapshot_indexes ... ok
+test repeated_source_mapping_preserves_unknown_parallel_weak_and_snapshot_scope ... ok
+test native_v2_format_has_explicit_new_golden_for_reference_fixture ... ok
+test snapshot_identity_and_no_overwrite ... ok
+test compact_scan_to_reopened_container_matches_parser_oracle ... ok
+test reopen_without_source_preserves_exact_payload_and_paged_indexes ... ok
+test opaque_object_handles_preserve_exact_fields_pages_and_snapshot_binding ... ok
+test v2_class_pages_match_independent_full_scan_for_instances_arrays_and_metaclasses ... ok
+test rejects_truncation_version_checksum_and_forged_section_bounds ... ok
+test object_handles_keep_raw_tag_address_class_length_bounds_and_type_guards ... ok
+test deferred_target_diagnostic_is_byte_exact_with_prevalidated_warnings ... ok
+test cancellation_at_every_build_checkpoint_never_publishes_partial_file ... ok
+test deferred_warning_invalid_slot_fails_typed_and_cancellation_cleans_up ... ok
+test v2_class_directory_and_lazy_members_reject_corrupt_bounds_order_and_membership ... ok
+test high_indegree_pages_seek_raw_ordinals_and_preserve_weak_parallel_edges ... ok
+test large_payload_pages_cross_cache_boundaries_without_source ... ok
+test graph_and_analysis_control_cancel_before_and_during_dense_work ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+   Doc-tests heap_analyzer
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests heap_cli
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests heap_model
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests heap_parser
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests heap_query
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests heap_query_exec
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests heap_snapshot
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

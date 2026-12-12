@@ -1,0 +1,14 @@
+[
+  {
+    "tag": "00-a-before-import",
+    "sha256": "a7be7684844866b2c4265163ef1b2d0200280bc7c5a3dbb9852e7ced86c2245b",
+    "bytes": 242407538,
+    "elapsed_seconds": 0.26756447599836974
+  },
+  {
+    "tag": "after-all-imports",
+    "sha256": "a7be7684844866b2c4265163ef1b2d0200280bc7c5a3dbb9852e7ced86c2245b",
+    "bytes": 242407538,
+    "elapsed_seconds": 0.26831404000040493
+  }
+]

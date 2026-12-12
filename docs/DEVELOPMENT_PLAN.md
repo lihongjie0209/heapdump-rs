@@ -6,6 +6,10 @@
 
 原生实现闭环及标签修复已在 `6ef8d8a` 集成，105项工作区测试通过，五次独立真实规模导入/精确签名验收完成。导入和内存改善、通用字段查询退化，见[NATIVE_PERFORMANCE_REPORT.md](NATIVE_PERFORMANCE_REPORT.md)。按用户最新要求不做旧格式兼容；DuckDB已退出当前工作区、依赖与CI。
 
+## 最新导入实验：实现完成，稳定提速尚未验收（2026-12-13）
+
+早期并行候选9e9cc1e两对1.215→1.120秒，但补充源身份检查后393a9e5单次1.59秒，全部记录保留。909e8c1保持默认串行，以`--parallel-import`保留实验路径；156测试/9QA通过，新增64MiB CLI逐字节/源独立集成测试。四个早期和一个补充完整文件均严格等于参考SHA；最后单次不并入早期候选。当前磁盘余量不够再保留平衡对照或10GB新库，未删除旧数据/降低80GiB底线，默认启用门槛仍未达到。详见[IMPORT_OVERLAP_PERFORMANCE_REPORT.md](IMPORT_OVERLAP_PERFORMANCE_REPORT.md)。
+
 ## 最新查询优化已完成（2026-12-13）
 
 837c78d按执行实例惰性缓存精确数字常量，缓存计入内存预算，短路/错误/取消及精确整数语义保留。基线010383b火焰图发现重复文本解析；同库三对完整类查询3.59→2.99秒、user2.60→1.98，六次data/七次whole-SHA通过。无收益的栈缓冲11929d2已撤回，负面实验保留。152测试/9QA通过，无新MAT或10GB完整导入测量。见[NUMERIC_LITERAL_OPTIMIZATION_REPORT.md](NUMERIC_LITERAL_OPTIMIZATION_REPORT.md)。

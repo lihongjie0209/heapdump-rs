@@ -1,0 +1,9 @@
+{
+  "status": "single-profile-import-pass",
+  "complete_import_samples": 1,
+  "wholefile_checks": 1,
+  "source_hash_checks": 2,
+  "no_mat_claim": true,
+  "no_query_timing_claim": true,
+  "old_artifacts_deleted": false
+}

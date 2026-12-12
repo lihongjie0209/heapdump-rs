@@ -83,5 +83,25 @@
     "bytes": 7063,
     "sha256": "1bbddc341acefcb6e4ec270d2d2064173a06b4d4fe85430e6f32d36bac2cb24a",
     "records": 16
+  },
+  "root-h2-page-reuse-ab-20261213-20.jsonl": {
+    "bytes": 4312,
+    "sha256": "799ca7389532e0dfaf4273ec67a4c41552fc69ccdb460cbafe7fe599de2897d7",
+    "records": 10
+  },
+  "root-h2-import-profile-20261213-21.jsonl": {
+    "bytes": 19946,
+    "sha256": "0321cbc942ab1ce1533e047147cc78a30636f36407778d83b5ebacb6159d3532",
+    "records": 46
+  },
+  "root-h2-import-overlap-ab-20261213-22.jsonl": {
+    "bytes": 3511,
+    "sha256": "1b62f864d81cdcd8736b268d7467aee9fe4208276c93e0827ea3b8f092a6ee84",
+    "records": 8
+  },
+  "root-h2-import-guarded-20261213-23.jsonl": {
+    "bytes": 3916,
+    "sha256": "1a434169a47a7e40c45f8fc2ed98de63848ecd450b622167517e1f616fe554dc",
+    "records": 9
   }
 }

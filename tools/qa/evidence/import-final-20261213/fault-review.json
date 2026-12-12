@@ -1,0 +1,53 @@
+{
+  "artifacts": "/tmp/heap-cli-review-wiz638gc",
+  "checks": {
+    "reuse_does_not_silently_ignore_explicit_options": {
+      "pass": true,
+      "exit": 2,
+      "response": {
+        "code": "CONFLICT",
+        "data": null,
+        "message": "this content is already imported as \"first\"; omit --name or use --force to rebuild with a new name"
+      }
+    },
+    "high_address_precision": {
+      "pass": true
+    },
+    "parallel_catalog_updates_preserve_all_entries": {
+      "pass": true
+    },
+    "parse_failure_preserves_old_database": {
+      "pass": true
+    },
+    "corrupt_catalog_not_replaced": {
+      "pass": true
+    },
+    "standalone_database_works_without_valid_catalog": {
+      "pass": true
+    },
+    "cancel_hash_preserves_old_database": {
+      "pass": true,
+      "exit": 130,
+      "response": "{\"code\":\"CANCELLED\",\"data\":null,\"message\":\"operation cancelled\"}\n",
+      "progress": "Hashing /tmp/heap-cli-review-wiz638gc/huge.hprof\n"
+    },
+    "failed_catalog_publication_restores_old_database": {
+      "pass": true,
+      "exit": 1,
+      "response": {
+        "code": "IO_ERROR",
+        "data": null,
+        "message": "Permission denied (os error 13)"
+      }
+    },
+    "failed_unregister_restores_database": {
+      "pass": true,
+      "exit": 1,
+      "response": {
+        "code": "IO_ERROR",
+        "data": null,
+        "message": "Permission denied (os error 13)"
+      }
+    }
+  }
+}

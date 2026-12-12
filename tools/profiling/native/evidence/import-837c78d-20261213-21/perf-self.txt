@@ -1,0 +1,30 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 574  of event 'cpu-clock'
+# Event count (approx.): 1150300592
+#
+# Overhead  Command          Shared Object                     Symbol                                                                                                                                                                     
+# ........  ...............  ................................  ...........................................................................................................................................................................
+#
+    29.62%  heapdump-numeri  heapdump-numeric-literal-837c78d  [.] sha2::sha256::x86::digest_blocks
+    17.25%  heapdump-numeri  [kernel.kallsyms]                 [k] clear_page_erms
+     8.36%  heapdump-numeri  [kernel.kallsyms]                 [k] _copy_to_iter
+     4.36%  heapdump-numeri  heapdump-numeric-literal-837c78d  [.] heap_snapshot::writer::write_snapshot
+     2.61%  heapdump-numeri  heapdump-numeric-literal-837c78d  [.] heap_analyzer::dominators
+     2.09%  heapdump-numeri  heapdump-numeric-literal-837c78d  [.] core::slice::sort::unstable::quicksort::quicksort
+     1.57%  heapdump-numeri  [kernel.kallsyms]                 [k] _raw_spin_unlock_irqrestore
+     1.57%  heapdump-numeri  [kernel.kallsyms]                 [k] do_user_addr_fault
+     1.39%  heapdump-numeri  [kernel.kallsyms]                 [k] copy_folio_from_iter_atomic
+     1.39%  heapdump-numeri  heapdump-numeric-literal-837c78d  [.] heap_analyzer::eval
+     1.39%  heapdump-numeri  heapdump-numeric-literal-837c78d  [.] heap_snapshot::writer::AddressIndex::get
+     1.39%  heapdump-numeri  libc.so.6                         [.] __memmove_avx_unaligned_erms
+     1.05%  heapdump-numeri  [kernel.kallsyms]                 [k] do_anonymous_page
+     1.05%  heapdump-numeri  heapdump-numeric-literal-837c78d  [.] heap_parser::compact::scan_heap
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

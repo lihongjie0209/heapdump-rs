@@ -1,0 +1,9 @@
+{
+  "status": "two-pair-import-overlap-pass",
+  "complete_import_samples": 4,
+  "wholefile_checks": 4,
+  "source_hash_checks": 5,
+  "no_mat_claim": true,
+  "no_query_timing_claim": true,
+  "old_artifacts_deleted": false
+}

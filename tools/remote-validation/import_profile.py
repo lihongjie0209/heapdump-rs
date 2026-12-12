@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Full-pipeline H2 pilot writer-staging A/B. No SSH; needs root-approved window16."""
+"""Single full H2 pilot import CPU profile; instrumented time is not a benchmark."""
 import argparse
 import json
 import math
