@@ -8,5 +8,26 @@ license.workspace = true
 name = "heapdump"
 path = "src/main.rs"
 
+[features]
+default = ["bundled"]
+bundled = ["heap-store/bundled"]
+
+[dependencies]
+clap = { version = "4.6", features = ["derive"] }
+ctrlc = "3.5"
+fs2 = "0.4"
+heap-model.workspace = true
+heap-parser.workspace = true
+heap-store.workspace = true
+heap-query.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.10"
+thiserror.workspace = true
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+tempfile = "3"
+
 [lints]
 workspace = true
