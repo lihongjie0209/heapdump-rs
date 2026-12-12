@@ -147,7 +147,11 @@ fn language_query(directory: &Path, args: &LanguageArgs) -> Result<Value> {
     if args.explain_ir {
         return Ok(serde_json::to_value(&query)?);
     }
-    let path = resolve(directory, &args.dump)?;
+    let selector = args
+        .dump
+        .as_deref()
+        .ok_or_else(|| CliError::invalid("query requires a dump unless --explain-ir is used"))?;
+    let path = resolve(directory, selector)?;
     let database = Database::open(&path).map_err(store_error)?;
     database
         .execute_ir(
@@ -235,6 +239,7 @@ fn import(
         if !args.force
             && let Some(entry) = &existing
         {
+            validate_reuse(entry, args)?;
             // Validate schema and metadata before advertising a successful reuse.
             let db = Database::open(&entry.database_path).map_err(store_error)?;
             if db.metadata().map_err(store_error)?.source_sha256 != hash {
@@ -322,6 +327,7 @@ fn import(
     if !args.force
         && let Some(entry) = catalog.by_hash(&hash)
     {
+        validate_reuse(entry, args)?;
         return Ok(json!({"reused":true,"dump":entry}));
     }
     catalog.ensure_name(&name, previous.as_ref().map(|e| e.id.as_str()))?;
@@ -337,11 +343,6 @@ fn import(
     if destination.exists() && !args.force {
         return Err(CliError::conflict("output appeared during import"));
     }
-    fs::rename(&temporary.0, &destination)?;
-    #[cfg(unix)]
-    if let Some(parent) = destination.parent() {
-        File::open(parent)?.sync_all()?;
-    }
     let entry = Entry {
         id,
         name,
@@ -355,7 +356,7 @@ fn import(
         source_size: size,
         created_at: timestamp(),
     };
-    catalog.insert(entry.clone())?;
+    publish_database(&temporary.0, &entry, &mut catalog)?;
     Ok(json!({"reused":false,"dump":entry}))
 }
 
@@ -381,6 +382,12 @@ fn register(directory: &Path, path: &Path, name: Option<&str>) -> Result<Value> 
     let meta = database.metadata().map_err(store_error)?;
     let mut catalog = LockedCatalog::open(directory)?;
     if let Some(entry) = catalog.entries().iter().find(|e| e.database_path == path) {
+        if name.is_some_and(|name| name != entry.name) {
+            return Err(CliError::conflict(format!(
+                "database is already registered as {:?}; explicit name was not applied",
+                entry.name
+            )));
+        }
         return Ok(json!({"reused":true,"dump":entry}));
     }
     let id = Uuid::new_v4().to_string();
@@ -402,18 +409,129 @@ fn register(directory: &Path, path: &Path, name: Option<&str>) -> Result<Value> 
 fn remove(directory: &Path, selector: &str, delete: bool) -> Result<Value> {
     let mut catalog = LockedCatalog::open(directory)?;
     let entry = catalog.resolve(selector)?.clone();
-    if delete && entry.database_path.exists() {
+    let quarantine = if delete && entry.database_path.exists() {
         // Validate the registered file before honoring explicit database deletion.
         let database = Database::open(&entry.database_path).map_err(store_error)?;
         drop(database);
-        fs::remove_file(&entry.database_path)?;
+        let quarantine = adjacent_temporary(&entry.database_path, "delete");
+        fs::rename(&entry.database_path, &quarantine)?;
+        Some(quarantine)
+    } else {
+        None
+    };
+    if let Err(error) = catalog.remove(selector) {
+        if let Some(backup) = &quarantine {
+            fs::rename(backup, &entry.database_path).map_err(|rollback| {
+                rollback_error(&entry.database_path, backup, &error, &rollback)
+            })?;
+        }
+        return Err(error);
     }
-    catalog.remove(selector)?;
+    if let Some(quarantine) = quarantine {
+        fs::remove_file(&quarantine).map_err(|error| {
+            CliError::new(
+                "IO_ERROR",
+                format!(
+                    "dump unregistered; delete remaining database {} manually: {error}",
+                    quarantine.display()
+                ),
+                1,
+            )
+        })?;
+    }
     Ok(json!({"removed":true,"database_deleted":delete,"dump":entry}))
 }
 
 fn store_error(error: impl std::fmt::Display) -> CliError {
     CliError::new("STORAGE_ERROR", error.to_string(), 1)
+}
+
+fn validate_reuse(entry: &Entry, args: &ImportArgs) -> Result<()> {
+    if args.name.as_ref().is_some_and(|name| name != &entry.name) {
+        return Err(CliError::conflict(format!(
+            "this content is already imported as {:?}; omit --name or use --force to rebuild with a new name",
+            entry.name
+        )));
+    }
+    if let Some(output) = &args.output
+        && absolute_output(output)? != entry.database_path
+    {
+        return Err(CliError::conflict(format!(
+            "this content is already stored at {}; omit --output or use --force",
+            entry.database_path.display()
+        )));
+    }
+    Ok(())
+}
+
+fn adjacent_temporary(path: &Path, purpose: &str) -> PathBuf {
+    path.with_file_name(format!(".heapdump-{purpose}-{}.duckdb", Uuid::new_v4()))
+}
+
+fn rollback_error(
+    destination: &Path,
+    backup: &Path,
+    original: &impl std::fmt::Display,
+    rollback: &impl std::fmt::Display,
+) -> CliError {
+    CliError::new(
+        "ROLLBACK_FAILED",
+        format!(
+            "{original}; restoring {} failed: {rollback}; recover previous database from {}",
+            destination.display(),
+            backup.display()
+        ),
+        1,
+    )
+}
+
+fn publish_database(temporary: &Path, entry: &Entry, catalog: &mut LockedCatalog) -> Result<()> {
+    // Keep the previous DB until the registry's atomic rename has also succeeded.
+    // A process/power loss between renames still needs recovery; this compensates
+    // ordinary I/O failures and preserves recoverable backups if rollback fails.
+    let destination = &entry.database_path;
+    let backup = if destination.exists() {
+        let backup = adjacent_temporary(destination, "backup");
+        fs::rename(destination, &backup)?;
+        Some(backup)
+    } else {
+        None
+    };
+    if let Err(error) = fs::rename(temporary, destination) {
+        if let Some(backup) = &backup {
+            fs::rename(backup, destination)
+                .map_err(|rollback| rollback_error(destination, backup, &error, &rollback))?;
+        }
+        return Err(error.into());
+    }
+    if let Err(error) = catalog.insert(entry.clone()) {
+        fs::remove_file(destination).map_err(|rollback| {
+            CliError::new(
+                "ROLLBACK_FAILED",
+                format!(
+                    "{error}; removing new DB {} failed: {rollback}; previous backup: {backup:?}",
+                    destination.display()
+                ),
+                1,
+            )
+        })?;
+        if let Some(backup) = &backup {
+            fs::rename(backup, destination)
+                .map_err(|rollback| rollback_error(destination, backup, &error, &rollback))?;
+        }
+        return Err(error);
+    }
+    if let Some(backup) = backup {
+        // Cleanup failure must not undo an already committed catalog; retain the
+        // old copy and report it on stderr for manual cleanup.
+        if let Err(error) = fs::remove_file(&backup) {
+            eprintln!(
+                "warning: import committed; old backup {} remains: {error}",
+                backup.display()
+            );
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

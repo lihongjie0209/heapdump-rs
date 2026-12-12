@@ -1,0 +1,23 @@
+name: Rust CLI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.96.0
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Fetch verified static DuckDB
+        run: |
+          echo "DUCKDB_LIB_DIR=$(python3 tools/build/fetch_duckdb.py)" >> "$GITHUB_ENV"
+          echo "DUCKDB_STATIC=1" >> "$GITHUB_ENV"
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --no-default-features --locked -j 2 -- -D warnings
+      - run: cargo test --workspace --no-default-features --locked -j 2
+      - run: python3 -m unittest discover -s tools/benchmark -p 'test_*.py'
+      - name: Release binary and dependency checks
+        run: tools/build/release.sh
+      - name: Cross-process and publication fault checks
+        run: python3 tools/qa/review_cli.py --binary target/static/release/heapdump --fault-publication

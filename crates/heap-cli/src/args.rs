@@ -117,7 +117,8 @@ pub struct QueryArgs {
 
 #[derive(Debug, Args)]
 pub struct LanguageArgs {
-    pub dump: String,
+    #[arg(required_unless_present = "explain_ir")]
+    pub dump: Option<String>,
     #[arg(long, conflicts_with = "oql", required_unless_present = "oql")]
     pub sql: Option<String>,
     #[arg(long, conflicts_with = "sql", required_unless_present = "sql")]
@@ -156,6 +157,20 @@ mod tests {
             ])
             .is_err()
         );
+    }
+    #[test]
+    fn standalone_query_parser_needs_no_database() {
+        assert!(
+            Cli::try_parse_from([
+                "heapdump",
+                "query",
+                "--oql",
+                "SELECT * FROM Foo",
+                "--explain-ir"
+            ])
+            .is_ok()
+        );
+        assert!(Cli::try_parse_from(["heapdump", "query", "--oql", "SELECT * FROM Foo"]).is_err());
     }
     #[test]
     fn pagination_is_bounded_and_global_flags_work_after_commands() {

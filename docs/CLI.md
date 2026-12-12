@@ -20,6 +20,7 @@ heapdump threads prod-20261212
 heapdump report prod-20261212 --format json
 heapdump query prod-20261212 --sql 'SELECT * FROM histogram LIMIT 10'
 heapdump query prod-20261212 --oql 'SELECT * FROM java.lang.String s'
+heapdump query --explain-ir --oql 'SELECT * FROM java.lang.String s'
 heapdump register ./app.duckdb --name restored
 heapdump remove restored
 ```
