@@ -104,7 +104,6 @@ fn unsupported_sql_never_becomes_executable_ir() {
         "SELECT (SELECT x FROM roots) FROM objects",
         "SELECT * FROM secret",
         "SELECT x FROM objects LIMIT -1",
-        "SELECT x FROM objects WHERE x IN (1,2)",
         "SELECT sum(x) OVER () FROM objects",
         "SELECT other.x FROM objects",
     ] {
@@ -363,4 +362,144 @@ fn mat_relational_like_binds_more_tightly_than_equality() {
             ..
         }
     ));
+}
+
+#[test]
+fn sql_membership_and_ranges_lower_to_equivalent_supported_ir() {
+    for (sugar, expanded) in [
+        ("x IN (1, 2, 3)", "(x = 1 OR x = 2) OR x = 3"),
+        ("x NOT IN (1, NULL)", "NOT (x = 1 OR x = NULL)"),
+        ("x BETWEEN 1 AND 3", "x >= 1 AND x <= 3"),
+        ("x NOT BETWEEN 1 AND 3", "NOT (x >= 1 AND x <= 3)"),
+        (
+            "x + 1 BETWEEN 2 AND 4 OR y = 5",
+            "((x + 1) >= 2 AND (x + 1) <= 4) OR y = 5",
+        ),
+    ] {
+        let actual = parse_sql(&format!("SELECT * FROM objects WHERE {sugar}")).unwrap();
+        let expected = parse_sql(&format!("SELECT * FROM objects WHERE {expanded}")).unwrap();
+        assert_eq!(actual, expected, "{sugar}");
+    }
+    assert!(parse_sql("SELECT * FROM objects WHERE x IN (SELECT id FROM roots)").is_err());
+    // MAT's IN is collection membership, not SQL comma-separated list syntax.
+    assert!(parse_oql("SELECT * FROM C WHERE x IN (1, 2)").is_err());
+}
+
+// Independent SQL truth-table evaluator for this test's integer predicates.
+fn sql_truth(e: &Expr, row: Option<i128>) -> Option<bool> {
+    fn integer(e: &Expr, row: Option<i128>) -> Option<i128> {
+        match e {
+            Expr::Property { .. } => row,
+            Expr::Literal {
+                value: Literal::Integer(n),
+            } => n.parse().ok(),
+            _ => None,
+        }
+    }
+    match e {
+        Expr::Unary {
+            op: UnaryOp::Not,
+            expression,
+        } => sql_truth(expression, row).map(|v| !v),
+        Expr::Binary {
+            left,
+            op: BinaryOp::Or,
+            right,
+        } => match (sql_truth(left, row), sql_truth(right, row)) {
+            (Some(true), _) | (_, Some(true)) => Some(true),
+            (Some(false), Some(false)) => Some(false),
+            _ => None,
+        },
+        Expr::Binary {
+            left,
+            op: BinaryOp::And,
+            right,
+        } => match (sql_truth(left, row), sql_truth(right, row)) {
+            (Some(false), _) | (_, Some(false)) => Some(false),
+            (Some(true), Some(true)) => Some(true),
+            _ => None,
+        },
+        Expr::Binary { left, op, right } => {
+            let a = integer(left, row)?;
+            let b = integer(right, row)?;
+            match op {
+                BinaryOp::Eq => Some(a == b),
+                BinaryOp::GreaterEq => Some(a >= b),
+                BinaryOp::LessEq => Some(a <= b),
+                _ => panic!("unexpected operator"),
+            }
+        }
+        _ => panic!("unexpected test expression"),
+    }
+}
+
+#[test]
+fn sql_in_not_in_between_preserve_three_valued_null_logic() {
+    for (predicate, row, expected) in [
+        ("x IN (1, NULL)", Some(1), Some(true)),
+        ("x IN (1, NULL)", Some(2), None),
+        ("x IN (1, 2)", Some(3), Some(false)),
+        ("x NOT IN (1, NULL)", Some(1), Some(false)),
+        ("x NOT IN (1, NULL)", Some(2), None),
+        ("x NOT IN (1, 2)", None, None),
+        ("x BETWEEN 1 AND 3", Some(2), Some(true)),
+        ("x NOT BETWEEN 1 AND 3", Some(4), Some(true)),
+        ("x BETWEEN NULL AND 3", Some(4), Some(false)),
+        ("x BETWEEN NULL AND 3", Some(2), None),
+        ("x BETWEEN 1 AND 3", None, None),
+    ] {
+        let q = parse_sql(&format!("SELECT * FROM objects WHERE {predicate}")).unwrap();
+        assert_eq!(sql_truth(&q.filter.unwrap(), row), expected, "{predicate}");
+    }
+}
+
+#[test]
+fn sql_expansion_budget_prevents_nested_predicate_explosion() {
+    for operator in ["IN (TRUE, FALSE)", "BETWEEN 1 AND 2"] {
+        let mut expression = "x".to_string();
+        for _ in 0..12 {
+            expression = format!("({expression}) {operator}");
+        }
+        let error = parse_sql(&format!("SELECT * FROM objects WHERE {expression}")).unwrap_err();
+        assert_eq!(error.kind, QueryErrorKind::ResourceLimit);
+    }
+}
+
+#[test]
+fn oql_decimal_long_suffix_is_exact_and_bounded() {
+    for (input, value) in [
+        ("0L", "0"),
+        ("-1L", "-1"),
+        ("- 0009223372036854775808L", "-9223372036854775808"),
+        ("9007199254740993L", "9007199254740993"),
+        ("9223372036854775807l", "9223372036854775807"),
+        ("-9223372036854775808L", "-9223372036854775808"),
+    ] {
+        let q = parse_oql(&format!("SELECT {input} FROM C")).unwrap();
+        assert_eq!(
+            q.projections[0].expression,
+            Expr::Literal {
+                value: Literal::Integer(value.into())
+            }
+        );
+    }
+    for input in [
+        "9223372036854775808L",
+        "18446744073709551615L",
+        "1.2L",
+        "-9223372036854775809L",
+    ] {
+        assert!(
+            parse_oql(&format!("SELECT {input} FROM C")).is_err(),
+            "{input}"
+        );
+    }
+    for input in ["0.1F", "0.1D", "1e2f", "0xffL"] {
+        assert_eq!(
+            parse_oql(&format!("SELECT {input} FROM C"))
+                .unwrap_err()
+                .kind,
+            QueryErrorKind::Unsupported
+        );
+    }
 }

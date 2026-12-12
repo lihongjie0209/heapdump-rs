@@ -26,6 +26,7 @@ let histogram = parse_sql("SELECT class_name, count FROM histogram ORDER BY coun
 | Heap attributes | `@objectAddress`, `@usedHeapSize`, `@retainedHeapSize`, `@class.name`, with optional source alias | Quoted column identifiers accepted by SQL syntax; execution uses the store's documented table columns |
 | Comparisons | `=`, `==`, `!=`, `<>`, `<`, `<=`, `>`, `>=`, regex LIKE / NOT LIKE | `=`, `!=`, `<>`, `<`, `<=`, `>`, `>=`, LIKE / NOT LIKE (no ESCAPE) |
 | Boolean / NULL | AND, OR, NOT; `&&`, `||`, `!`; IS NULL / IS NOT NULL; TRUE/FALSE/NULL | AND, OR, NOT; IS NULL / IS NOT NULL; TRUE/FALSE/NULL |
+| Membership / range predicates | MAT collection/subquery IN remains unsupported; no SQL list syntax substituted | IN/NOT IN value lists and BETWEEN/NOT BETWEEN; exact lowering preserves SQL UNKNOWN |
 | Arithmetic / precedence | `+ - * / %`, unary +/-; parentheses; NOT below comparisons | Same IR operators; mature SQL parser precedence |
 | Functions | count, sum, min, max, avg, toString, shallowSize, retainedSize | Same case-insensitive whitelist |
 | Group/order/pagination | GROUP BY, ORDER BY ASC/DESC, LIMIT, OFFSET (tool extensions to MAT OQL) | GROUP BY, ORDER BY ASC/DESC, LIMIT, OFFSET |
@@ -36,8 +37,9 @@ let histogram = parse_sql("SELECT class_name, count FROM histogram ORDER BY coun
 | Object traversal / array indexing / Java method invocation | Unsupported, except `@class.name` | Unsupported |
 | MAT SELECT OBJECTS, AS RETAINED SET, eval, environment variables, collections, @objectId, decimal OBJECTS IDs, classof | Unsupported | Not supported |
 | Mutation, DDL, external files, table functions | Unsupported | Unsupported (including SELECT INTO and locks) |
-| HAVING, window functions, DISTINCT ON, aggregate DISTINCT/FILTER/ORDER BY, casts, IN/BETWEEN/CASE, parameters, NULLS FIRST/LAST | Unsupported | Unsupported |
-| Java numeric suffixes, octal, character/unicode escape literals | Unsupported; do not assume Java literal compatibility | Not part of the mapped subset |
+| HAVING, window functions, DISTINCT ON, aggregate DISTINCT/FILTER/ORDER BY, casts, CASE, parameters, NULLS FIRST/LAST | Unsupported | Unsupported |
+| Java numeric suffixes | Decimal L/l through signed i64 (including negative minimum); F/f/D/d explicitly rejected pending typed floating IR | Not part of the mapped subset |
+| Octal, character/unicode escape literals | Unsupported; do not assume Java literal compatibility | Not part of the mapped subset |
 
 Function calls require exactly one argument. `count(*)` is supported; sum/min/max/avg
 require a scalar. A bare source alias denotes the current object, represented by
@@ -97,7 +99,11 @@ post-resolution semantic errors currently identify the entire query. Messages
 name the rejected construct; callers should branch on kind, not upstream SQL
 message wording. SQL parser wording can change with a dependency upgrade.
 
-Both entry points cap input at 64 KiB and 512 non-whitespace tokens. OQL expression
+Both entry points cap input at 64 KiB and 512 non-whitespace tokens. SQL IN list
+and BETWEEN lowering is limited to 4096 expression nodes per expanded expression
+and per query, checked before cloning repeated operands. IN lists form balanced
+OR trees. Expressions use only deterministic whitelisted operations: expansion
+does not duplicate volatile functions or external effects. OQL expression
 recursion and sqlparser recursion are capped at 64. The token cap also bounds
 left-associative IR tree depth and recursive drop/serialization cost. This is an
 intentional small-query boundary, not an unbounded general SQL service. Queries
@@ -132,7 +138,40 @@ Tests cover equivalent SQL/OQL scalar IR, precedence, exact >2^53 values and u64
 edge addresses, patterns/arrays/heap attributes, Unicode/escaping/comments,
 malformed input and spans, mutation/multi-statement/external-source rejection,
 function arity, MAT regex/null/internal-ID/class-object compatibility regressions,
-all six table sources, nesting/size budgets, and 1,000 deterministic
+all six table sources, SQL IN/BETWEEN three-valued NULL truth tables, exact signed
+Long boundaries, nesting/size/expansion budgets, and 1,000 deterministic
 mixed malformed inputs. OQL and SQL equivalence tests substitute the logical
 source deliberately: OQL class sources and SQL table sources have different IR
 source variants by contract.
+
+
+## Compatibility backlog: reason and implementation path
+
+User authorized continued implementation of feasible gaps, while skipping features
+that require a running JVM or unavailable external state. Unsupported is an API
+outcome, not a claim of technical impossibility. The parent owns shared IR and
+store changes; this frontend worktree does not change that contract unilaterally.
+
+| Capability | Classification | Implementation path / remaining boundary |
+| --- | --- | --- |
+| SQL IN/NOT IN value lists, BETWEEN/NOT BETWEEN | Implemented frontend lowering | Reuses Eq/Or/And/comparisons/Not; SQL NULL remains UNKNOWN; store must execute existing operators faithfully. |
+| Decimal OQL Long L/l | Implemented frontend | Exact signed i64 values including -9223372036854775808L; no f64 conversion. |
+| Direct object reference chains | Feasible, unimplemented | Resolve each path component against persisted fields/object identity; parent coordinates store support before frontend accepts paths. |
+| Array indexing/slicing/length | Feasible, unimplemented | Extend IR and persistent array access; enforce bounds and budgets. |
+| MAT collection IN, SELECT OBJECTS, AS RETAINED SET | Feasible, unimplemented | Typed collection/object-set IR and graph execution; SQL value lists do not replace MAT collection semantics. |
+| Subqueries, joins, CTE, set operations | Feasible, unimplemented | Extend relational IR and planner, with cancellation/resource limits. |
+| HAVING, window functions, aggregate modifiers, CASE/casts | Feasible, unimplemented | Extend aggregate/scalar IR and define type/NULL behavior; casts must not silently lose precision. |
+| classof / class object traversal | Feasible, unimplemented | Represent the actual class object and its properties; no class-name-string substitute. |
+| @objectId and decimal OBJECTS | Requires a defined ID mapping | Can expose a documented stable internal ID model, but matching another MAT session's dense IDs requires its mapping/index. HPROF addresses alone do not establish those IDs. |
+| Java Float/Double suffixes and arithmetic | Feasible, needs typed numeric semantics | Preserve f32/f64 rounding, promotion, NaN/infinity and arithmetic rules; stripping suffixes into exact Decimal would be incorrect. |
+| Character/unicode escapes, additional literal syntax | Feasible, unimplemented | Add lexical/type rules and regressions against actual MAT behavior; character and string values may need distinct IR types. |
+| Full Java/MAT regex | Feasible compatibility work | Implement supported Java patterns/preprocessing/full-string matching; unsupported engine features must be rejected. Frontend RegexMatch is already distinct from SQL Like. |
+| Known collection helpers and pure snapshot-derived methods | Feasible whitelist work | Implement named offline operations against stored heap facts with typed results and budgets. |
+| Arbitrary Java methods / arbitrary application toString | Not generally recoverable from HPROF alone | Dump does not supply a complete JVM execution environment, executable method code or external state. Skip general invocation; explicit decoded display helpers remain possible. |
+| Host environment / external mutable state / arbitrary eval | Outside offline execution scope | Do not guess values or invoke arbitrary code to approximate MAT behavior. |
+| Write SQL, DDL, file-reading table functions, multi-statement execution | Deliberately excluded product capability | Technically possible, but conflicts with the read-only query boundary. |
+
+No MAT execution differential was added by these frontend changes. The tests prove
+IR construction and lowering semantics for the tested subset, not full MAT runtime
+compatibility. Shared extensions are coordinated and separately accepted by the
+parent workspace; no dependency on a running JVM is introduced here.

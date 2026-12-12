@@ -25,5 +25,5 @@ cargo test --manifest-path "$query_temp/Cargo.toml" -j2
 cargo clippy --manifest-path "$query_temp/Cargo.toml" --all-targets -j2 -- -D warnings
 # The IR is frozen and owned by the parent; format only frontend-owned files.
 rustfmt --edition 2024 --check --config skip_children=true \
-    "$query_root"/crates/heap-query/src/{lib,error,oql,sql}.rs \
+    "$query_root"/crates/heap-query/src/{lib,error,lower,oql,sql}.rs \
     "$query_root"/crates/heap-query/tests/*.rs

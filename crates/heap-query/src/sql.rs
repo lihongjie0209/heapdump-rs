@@ -183,6 +183,7 @@ pub fn parse_sql(input: &str) -> Result<Query, QueryError> {
             .transpose()?
             .unwrap_or(0),
     };
+    crate::lower::validate_query(&result, input.len())?;
     crate::oql::resolve(&mut result, Some(alias), false, input.len())?;
     // Any remaining qualification cannot refer to the sole logical source.
     for p in &result.projections {
@@ -288,6 +289,32 @@ impl Mapper {
                 },
                 right: Box::new(self.expr(right)?),
             },
+            a::Expr::InList {
+                expr,
+                list,
+                negated,
+            } => {
+                let expression = self.expr(expr)?;
+                let values = list
+                    .iter()
+                    .map(|e| self.expr(e))
+                    .collect::<Result<_, _>>()?;
+                return crate::lower::in_list(expression, values, *negated, self.len);
+            }
+            a::Expr::Between {
+                expr,
+                negated,
+                low,
+                high,
+            } => {
+                return crate::lower::between(
+                    self.expr(expr)?,
+                    self.expr(low)?,
+                    self.expr(high)?,
+                    *negated,
+                    self.len,
+                );
+            }
             a::Expr::UnaryOp { op, expr } => Expr::Unary {
                 op: match op {
                     a::UnaryOperator::Not => UnaryOp::Not,

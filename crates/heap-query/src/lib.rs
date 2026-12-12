@@ -2,6 +2,7 @@
 pub mod ir;
 pub use ir::*;
 mod error;
+mod lower;
 mod oql;
 mod sql;
 pub use error::{QueryError, QueryErrorKind};

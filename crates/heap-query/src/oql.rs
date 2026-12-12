@@ -407,9 +407,29 @@ impl Parser {
                 expression: Box::new(self.expr(3)?),
             }
         } else if self.eat("-") {
-            Expr::Unary {
-                op: UnaryOp::Negate,
-                expression: Box::new(self.expr(7)?),
+            let negative_long = self.peek().filter(|t| t.quote.is_none()).and_then(|t| {
+                t.text
+                    .strip_suffix(['l', 'L'])
+                    .filter(|n| n.bytes().all(|c| c.is_ascii_digit()))
+                    .map(|n| format!("-{n}"))
+            });
+            if let Some(text) = negative_long {
+                let token = self.take()?;
+                let value = text.parse::<i64>().map_err(|_| {
+                    QueryError::new(
+                        InvalidLiteral,
+                        token.span,
+                        "decimal Long literal must fit i64",
+                    )
+                })?;
+                Expr::Literal {
+                    value: Literal::Integer(value.to_string()),
+                }
+            } else {
+                Expr::Unary {
+                    op: UnaryOp::Negate,
+                    expression: Box::new(self.expr(7)?),
+                }
             }
         } else if self.eat("+") {
             Expr::Unary {
@@ -437,6 +457,13 @@ impl Parser {
                     value: Literal::Boolean(t.text.eq_ignore_ascii_case("TRUE")),
                 }
             } else if t.text.starts_with("0x") || t.text.starts_with("0X") {
+                if t.text.ends_with(['l', 'L']) {
+                    return Err(QueryError::new(
+                        Unsupported,
+                        t.span,
+                        "hex Long suffix is not supported; use an unsuffixed address",
+                    ));
+                }
                 let n = u64::from_str_radix(&t.text[2..], 16).map_err(|_| {
                     QueryError::new(InvalidLiteral, t.span, "hex literal must fit u64")
                 })?;
@@ -444,14 +471,23 @@ impl Parser {
                     value: Literal::Integer(n.to_string()),
                 }
             } else if t.text.starts_with(|c: char| c.is_ascii_digit()) {
-                let decimal = t.text.contains(['.', 'e', 'E']);
-                Expr::Literal {
-                    value: if decimal {
-                        Literal::Decimal(t.text)
-                    } else {
-                        Literal::Integer(t.text)
-                    },
-                }
+                let value = if let Some(integer) = t.text.strip_suffix(['l', 'L']) {
+                    let n = integer.parse::<i64>().map_err(|_| {
+                        QueryError::new(InvalidLiteral, t.span, "decimal Long literal must fit i64")
+                    })?;
+                    Literal::Integer(n.to_string())
+                } else if t.text.ends_with(['f', 'F', 'd', 'D']) {
+                    return Err(QueryError::new(
+                        Unsupported,
+                        t.span,
+                        "Float/Double suffixes require typed floating-point IR semantics",
+                    ));
+                } else if t.text.contains(['.', 'e', 'E']) {
+                    Literal::Decimal(t.text)
+                } else {
+                    Literal::Integer(t.text)
+                };
+                Expr::Literal { value }
             } else if self.eat("(") {
                 let name = function(&t.text)
                     .ok_or_else(|| QueryError::new(Unsupported, t.span, "unsupported function"))?;
@@ -683,6 +719,9 @@ fn lex(input: &str) -> Result<Vec<Token>, QueryError> {
                         ));
                     }
                 }
+            }
+            if input[i..].starts_with(['l', 'L', 'f', 'F', 'd', 'D']) {
+                i += 1;
             }
             input[start..i].to_owned()
         } else if c.is_alphabetic() || matches!(c, '_' | '@' | '$') {
