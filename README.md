@@ -18,11 +18,14 @@ target/release/heapdump query app --sql 'SELECT * FROM histogram ORDER BY shallo
 - [开发计划与任务拆分](docs/DEVELOPMENT_PLAN.md)
 - [CLI 命令和数据契约](docs/CLI.md)
 - [原生快照设计与任务状态](docs/MAT_STORAGE_PLAN.md)
+- [当前V2文件格式与类索引](docs/NATIVE_FORMAT.md)
+- [最新性能报告及大样本状态](docs/LATEST_PERFORMANCE_REPORT.md)
 - [验证状态](docs/VALIDATION.md)
 - [性能瓶颈 Top 3](docs/PERFORMANCE_ANALYSIS.md)
-- [原生存储新版性能报告](docs/NATIVE_PERFORMANCE_REPORT.md)
+- [初始原生版本冻结性能报告](docs/NATIVE_PERFORMANCE_REPORT.md)
+- [实际火焰图与热点归因](docs/NATIVE_FLAMEGRAPH.md)
 
-第一版索引使用固定宽记录与有界页缓存；压缩页、外排构建尚未实现。现有查询是明确的 SQL/OQL 子集，不宣称 MAT 全功能兼容。原型性能报告与新版本测量分别保留。
+当前V2使用固定宽记录、有界页缓存和按类dense-ID索引；压缩页、外排构建尚未实现。V2尚未实测，报告中已测版本与候选严格分开。现有查询是明确的 SQL/OQL 子集，不宣称 MAT 全功能兼容。原型性能报告与新版本测量分别保留。
 
 下面保留早期存储选型实验；它不代表 Rust 全链路或对 MAT 的性能已经达标。
 

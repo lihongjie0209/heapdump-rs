@@ -11,3 +11,5 @@ V2新增class_objects section：u32 dense ID，按类地址分组，组内按原
 CLI单一匹配类通过128项小页扫描索引，取消检查在每行执行；多类仍采用原全表扫描，维持全局原地址顺序。查询IR、原始值和引用语义没有改变。
 
 构建额外只用4*N_known字节的成员staging加O(C)目录/cursor，在仍拥有对象facts时填充，写完即释放，再进入graph映射与LT。落盘额外约4*N_known字节加小目录；不宣称压缩或无成本。新候选的导入时间与查询收益尚待真实A/B。
+
+本地冻结候选：源码e0726bd，二进制SHA256 `38e74d1ac698f2cf0eee960698047b12ae1bcddf493725dd6b5afadb2159ca27`；115项workspace测试、fmt、clippy与standalone release检查通过。远端性能验证等待用户恢复机器后通知，当前没有V2跑分。

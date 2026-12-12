@@ -1,3 +1,5 @@
+> 历史记录：本页描述早期DuckDB实验。当前原生存储格式见[NATIVE_FORMAT.md](NATIVE_FORMAT.md)，最新测量见[LATEST_PERFORMANCE_REPORT.md](LATEST_PERFORMANCE_REPORT.md)。
+
 # Per-dump DuckDB storage
 
 Schema version 1. `Database::create/open/metadata/query/execute_ir` implements the CLI boundary in CLI.md. Import uses a transaction, checks cancellation, copies array bytes in 64 KiB chunks, saves the strong-policy analysis, marks ready, commits and checkpoints. Existing output is never overwritten. CLI owns atomic publication/catalog. Opening a non-ready or incompatible schema returns an error.
