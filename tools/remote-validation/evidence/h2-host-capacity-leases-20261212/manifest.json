@@ -18,5 +18,25 @@
     "bytes": 22210,
     "sha256": "e77df3ccec4d1894a527a49935df3dc6539ea23c349185331bce0871acafdd77",
     "records": 65
+  },
+  "root-h2-m1-diagnostic-20261212-10.jsonl": {
+    "bytes": 9072,
+    "sha256": "08a782155ac5d1a8f40ab15efd3bc6181c8a6083f87a380408c64ef84fd49a9a",
+    "records": 21
+  },
+  "root-h2-reader-q4-ab-20261212-09.jsonl": {
+    "bytes": 7726,
+    "sha256": "ea5aca10a1336e9f3d57902a184967fe2297d2cf8a9313bd9a58276cf0fc93f4",
+    "records": 18
+  },
+  "root-h2-scalar-q3-ab-20261212-07.jsonl": {
+    "bytes": 8159,
+    "sha256": "315fdde2b86dc4e7fa10f3801516e5ac1ea7a3595e2293ce48fd70b6fa758120",
+    "records": 19
+  },
+  "root-small-address-m1-ab-20261212-08.jsonl": {
+    "bytes": 6560,
+    "sha256": "ebe124a67a591bb6ce12882699c5079f80f1ec293e26261f53d22210ab5a5389",
+    "records": 15
   }
 }
