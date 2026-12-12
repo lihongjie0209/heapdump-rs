@@ -151,18 +151,31 @@ impl NativeSource<'_> {
             .map_err(source_error)?;
         Ok(values)
     }
-    fn field(&self, address: u64, name: &str) -> std::result::Result<Scalar, ExecutionError> {
+    fn field(
+        &self,
+        address: u64,
+        name: &str,
+        dense_hint: Option<u32>,
+    ) -> std::result::Result<Scalar, ExecutionError> {
         if self
             .fields
             .borrow()
             .as_ref()
             .is_none_or(|(cached, _)| *cached != address)
         {
-            let dense = self
-                .view
-                .find_object(address)
-                .map_err(source_error)?
-                .ok_or_else(|| invalid(format!("unresolved reference {address}")))?;
+            let dense = if let Some(id) = dense_hint {
+                if self.view.object(id).map_err(source_error)?.address != address {
+                    return Err(invalid(
+                        "source object identity does not match its dense index",
+                    ));
+                }
+                id
+            } else {
+                self.view
+                    .find_object(address)
+                    .map_err(source_error)?
+                    .ok_or_else(|| invalid(format!("unresolved reference {address}")))?
+            };
             let values = self.all_fields(dense)?;
             *self.fields.borrow_mut() = Some((address, values));
         }
@@ -543,8 +556,14 @@ impl QuerySource for NativeSource<'_> {
         let mut address = row
             .object_address
             .ok_or_else(|| invalid("object context missing"))?;
+        // The scanner already resolved the source. Reference hops still resolve
+        // their own addresses; a source ID cannot be reused for a child object.
+        let source_dense = match row.columns.get("__dense") {
+            Some(Scalar::Unsigned(id)) => Some(u32::try_from(*id).map_err(source_error)?),
+            _ => None,
+        };
         for (index, name) in path.iter().enumerate() {
-            let value = self.field(address, name)?;
+            let value = self.field(address, name, if index == 0 { source_dense } else { None })?;
             if index + 1 == path.len() {
                 return Ok(value);
             }

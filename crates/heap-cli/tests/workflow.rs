@@ -261,6 +261,22 @@ fn extended_query_frontends_execute_against_reopened_storage_without_source() {
 }
 
 #[test]
+fn several_field_projections_keep_object_identity_across_reference_cycles() {
+    let h = Harness::new();
+    h.import();
+    fs::remove_file(&h.source).unwrap();
+    let data=h.ok(&["query","prod","--oql",
+        "SELECT n.number AS value, n.child.number AS child, n.child.child.number AS cycle FROM example.Node n ORDER BY n.number"]);
+    assert_eq!(
+        data["items"],
+        serde_json::json!([
+            {"value":"7","child":"42","cycle":"7"},
+            {"value":"42","child":"7","cycle":"42"},
+        ])
+    );
+}
+
+#[test]
 fn java_strings_with_unpaired_surrogates_are_not_lossily_equal_in_queries() {
     let h = Harness::new();
     let mut bytes = b"JAVA PROFILE 1.0.2\0".to_vec();
