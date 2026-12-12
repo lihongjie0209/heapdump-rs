@@ -27,6 +27,7 @@ pub(crate) fn execute(db: &Database, query: &Query, params: &Value) -> Result<Va
             "query limit must be 1..1000".into(),
         ));
     }
+    validate_to_string(db, query, snapshot, weak)?;
     let cursor = queries::number(params, "offset", 0)?;
     let remaining = match query.limit {
         Some(total) => total.saturating_sub(cursor),
@@ -623,4 +624,71 @@ fn required_fields(query: &Query) -> HashSet<String> {
         visit(&order.expression, &mut fields);
     }
     fields
+}
+
+// Display is a UI preview unless the selected source can conservatively prove
+// that every displayed value is complete. Never filter silently on a prefix.
+fn validate_to_string(
+    db: &Database,
+    query: &Query,
+    snapshot: u64,
+    weak: bool,
+) -> Result<(), StoreError> {
+    let mut expressions: Vec<&Expr> = query
+        .projections
+        .iter()
+        .map(|p| &p.expression)
+        .chain(query.filter.iter())
+        .chain(query.group_by.iter())
+        .chain(query.order_by.iter().map(|o| &o.expression))
+        .collect();
+    let mut uses_to_string = false;
+    while let Some(expression) = expressions.pop() {
+        match expression {
+            Expr::Function { name, arguments } => {
+                uses_to_string |= matches!(name, Function::ToString);
+                expressions.extend(arguments);
+            }
+            Expr::Binary { left, right, .. } => {
+                expressions.push(left);
+                expressions.push(right);
+            }
+            Expr::Unary { expression, .. } | Expr::IsNull { expression, .. } => {
+                expressions.push(expression)
+            }
+            _ => {}
+        }
+    }
+    if !uses_to_string {
+        return Ok(());
+    }
+    if matches!(&query.source, Source::Table { name } if name != "objects") {
+        return Err(StoreError::InvalidQuery(
+            "ToString requires an object source".into(),
+        ));
+    }
+    let mut compiler = Compiler {
+        bindings: Vec::new(),
+        parameter_indices: HashMap::new(),
+        context: Context {
+            object_source: false,
+            object_columns: true,
+        },
+        aliases: Vec::new(),
+        field_types: HashMap::new(),
+    };
+    let relation = compiler.source(&query.source, snapshot, weak)?;
+    let marker = compiler.bind(SqlValue::Text("…".into()));
+    let sql = format!(
+        "SELECT EXISTS(SELECT 1 FROM {relation} WHERE q.display IS NULL OR ends_with(q.display,{marker}))"
+    );
+    let incomplete: bool =
+        db.conn
+            .query_row(&sql, params_from_iter(compiler.bindings.iter()), |row| {
+                row.get(0)
+            })?;
+    if incomplete {
+        return Err(StoreError::InvalidQuery("ToString is unsupported for this source: decoded strings are missing or may be truncated previews; the entire source is checked before filtering".into()));
+    }
+    Ok(())
 }

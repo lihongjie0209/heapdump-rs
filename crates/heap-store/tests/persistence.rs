@@ -730,3 +730,63 @@ fn oql_group_by_direct_field_has_consistent_projection_semantics() {
         json!([{"number":"7","n":"1"},{"number":"42","n":"1"}])
     );
 }
+
+#[test]
+fn to_string_requires_complete_decoded_values_for_the_whole_source() {
+    let (_dir, _source, path) = create();
+    let db = Database::open(&path).unwrap();
+    let big = (u64::MAX - 1).to_string();
+    let mut query = class_query(vec![Projection {
+        expression: Expr::Function {
+            name: Function::ToString,
+            arguments: vec![Expr::Wildcard],
+        },
+        alias: Some("text".into()),
+    }]);
+    query.source = Source::Objects { ids: vec![big] };
+    assert_eq!(
+        db.execute_ir(&query, &json!({})).unwrap()["items"][0]["text"],
+        "中文,\"quote\"\n🦀"
+    );
+    query.source = Source::Objects {
+        ids: vec!["1".into()],
+    };
+    assert!(matches!(
+        db.execute_ir(&query, &json!({})),
+        Err(StoreError::InvalidQuery(_))
+    ));
+    query.source = Source::Table {
+        name: "objects".into(),
+    };
+    assert!(matches!(
+        db.execute_ir(&query, &json!({})),
+        Err(StoreError::InvalidQuery(_))
+    ));
+
+    let dir = TempDir::new().unwrap();
+    let source = dir.path().join("fixture.hprof");
+    let mut dump = fixture(&source);
+    dump.snapshots[0]
+        .objects
+        .get_mut(&(u64::MAX - 1))
+        .unwrap()
+        .display = Some("decoded prefix…".into());
+    let path = dir.path().join("truncated.duckdb");
+    let db = Database::create(&path, &source, &"a".repeat(64), &dump, &|| false).unwrap();
+    query.source = Source::Objects {
+        ids: vec![(u64::MAX - 1).to_string()],
+    };
+    query.filter = Some(Expr::Binary {
+        left: Box::new(Expr::Function {
+            name: Function::ToString,
+            arguments: vec![Expr::Wildcard],
+        }),
+        op: BinaryOp::RegexMatch,
+        right: Box::new(Expr::Literal {
+            value: Literal::String(".*suffix".into()),
+        }),
+    });
+    let error = db.execute_ir(&query, &json!({})).unwrap_err();
+    assert!(matches!(error, StoreError::InvalidQuery(_)));
+    assert!(error.to_string().contains("truncated"));
+}
