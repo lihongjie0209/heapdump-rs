@@ -2,6 +2,7 @@
 """Read-only full H2 parser-stage memory A/B; never a complete-import benchmark."""
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -31,6 +32,18 @@ def semantic(result):
         require('deferred_reference_warning'in item,'missing diagnostic slot')
         output.append({key:item[key]for key in ['objects','edges','object_sha256','edge_sha256','metadata_sha256','deferred_reference_warning']})
     return dict(header=result['header'],snapshots=output)
+
+
+def validate_measurement(result):
+    for key in ['scan_seconds','canonical_hash_seconds']:
+        value=result.get(key)
+        require(type(value)in(int,float) and math.isfinite(value) and value>=0,'invalid probe time')
+    rss=result.get('rss_after_scan',{})
+    require(all(type(rss.get(key))is int and rss[key]>0 for key in ['VmRSS_kib','VmHWM_kib']),'invalid probe RSS')
+    require(rss['VmHWM_kib']>=rss['VmRSS_kib'],'HWM smaller than current RSS')
+    for item in result['snapshots']:
+        require(type(item.get('object_capacity'))is int and item['object_capacity']>=item['objects'],'invalid object capacity')
+        require(type(item.get('edge_capacity'))is int and item['edge_capacity']>=item['edges'],'invalid edge capacity')
 
 
 def main():
@@ -91,7 +104,7 @@ def main():
                         except ProcessLookupError:pass
                         child.wait();record.update(exit_code=child.returncode,observed_wall_seconds=time.monotonic()-started)
                 require(child.returncode==0,'probe failed')
-                result=json.loads(Path(str(prefix)+'.stdout.json').read_text());signature=semantic(result)
+                result=json.loads(Path(str(prefix)+'.stdout.json').read_text());signature=semantic(result);validate_measurement(result)
                 require(result.get('packed_import')is(arm=='b'),'wrong probe feature/build')
                 expected=(80,40)if arm=='a'else(64,24)
                 require([(s['object_type_bytes'],s['edge_type_bytes'])for s in result['snapshots']]==[expected],'wrong fact layout')
