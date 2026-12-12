@@ -114,6 +114,7 @@ struct Engine<'a, S: ?Sized> {
     memory: usize,
     scanned: u64,
     patterns: BTreeMap<(bool, String), Regex>,
+    numeric_literals: [BTreeMap<String, Scalar>; 2],
 }
 impl<S: QuerySource + ?Sized> Engine<'_, S> {
     fn charge(&mut self, bytes: usize) -> Result<(), ExecutionError> {
@@ -130,6 +131,35 @@ impl<S: QuerySource + ?Sized> Engine<'_, S> {
     }
     fn release(&mut self, bytes: usize) {
         self.memory = self.memory.saturating_sub(bytes);
+    }
+    // Cache lazily, so invalid literals in untaken short-circuit branches keep
+    // their existing behavior. Integer and decimal spellings have separate keys.
+    fn numeric_literal(&mut self, text: &str, decimal: bool) -> Result<Scalar, ExecutionError> {
+        let index = usize::from(decimal);
+        if let Some(value) = self.numeric_literals[index].get(text) {
+            return Ok(value.clone());
+        }
+        let value = if decimal {
+            numeric::decimal(text)?;
+            Scalar::Decimal(text.to_owned())
+        } else {
+            if text.len() > 4096 {
+                return Err(ExecutionError::budget(
+                    "integer literal exceeds digit budget",
+                ));
+            }
+            let number = text.parse::<BigInt>().map_err(|_| {
+                ExecutionError::new(ExecutionErrorKind::InvalidQuery, "invalid integer literal")
+            })?;
+            numeric::exact(BigRational::from_integer(number), false)?
+        };
+        self.charge(
+            128usize
+                .saturating_add(text.len().saturating_mul(4))
+                .saturating_add(size(&value)),
+        )?;
+        self.numeric_literals[index].insert(text.to_owned(), value.clone());
+        Ok(value)
     }
     fn eval(
         &mut self,
@@ -163,24 +193,8 @@ impl<S: QuerySource + ?Sized> Engine<'_, S> {
                 Literal::Null => Scalar::Null,
                 Literal::Boolean(v) => Scalar::Boolean(*v),
                 Literal::String(v) => Scalar::Text(v.clone()),
-                Literal::Integer(v) => {
-                    if v.len() > 4096 {
-                        return Err(ExecutionError::budget(
-                            "integer literal exceeds digit budget",
-                        ));
-                    }
-                    let n = v.parse::<BigInt>().map_err(|_| {
-                        ExecutionError::new(
-                            ExecutionErrorKind::InvalidQuery,
-                            "invalid integer literal",
-                        )
-                    })?;
-                    numeric::exact(BigRational::from_integer(n), false)?
-                }
-                Literal::Decimal(v) => {
-                    numeric::decimal(v)?;
-                    Scalar::Decimal(v.clone())
-                }
+                Literal::Integer(v) => self.numeric_literal(v, false)?,
+                Literal::Decimal(v) => self.numeric_literal(v, true)?,
             },
             Expr::Unary { op, expression } => {
                 let value = self.eval(expression, row, group)?;
@@ -1020,6 +1034,7 @@ pub fn execute<S: QuerySource + ?Sized>(
         memory: 0,
         scanned: 0,
         patterns: BTreeMap::new(),
+        numeric_literals: [BTreeMap::new(), BTreeMap::new()],
     };
     let mut group_index: BTreeMap<Vec<Key>, usize> = BTreeMap::new();
     let mut groups = Vec::<Group>::new();
@@ -1214,4 +1229,99 @@ pub fn execute<S: QuerySource + ?Sized>(
         return Err(ExecutionError::budget("JSON output byte budget exceeded"));
     }
     Ok(output)
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod literal_cache_tests {
+    use super::*;
+    struct NoSource;
+    impl QuerySource for NoSource {
+        fn scan(
+            &self,
+            _: &heap_query::Source,
+        ) -> Result<crate::api::RowStream<'_>, ExecutionError> {
+            Err(ExecutionError::source("unused"))
+        }
+        fn property(&self, _: &QueryRow, _: &[String]) -> Result<Scalar, ExecutionError> {
+            Err(ExecutionError::source("unused"))
+        }
+    }
+    fn engine(context: &QueryContext) -> Engine<'_, NoSource> {
+        Engine {
+            source: &NoSource,
+            context,
+            memory: 0,
+            scanned: 0,
+            patterns: BTreeMap::new(),
+            numeric_literals: [BTreeMap::new(), BTreeMap::new()],
+        }
+    }
+    #[test]
+    fn numeric_cache_keeps_exact_types_and_charges_once_per_spelling() {
+        let context = QueryContext::default();
+        let mut e = engine(&context);
+        for (text, value) in [
+            ("-9223372036854775808", Scalar::Signed(i64::MIN)),
+            ("18446744073709551615", Scalar::Unsigned(u64::MAX)),
+            (
+                "18446744073709551616",
+                Scalar::Integer("18446744073709551616".parse().unwrap()),
+            ),
+        ] {
+            assert_eq!(e.numeric_literal(text, false).unwrap(), value);
+            let charged = e.memory;
+            for _ in 0..1000 {
+                assert_eq!(e.numeric_literal(text, false).unwrap(), value);
+            }
+            assert_eq!(e.memory, charged);
+        }
+        assert_eq!(e.numeric_literal("1", false).unwrap(), Scalar::Signed(1));
+        assert_eq!(
+            e.numeric_literal("1", true).unwrap(),
+            Scalar::Decimal("1".into())
+        );
+        assert_eq!(e.numeric_literals[0].len(), 4);
+        assert_eq!(e.numeric_literals[1].len(), 1);
+    }
+    #[test]
+    fn cache_is_lazy_budgeted_and_private_to_each_execution() {
+        let context = QueryContext {
+            max_memory_bytes: 160,
+            ..QueryContext::default()
+        };
+        let mut e = engine(&context);
+        let row = QueryRow {
+            columns: BTreeMap::new(),
+            object_address: None,
+            source_context: None,
+        };
+        let skipped = Expr::Binary {
+            op: B::And,
+            left: Box::new(Expr::Literal {
+                value: Literal::Boolean(false),
+            }),
+            right: Box::new(Expr::Literal {
+                value: Literal::Integer("invalid".into()),
+            }),
+        };
+        assert_eq!(
+            e.eval(&skipped, &row, None).unwrap(),
+            Scalar::Boolean(false)
+        );
+        assert!(e.numeric_literals.iter().all(BTreeMap::is_empty));
+        assert_eq!(
+            e.numeric_literal("1", false).unwrap_err().kind,
+            ExecutionErrorKind::Budget
+        );
+        assert!(e.numeric_literals.iter().all(BTreeMap::is_empty));
+        let normal = QueryContext::default();
+        let mut fresh = engine(&normal);
+        assert_eq!(
+            fresh.numeric_literal("invalid", false).unwrap_err().kind,
+            ExecutionErrorKind::InvalidQuery
+        );
+        assert!(fresh.numeric_literal(&"9".repeat(4097), false).is_err());
+        assert!(fresh.numeric_literals.iter().all(BTreeMap::is_empty));
+    }
 }
