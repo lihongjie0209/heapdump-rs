@@ -196,7 +196,8 @@ fn fixture() -> Fixture {
 #[test]
 fn reopen_without_source_preserves_exact_payload_and_paged_indexes() {
     let f = fixture();
-    let file = SnapshotFile::create(&f.destination, &f.source, &f.sha, &f.dump, &|| false).unwrap();
+    let file =
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap();
     drop(file);
     fs::remove_file(&f.source).unwrap();
     let file = SnapshotFile::open(&f.destination).unwrap();
@@ -263,7 +264,8 @@ fn snapshot_identity_and_no_overwrite() {
     let mut second = f.dump.snapshots[0].clone();
     second.edges.clear();
     f.dump.snapshots.push(second);
-    let file = SnapshotFile::create(&f.destination, &f.source, &f.sha, &f.dump, &|| false).unwrap();
+    let file =
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap();
     assert_eq!(file.metadata().snapshot_count, 2);
     assert_eq!(
         file.snapshot(1)
@@ -279,7 +281,9 @@ fn snapshot_identity_and_no_overwrite() {
             .unwrap(),
         3
     );
-    assert!(SnapshotFile::create(&f.destination, &f.source, &f.sha, &f.dump, &|| false).is_err());
+    assert!(
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).is_err()
+    );
     assert_eq!(
         SnapshotFile::open(&f.destination)
             .unwrap()
@@ -293,7 +297,7 @@ fn cancellation_and_invalid_import_leave_no_file_or_temporary() {
     let f = fixture();
     let calls = Cell::new(0);
     assert!(matches!(
-        SnapshotFile::create(&f.destination, &f.source, &f.sha, &f.dump, &|| {
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| {
             let n = calls.get();
             calls.set(n + 1);
             n >= 3
@@ -302,22 +306,30 @@ fn cancellation_and_invalid_import_leave_no_file_or_temporary() {
     ));
     assert!(!f.destination.exists());
     assert_eq!(fs::read_dir(&f.dir).unwrap().count(), 1);
-    assert!(SnapshotFile::create(&f.destination, &f.source, "bad", &f.dump, &|| false).is_err());
+    assert!(
+        SnapshotFile::create(&f.destination, &f.source, "bad", f.dump.clone(), &|| false).is_err()
+    );
     assert!(!f.destination.exists());
     let mut dump = f.dump.clone();
     dump.snapshots[0].objects[0].payload_len = u64::MAX;
-    assert!(SnapshotFile::create(&f.destination, &f.source, &f.sha, &dump, &|| false).is_err());
+    assert!(
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, dump.clone(), &|| false).is_err()
+    );
     assert!(!f.destination.exists());
     dump = f.dump.clone();
     let duplicate = dump.snapshots[0].objects[0].clone();
     dump.snapshots[0].objects.push(duplicate);
-    assert!(SnapshotFile::create(&f.destination, &f.source, &f.sha, &dump, &|| false).is_err());
+    assert!(
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, dump.clone(), &|| false).is_err()
+    );
     assert_eq!(fs::read_dir(&f.dir).unwrap().count(), 1);
 }
 #[test]
 fn rejects_truncation_version_checksum_and_forged_section_bounds() {
     let f = fixture();
-    drop(SnapshotFile::create(&f.destination, &f.source, &f.sha, &f.dump, &|| false).unwrap());
+    drop(
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap(),
+    );
     let original = fs::read(&f.destination).unwrap();
     fs::write(&f.destination, &original[..original.len() - 1]).unwrap();
     assert!(SnapshotFile::open(&f.destination).is_err());
@@ -403,7 +415,7 @@ fn compact_scan_to_reopened_container_matches_parser_oracle() {
     let sha = format!("{:x}", Sha256::digest(&bytes));
     let dump = heap_parser::compact::scan_file_with_control(&f.source, &|| false).unwrap();
     let legacy = heap_parser::parse_file(&f.source).unwrap();
-    drop(SnapshotFile::create(&f.destination, &f.source, &sha, &dump, &|| false).unwrap());
+    drop(SnapshotFile::create(&f.destination, &f.source, &sha, dump.clone(), &|| false).unwrap());
     fs::remove_file(&f.source).unwrap();
     let reopened = SnapshotFile::open(&f.destination).unwrap();
     let s = reopened.snapshot(0).unwrap();
@@ -473,7 +485,8 @@ fn large_payload_pages_cross_cache_boundaries_without_source() {
         primitive_type: Some(10),
         shallow_size: 1200016,
     }];
-    let file = SnapshotFile::create(&f.destination, &f.source, &f.sha, &f.dump, &|| false).unwrap();
+    let file =
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap();
     fs::remove_file(&f.source).unwrap();
     let s = file.snapshot(0).unwrap();
     let histogram = s.histogram().unwrap();
@@ -507,7 +520,7 @@ fn cancellation_at_every_build_checkpoint_never_publishes_partial_file() {
     let f = fixture();
     let calls = Cell::new(0);
     drop(
-        SnapshotFile::create(&f.destination, &f.source, &f.sha, &f.dump, &|| {
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| {
             calls.set(calls.get() + 1);
             false
         })
@@ -516,11 +529,12 @@ fn cancellation_at_every_build_checkpoint_never_publishes_partial_file() {
     fs::remove_file(&f.destination).unwrap();
     for stop in 0..calls.get() {
         let current = Cell::new(0);
-        let result = SnapshotFile::create(&f.destination, &f.source, &f.sha, &f.dump, &|| {
-            let count = current.get();
-            current.set(count + 1);
-            count >= stop
-        });
+        let result =
+            SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| {
+                let count = current.get();
+                current.set(count + 1);
+                count >= stop
+            });
         assert!(
             matches!(result, Err(SnapshotError::Cancelled)),
             "checkpoint {stop}"
@@ -573,7 +587,8 @@ fn graph_and_analysis_control_cancel_before_and_during_dense_work() {
     snapshot.metadata.layouts.insert(900, vec![]);
     snapshot.metadata.roots.truncate(1);
     snapshot.metadata.roots[0].object_id = 1;
-    let file = SnapshotFile::create(&f.destination, &f.source, &f.sha, &f.dump, &|| false).unwrap();
+    let file =
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap();
     let view = file.snapshot(0).unwrap();
     assert!(matches!(
         view.graph_with_control(false, &|| true),
@@ -648,7 +663,8 @@ fn high_indegree_pages_seek_raw_ordinals_and_preserve_weak_parallel_edges() {
             },
         })
         .collect();
-    let file = SnapshotFile::create(&f.destination, &f.source, &f.sha, &f.dump, &|| false).unwrap();
+    let file =
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap();
     let view = file.snapshot(0).unwrap();
     let target = view.find_object(BIG).unwrap().unwrap();
     assert_eq!(view.reference_count(target, true, true).unwrap(), 20000);
@@ -724,7 +740,8 @@ fn field_labels_preserve_declaring_classes_for_hidden_and_static_fields() {
     let mut missing = snapshot.clone();
     missing.metadata.classes.remove(&800);
     f.dump.snapshots.push(missing);
-    let file = SnapshotFile::create(&f.destination, &f.source, &f.sha, &f.dump, &|| false).unwrap();
+    let file =
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap();
     let view = file.snapshot(0).unwrap();
     let derived = EdgeFact {
         source: BIG,
@@ -767,7 +784,9 @@ fn field_labels_preserve_declaring_classes_for_hidden_and_static_fields() {
 #[test]
 fn native_format_remains_byte_exact_for_reference_fixture() {
     let f = fixture();
-    drop(SnapshotFile::create(&f.destination, &f.source, &f.sha, &f.dump, &|| false).unwrap());
+    drop(
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap(),
+    );
     let bytes = fs::read(&f.destination).unwrap();
     let sha = format!("{:x}", Sha256::digest(&bytes));
     // Captured with the pre-W1 writer at 69d59ef. This covers the embedded
@@ -776,4 +795,26 @@ fn native_format_remains_byte_exact_for_reference_fixture() {
         sha,
         "a503a31973125e0fdd05fa2ade5189262858b94c0a6439e3d01a78f25479ce26"
     );
+}
+
+#[test]
+fn owned_creation_supports_empty_snapshot_indexes() {
+    let f = fixture();
+    let dump = CompactDump {
+        header: f.dump.header.clone(),
+        snapshots: vec![CompactSnapshot::default()],
+    };
+    let file = SnapshotFile::create(&f.destination, &f.source, &f.sha, dump, &|| false).unwrap();
+    let view = file.snapshot(0).unwrap();
+    assert_eq!(view.object_count(), 0);
+    assert_eq!(view.edge_count(), 0);
+    assert!(view.objects(0, 1).unwrap().is_empty());
+    assert!(view.edges(0, 1).unwrap().is_empty());
+    assert!(view.find_object(0).unwrap().is_none());
+    let graph = view.graph(false).unwrap();
+    assert_eq!(graph.out_offsets, vec![0]);
+    assert_eq!(graph.in_offsets, vec![0]);
+    assert!(view.analysis(false).unwrap().reachable.is_empty());
+    assert!(view.analysis(true).unwrap().reachable.is_empty());
+    assert!(view.histogram().unwrap().is_empty());
 }

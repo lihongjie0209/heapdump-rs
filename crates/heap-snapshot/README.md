@@ -36,6 +36,18 @@ and therefore allocate memory proportional to the requested graph. All-policy re
 Strong-only reference pagination currently scans preceding adjacency entries to
 count policy-filtered offsets. There is no unbounded decoded-object cache.
 
+`SnapshotFile::create` consumes `CompactDump`; callers transfer ownership rather
+than retain an extra copy. Within each snapshot, objects are sorted in place,
+encoded, counted for the histogram and reduced to dense scalar columns, then the
+object facts are released before allocating the address map. Raw edges are
+encoded in original order and mapped once per endpoint into a construction-only
+buffer of at most 12 bytes per edge. Raw edge facts and the address map are
+released before building CSR. The same mapped endpoints build raw reference
+indexes and the strong graph; raw CSR staging is released before the strong CSR,
+and mapped endpoints/cursors are released before dominator analysis. Class-level
+metadata is moved into the directory. Persisted section order and encoding are
+unchanged; a complete-file byte signature regression covers that contract.
+
 Creation uses compact in-memory facts, dense maps and CSR construction buffers;
 external sorting and bit packing are not implemented. This is a vertical R0,
 not a claim of MAT performance parity. The JSON directory is limited to 256 MiB.

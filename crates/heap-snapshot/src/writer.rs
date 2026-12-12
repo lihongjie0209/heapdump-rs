@@ -25,7 +25,7 @@ impl SnapshotFile {
         path: &Path,
         source: &Path,
         sha: &str,
-        dump: &CompactDump,
+        dump: CompactDump,
         cancel: &dyn Fn() -> bool,
     ) -> Result<Self> {
         check(cancel)?;
@@ -102,7 +102,7 @@ impl SnapshotFile {
         };
         let mut directory = Directory {
             metadata,
-            header: dump.header.clone(),
+            header: dump.header,
             raw: Section {
                 offset: HEADER_SIZE,
                 count: source_size,
@@ -110,7 +110,7 @@ impl SnapshotFile {
             },
             snapshots: Vec::new(),
         };
-        for snapshot in &dump.snapshots {
+        for snapshot in dump.snapshots {
             check(cancel)?;
             directory
                 .snapshots
@@ -156,106 +156,62 @@ impl SnapshotFile {
         Ok(reopened)
     }
 }
+/// Dense endpoints are construction-only. The persisted edge retains both raw
+/// addresses, origin and strength, including dangling and parallel references.
+#[derive(Clone, Copy)]
+struct MappedEdge {
+    source: u32,
+    target: u32,
+    strength: EdgeStrength,
+}
+const UNKNOWN: u32 = u32::MAX;
+const BUILD_STEP: usize = 4096;
 fn write_snapshot(
     file: &mut BufWriter<File>,
-    snapshot: &CompactSnapshot,
+    snapshot: CompactSnapshot,
     source_size: u64,
     cancel: &dyn Fn() -> bool,
 ) -> Result<SnapshotDirectory> {
-    let mut objects: Vec<&ObjectFact> = snapshot.objects.iter().collect();
-    objects.sort_unstable_by_key(|o| o.address);
-    if objects.len() >= u32::MAX as usize {
+    let CompactSnapshot {
+        mut metadata,
+        mut objects,
+        edges,
+    } = snapshot;
+    let n = objects.len();
+    if n >= u32::MAX as usize {
         return Err(invalid("snapshot exceeds dense u32 object capacity"));
     }
+    check(cancel)?;
+    objects.sort_unstable_by_key(|o| o.address);
+    check(cancel)?;
+    let mut graph = DenseGraph {
+        addresses: Vec::with_capacity(n),
+        shallow_sizes: Vec::with_capacity(n),
+        ..DenseGraph::default()
+    };
+    let mut histogram = BTreeMap::<(Option<u64>, Option<u8>, u8), (u64, u64)>::new();
+    let mut unknown_count = 0u64;
     let mut previous = None;
-    for o in &objects {
-        if o.address == 0 || previous == Some(o.address) {
+    let object_section = section(file, n as u64, OBJECT_SIZE)?;
+    for (index, object) in objects.iter().enumerate() {
+        if index % BUILD_STEP == 0 {
+            check(cancel)?;
+        }
+        if object.address == 0 || previous == Some(object.address) {
             return Err(invalid("duplicate or null object address"));
         }
-        previous = Some(o.address);
-        if o.record_offset >= source_size
-            || o.payload_offset
-                .checked_add(o.payload_len)
+        previous = Some(object.address);
+        if object.record_offset >= source_size
+            || object
+                .payload_offset
+                .checked_add(object.payload_len)
                 .is_none_or(|end| end > source_size)
         {
             return Err(invalid("object payload lies outside source"));
         }
-    }
-    let ids: HashMap<u64, u32> = objects
-        .iter()
-        .enumerate()
-        .map(|(i, o)| (o.address, i as u32))
-        .collect();
-    let n = objects.len();
-    let mut out_counts = vec![0u64; n + 1];
-    let mut in_counts = vec![0u64; n + 1];
-    let mut dangling = 0u64;
-    for (index, edge) in snapshot.edges.iter().enumerate() {
-        if index % 65536 == 0 {
-            check(cancel)?;
-        }
-        let source = ids.get(&edge.source).copied();
-        let target = ids.get(&edge.target).copied();
-        if let Some(id) = source {
-            out_counts[id as usize + 1] += 1;
-        }
-        if let Some(id) = target {
-            in_counts[id as usize + 1] += 1;
-        }
-        if source.is_none() || target.is_none() {
-            dangling += 1;
-        }
-    }
-    for i in 0..n {
-        out_counts[i + 1] += out_counts[i];
-        in_counts[i + 1] += in_counts[i];
-    }
-    let mut out_edges =
-        vec![0; usize::try_from(out_counts[n]).map_err(|_| invalid("CSR too large"))?];
-    let mut in_edges =
-        vec![0; usize::try_from(in_counts[n]).map_err(|_| invalid("CSR too large"))?];
-    let mut oc = out_counts.clone();
-    let mut ic = in_counts.clone();
-    for (index, edge) in snapshot.edges.iter().enumerate() {
-        if index % 65536 == 0 {
-            check(cancel)?;
-        }
-        if let Some(&id) = ids.get(&edge.source) {
-            out_edges[oc[id as usize] as usize] = index as u64;
-            oc[id as usize] += 1;
-        }
-        if let Some(&id) = ids.get(&edge.target) {
-            in_edges[ic[id as usize] as usize] = index as u64;
-            ic[id as usize] += 1;
-        }
-    }
-    let object_section = section(file, objects.len() as u64, OBJECT_SIZE)?;
-    for (i, o) in objects.iter().enumerate() {
-        if i % 65536 == 0 {
-            check(cancel)?;
-        }
-        file.write_all(&encode_object(o))?;
-    }
-    let edge_section = section(file, snapshot.edges.len() as u64, EDGE_SIZE)?;
-    for (i, edge) in snapshot.edges.iter().enumerate() {
-        if i % 65536 == 0 {
-            check(cancel)?;
-        }
-        file.write_all(&encode_edge(edge))?;
-    }
-    let out_offsets = write_numbers(file, &out_counts, cancel)?;
-    let out_body = write_numbers(file, &out_edges, cancel)?;
-    let in_offsets = write_numbers(file, &in_counts, cancel)?;
-    let in_body = write_numbers(file, &in_edges, cancel)?;
-    // Raw adjacency is durable; its bodies and construction cursors are no
-    // longer needed while allocating the strong-policy graph and LT scratch.
-    drop(out_edges);
-    drop(in_edges);
-    drop(oc);
-    drop(ic);
-    let mut histogram = BTreeMap::<(Option<u64>, Option<u8>, u8), (u64, u64)>::new();
-    let mut unknown_count = 0u64;
-    for object in &objects {
+        file.write_all(&encode_object(object))?;
+        graph.addresses.push(object.address);
+        graph.shallow_sizes.push(object.shallow_size);
         let unknown = object.class_address.is_none();
         if unknown {
             unknown_count += 1;
@@ -283,12 +239,180 @@ fn write_snapshot(
             .checked_add(object.shallow_size)
             .ok_or_else(|| invalid("histogram size overflow"))?;
     }
+    // Release parser facts before allocating the address map. Only dense scalar
+    // columns and class-level metadata survive this phase.
+    drop(objects);
+    let mut ids = HashMap::with_capacity(n);
+    for (index, &address) in graph.addresses.iter().enumerate() {
+        if index % BUILD_STEP == 0 {
+            check(cancel)?;
+        }
+        ids.insert(address, index as u32);
+    }
+    let edge_section = section(file, edges.len() as u64, EDGE_SIZE)?;
+    let mut mapped = Vec::with_capacity(edges.len());
+    let mut dangling = 0u64;
+    for (index, edge) in edges.iter().enumerate() {
+        if index % BUILD_STEP == 0 {
+            check(cancel)?;
+        }
+        file.write_all(&encode_edge(edge))?;
+        let source = ids.get(&edge.source).copied().unwrap_or(UNKNOWN);
+        let target = ids.get(&edge.target).copied().unwrap_or(UNKNOWN);
+        if source == UNKNOWN || target == UNKNOWN {
+            dangling += 1;
+        }
+        mapped.push(MappedEdge {
+            source,
+            target,
+            strength: edge.strength,
+        });
+    }
+    drop(edges);
+    let mut missing_roots = 0usize;
+    for (index, root) in metadata.roots.iter().enumerate() {
+        if index % BUILD_STEP == 0 {
+            check(cancel)?;
+        }
+        if root.kind == "unreachable" {
+            continue;
+        }
+        if let Some(&id) = ids.get(&root.object_id) {
+            graph.roots.push(id);
+        } else {
+            missing_roots += 1;
+        }
+    }
+    drop(ids);
+    let mut out_counts = vec![0u64; n + 1];
+    let mut in_counts = vec![0u64; n + 1];
+    for (index, edge) in mapped.iter().enumerate() {
+        if index % BUILD_STEP == 0 {
+            check(cancel)?;
+        }
+        if edge.source != UNKNOWN {
+            out_counts[edge.source as usize + 1] += 1;
+        }
+        if edge.target != UNKNOWN {
+            in_counts[edge.target as usize + 1] += 1;
+        }
+    }
+    for i in 0..n {
+        if i % BUILD_STEP == 0 {
+            check(cancel)?;
+        }
+        out_counts[i + 1] += out_counts[i];
+        in_counts[i + 1] += in_counts[i];
+    }
+    let mut out_edges =
+        vec![0; usize::try_from(out_counts[n]).map_err(|_| invalid("CSR too large"))?];
+    let mut in_edges =
+        vec![0; usize::try_from(in_counts[n]).map_err(|_| invalid("CSR too large"))?];
+    let mut oc = out_counts.clone();
+    let mut ic = in_counts.clone();
+    for (index, edge) in mapped.iter().enumerate() {
+        if index % BUILD_STEP == 0 {
+            check(cancel)?;
+        }
+        if edge.source != UNKNOWN {
+            let cursor = &mut oc[edge.source as usize];
+            out_edges[*cursor as usize] = index as u64;
+            *cursor += 1;
+        }
+        if edge.target != UNKNOWN {
+            let cursor = &mut ic[edge.target as usize];
+            in_edges[*cursor as usize] = index as u64;
+            *cursor += 1;
+        }
+    }
+    let out_offsets = write_numbers(file, &out_counts, cancel)?;
+    let out_body = write_numbers(file, &out_edges, cancel)?;
+    let in_offsets = write_numbers(file, &in_counts, cancel)?;
+    let in_body = write_numbers(file, &in_edges, cancel)?;
+    drop(out_edges);
+    drop(in_edges);
+    drop(oc);
+    drop(ic);
+    out_counts.fill(0);
+    in_counts.fill(0);
+    graph.out_offsets = out_counts;
+    graph.in_offsets = in_counts;
+    for (index, edge) in mapped.iter().enumerate() {
+        if index % BUILD_STEP == 0 {
+            check(cancel)?;
+        }
+        if edge.strength == EdgeStrength::Strong && edge.source != UNKNOWN && edge.target != UNKNOWN
+        {
+            graph.out_offsets[edge.source as usize + 1] += 1;
+            graph.in_offsets[edge.target as usize + 1] += 1;
+        }
+    }
+    for i in 0..n {
+        if i % BUILD_STEP == 0 {
+            check(cancel)?;
+        }
+        graph.out_offsets[i + 1] += graph.out_offsets[i];
+        graph.in_offsets[i + 1] += graph.in_offsets[i];
+    }
+    let strong =
+        usize::try_from(graph.out_offsets[n]).map_err(|_| invalid("strong CSR too large"))?;
+    graph.out_targets = vec![0; strong];
+    graph.in_sources = vec![0; strong];
+    let mut oc = graph.out_offsets.clone();
+    let mut ic = graph.in_offsets.clone();
+    for (index, edge) in mapped.iter().enumerate() {
+        if index % BUILD_STEP == 0 {
+            check(cancel)?;
+        }
+        if edge.strength == EdgeStrength::Strong && edge.source != UNKNOWN && edge.target != UNKNOWN
+        {
+            let cursor = &mut oc[edge.source as usize];
+            graph.out_targets[*cursor as usize] = edge.target;
+            *cursor += 1;
+            let cursor = &mut ic[edge.target as usize];
+            graph.in_sources[*cursor as usize] = edge.source;
+            *cursor += 1;
+        }
+    }
+    drop(mapped);
+    drop(oc);
+    drop(ic);
+    check(cancel)?;
+    let mut analysis = heap_analyzer::analyze_dense(&graph, cancel).map_err(|error| {
+        if matches!(error, heap_analyzer::AnalysisError::Cancelled) {
+            crate::SnapshotError::Cancelled
+        } else {
+            crate::SnapshotError::Analysis(error)
+        }
+    })?;
+    if dangling != 0 {
+        analysis.warnings.push(format!("{dangling} dangling reference(s) retained in reference indexes and excluded from analysis"));
+    }
+    if missing_roots != 0 {
+        analysis.warnings.push(format!(
+            "{missing_roots} missing root object(s) excluded from analysis"
+        ));
+    }
+    let analysis_section = section(file, n as u64, ANALYSIS_SIZE)?;
+    for i in 0..n {
+        if i % BUILD_STEP == 0 {
+            check(cancel)?;
+        }
+        let mut b = [0; 16];
+        b[..4].copy_from_slice(
+            &analysis.immediate_dominators[i]
+                .unwrap_or(u32::MAX)
+                .to_le_bytes(),
+        );
+        b[4] = u8::from(analysis.reachable[i]);
+        b[8..16].copy_from_slice(&analysis.retained_sizes[i].unwrap_or(0).to_le_bytes());
+        file.write_all(&b)?;
+    }
     let mut histogram: Vec<HistogramRow> = histogram
         .into_iter()
         .map(|((class, primitive, kind), (count, shallow_size))| {
             let class_name = match class {
-                Some(id) => snapshot
-                    .metadata
+                Some(id) => metadata
                     .classes
                     .get(&id)
                     .map(|c| c.name.clone())
@@ -327,90 +451,6 @@ fn write_snapshot(
             .then(a.class_id.cmp(&b.class_id))
             .then(a.class_name.cmp(&b.class_name))
     });
-    out_counts.fill(0);
-    in_counts.fill(0);
-    // Reuse policy-filtered CSR, without copying strings or decoding fields.
-    let mut graph = DenseGraph {
-        addresses: objects.iter().map(|o| o.address).collect(),
-        shallow_sizes: objects.iter().map(|o| o.shallow_size).collect(),
-        out_offsets: out_counts,
-        in_offsets: in_counts,
-        ..DenseGraph::default()
-    };
-    drop(objects);
-    let mut pairs = Vec::new();
-    for (i, e) in snapshot.edges.iter().enumerate() {
-        if i % 65536 == 0 {
-            check(cancel)?;
-        }
-        if e.strength == EdgeStrength::Strong
-            && let (Some(&s), Some(&t)) = (ids.get(&e.source), ids.get(&e.target))
-        {
-            graph.out_offsets[s as usize + 1] += 1;
-            graph.in_offsets[t as usize + 1] += 1;
-            pairs.push((s, t));
-        }
-    }
-    for i in 0..n {
-        graph.out_offsets[i + 1] += graph.out_offsets[i];
-        graph.in_offsets[i + 1] += graph.in_offsets[i];
-    }
-    graph.out_targets = vec![0; pairs.len()];
-    graph.in_sources = vec![0; pairs.len()];
-    let mut oc = graph.out_offsets.clone();
-    let mut ic = graph.in_offsets.clone();
-    for (s, t) in pairs {
-        graph.out_targets[oc[s as usize] as usize] = t;
-        oc[s as usize] += 1;
-        graph.in_sources[ic[t as usize] as usize] = s;
-        ic[t as usize] += 1;
-    }
-    drop(oc);
-    drop(ic);
-    let mut missing_roots = 0usize;
-    for root in &snapshot.metadata.roots {
-        if root.kind == "unreachable" {
-            continue;
-        }
-        if let Some(&id) = ids.get(&root.object_id) {
-            graph.roots.push(id);
-        } else {
-            missing_roots += 1;
-        }
-    }
-    drop(ids);
-    check(cancel)?;
-    let mut analysis = heap_analyzer::analyze_dense(&graph, cancel).map_err(|error| {
-        if matches!(error, heap_analyzer::AnalysisError::Cancelled) {
-            crate::SnapshotError::Cancelled
-        } else {
-            crate::SnapshotError::Analysis(error)
-        }
-    })?;
-    if dangling != 0 {
-        analysis.warnings.push(format!("{dangling} dangling reference(s) retained in reference indexes and excluded from analysis"));
-    }
-    if missing_roots != 0 {
-        analysis.warnings.push(format!(
-            "{missing_roots} missing root object(s) excluded from analysis"
-        ));
-    }
-    let analysis_section = section(file, n as u64, ANALYSIS_SIZE)?;
-    for i in 0..n {
-        if i % 65536 == 0 {
-            check(cancel)?;
-        }
-        let mut b = [0; 16];
-        b[..4].copy_from_slice(
-            &analysis.immediate_dominators[i]
-                .unwrap_or(u32::MAX)
-                .to_le_bytes(),
-        );
-        b[4] = u8::from(analysis.reachable[i]);
-        b[8..16].copy_from_slice(&analysis.retained_sizes[i].unwrap_or(0).to_le_bytes());
-        file.write_all(&b)?;
-    }
-    let mut metadata = snapshot.metadata.clone();
     if unknown_count != 0 {
         metadata.warnings.push(format!("{unknown_count} object(s) have unknown class identity; histogram class_id 0 is a sentinel, primitive array names describe element type only"));
     }
@@ -449,4 +489,15 @@ fn write_numbers(
         file.write_all(&v.to_le_bytes())?;
     }
     Ok(section)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::MappedEdge;
+    #[test]
+    fn mapped_endpoints_stay_within_twelve_bytes_per_raw_edge() {
+        // This construction-only buffer replaces raw EdgeFact values before CSR
+        // allocation. Growing it to raw-address width defeats that memory bound.
+        assert!(std::mem::size_of::<MappedEdge>() <= 12);
+    }
 }
