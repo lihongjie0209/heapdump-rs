@@ -29,6 +29,7 @@ impl Memory {
                         ),
                     ]),
                     object_address: Some(i as u64 + 1),
+                    source_context: None,
                 })
                 .collect(),
             visited: Cell::new(0),
@@ -526,6 +527,7 @@ impl QuerySource for LazyFields {
         Ok(Box::new((1..1001).rev().map(|id| {
             Ok(QueryRow {
                 object_address: Some(id),
+                source_context: None,
                 columns: BTreeMap::new(),
             })
         })))
@@ -633,4 +635,98 @@ fn streaming_scan_cancel_and_arithmetic_errors_never_return_partial_success() {
         run(&source, "SELECT x / 8 AS exact FROM objects")["items"],
         json!([{"exact":"0.125"}])
     );
+}
+
+struct OpaqueRows {
+    count: u64,
+    wildcard_calls: Cell<usize>,
+}
+impl QuerySource for OpaqueRows {
+    fn scan(&self, _: &Source) -> Result<RowStream<'_>, ExecutionError> {
+        Ok(Box::new((1..=self.count).rev().map(|id| {
+            Ok(QueryRow {
+                object_address: Some(id),
+                columns: BTreeMap::new(),
+                // All high bits are deliberately legal to this generic adapter.
+                source_context: Some(u64::MAX - id),
+            })
+        })))
+    }
+    fn property(&self, row: &QueryRow, path: &[String]) -> Result<Scalar, ExecutionError> {
+        let id = row
+            .object_address
+            .ok_or_else(|| ExecutionError::source("missing identity"))?;
+        if row.source_context != Some(u64::MAX - id) {
+            return Err(ExecutionError::source("opaque context was not preserved"));
+        }
+        match path {
+            [name] if name == "x" => Ok(Scalar::Unsigned(id)),
+            _ => Err(ExecutionError::source("missing column")),
+        }
+    }
+    fn wildcard(&self, row: &QueryRow) -> Result<BTreeMap<String, Scalar>, ExecutionError> {
+        self.wildcard_calls.set(self.wildcard_calls.get() + 1);
+        Ok(BTreeMap::from([(
+            "x".into(),
+            self.property(row, &["x".into()])?,
+        )]))
+    }
+}
+
+#[test]
+fn opaque_context_survives_deferred_sorted_rows_without_becoming_a_column() {
+    let source = OpaqueRows {
+        count: 1000,
+        wildcard_calls: Cell::new(0),
+    };
+    let query = parse_sql("SELECT * FROM objects ORDER BY x LIMIT 3").unwrap();
+    let result = execute(&source, &query, &QueryContext::default()).unwrap();
+    assert_eq!(result["items"], json!([{"x":"1"},{"x":"2"},{"x":"3"}]));
+    assert_eq!(source.wildcard_calls.get(), 3);
+    assert_eq!(result["scanned_rows"], "1000");
+    assert!(result.get("source_context").is_none());
+    let row = QueryRow {
+        source_context: Some(u64::MAX),
+        columns: BTreeMap::from([("visible".into(), Scalar::Boolean(true))]),
+        ..Default::default()
+    };
+    assert_eq!(Memory::new(Vec::new()).wildcard(&row).unwrap(), row.columns);
+    assert!(QueryRow::default().source_context.is_none());
+}
+
+#[test]
+fn retained_row_budget_accounts_for_the_opaque_context_field() {
+    let source = OpaqueRows {
+        count: 1,
+        wildcard_calls: Cell::new(0),
+    };
+    let query = parse_sql("SELECT x FROM objects ORDER BY x LIMIT 1 OFFSET 1").unwrap();
+    // One exact-integer sort key owns one numerator byte and one denominator
+    // byte. The old row's accounting would omit the newly carried Option<u64>.
+    let omitting_context =
+        1024 + 128 + 2 * 4 + std::mem::size_of::<QueryRow>() - std::mem::size_of::<Option<u64>>();
+    assert_eq!(
+        execute(
+            &source,
+            &query,
+            &QueryContext {
+                max_memory_bytes: omitting_context,
+                ..Default::default()
+            }
+        )
+        .unwrap_err()
+        .kind,
+        ExecutionErrorKind::Budget
+    );
+    let result = execute(
+        &source,
+        &query,
+        &QueryContext {
+            max_memory_bytes: omitting_context + std::mem::size_of::<Option<u64>>(),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(result["items"], json!([]));
+    assert_eq!(result["scanned_rows"], "1");
 }

@@ -25,6 +25,23 @@ fn source_error(error: impl std::fmt::Display) -> ExecutionError {
 fn invalid(message: impl Into<String>) -> ExecutionError {
     ExecutionError::new(ExecutionErrorKind::InvalidQuery, message)
 }
+const OBJECT_SOURCE_BIT: u64 = 1 << 32;
+fn object_scan_row(address: u64, dense: u32, object_source: bool) -> QueryRow {
+    QueryRow {
+        object_address: Some(address),
+        columns: BTreeMap::new(),
+        source_context: Some(u64::from(dense) | (u64::from(object_source) << 32)),
+    }
+}
+fn object_context(row: &QueryRow) -> std::result::Result<Option<(u32, bool)>, ExecutionError> {
+    let Some(context) = row.source_context else {
+        return Ok(None);
+    };
+    if context & !(u64::from(u32::MAX) | OBJECT_SOURCE_BIT) != 0 {
+        return Err(invalid("invalid native object source context"));
+    }
+    Ok(Some((context as u32, context & OBJECT_SOURCE_BIT != 0)))
+}
 
 pub(super) fn execute(
     file: &SnapshotFile,
@@ -114,17 +131,11 @@ impl NativeSource<'_> {
     ) -> std::result::Result<QueryRow, ExecutionError> {
         self.check_cancelled()?;
         let object = self.object_fact(id)?;
-        Ok(QueryRow {
-            object_address: Some(object.address),
-            columns: BTreeMap::from([
-                ("__dense".into(), Scalar::Unsigned(u64::from(id))),
-                ("__object_source".into(), Scalar::Boolean(object_source)),
-            ]),
-        })
+        Ok(object_scan_row(object.address, id, object_source))
     }
     fn object(&self, row: &QueryRow) -> std::result::Result<(u32, ObjectFact), ExecutionError> {
-        let dense = match row.columns.get("__dense") {
-            Some(Scalar::Unsigned(dense)) => u32::try_from(*dense).map_err(source_error)?,
+        let dense = match object_context(row)? {
+            Some((dense, _)) => dense,
             _ => self
                 .view
                 .find_object(
@@ -134,7 +145,13 @@ impl NativeSource<'_> {
                 .map_err(source_error)?
                 .ok_or_else(|| invalid("object not found"))?,
         };
-        Ok((dense, self.object_fact(dense)?))
+        let fact = self.object_fact(dense)?;
+        if row.object_address != Some(fact.address) {
+            return Err(invalid(
+                "source object identity does not match its dense index",
+            ));
+        }
+        Ok((dense, fact))
     }
     fn all_fields(&self, dense: u32) -> std::result::Result<Vec<FieldValue>, ExecutionError> {
         self.check_cancelled()?;
@@ -427,6 +444,7 @@ impl QuerySource for NativeSource<'_> {
                 "classes" => Ok(Box::new(self.view.metadata().classes.values().map(|c| {
                     Ok(QueryRow {
                         object_address: None,
+                        source_context: None,
                         columns: BTreeMap::from([
                             (
                                 "snapshot_index".into(),
@@ -457,6 +475,7 @@ impl QuerySource for NativeSource<'_> {
                     |(seq, r)| {
                         Ok(QueryRow {
                             object_address: None,
+                            source_context: None,
                             columns: BTreeMap::from([
                                 (
                                     "snapshot_index".into(),
@@ -484,6 +503,7 @@ impl QuerySource for NativeSource<'_> {
                     Ok(Box::new(rows.into_iter().map(|r| {
                         Ok(QueryRow {
                             object_address: None,
+                            source_context: None,
                             columns: BTreeMap::from([
                                 (
                                     "snapshot_index".into(),
@@ -516,6 +536,7 @@ impl QuerySource for NativeSource<'_> {
                                     .unwrap_or(Scalar::Null);
                                 Ok(QueryRow {
                                     object_address: None,
+                                    source_context: None,
                                     columns: BTreeMap::from([
                                         (
                                             "snapshot_index".into(),
@@ -546,6 +567,7 @@ impl QuerySource for NativeSource<'_> {
                                 let row = {
                                     let row = QueryRow {
                                         object_address: None,
+                                        source_context: None,
                                         columns: BTreeMap::from([
                                             (
                                                 "snapshot_index".into(),
@@ -639,10 +661,8 @@ impl QuerySource for NativeSource<'_> {
                 .metadata_property(row, &path.join("."))?
                 .ok_or_else(|| ExecutionError::unsupported("unsupported metadata property"));
         }
-        let object_source = matches!(
-            row.columns.get("__object_source"),
-            Some(Scalar::Boolean(true))
-        );
+        let context = object_context(row)?;
+        let object_source = context.is_some_and(|(_, object_source)| object_source);
         if !object_source && path.len() == 1 {
             if let Some(value) = self.metadata_property(row, &path[0])? {
                 return Ok(value);
@@ -659,10 +679,7 @@ impl QuerySource for NativeSource<'_> {
             .ok_or_else(|| invalid("object context missing"))?;
         // The scanner already resolved the source. Reference hops still resolve
         // their own addresses; a source ID cannot be reused for a child object.
-        let source_dense = match row.columns.get("__dense") {
-            Some(Scalar::Unsigned(id)) => Some(u32::try_from(*id).map_err(source_error)?),
-            _ => None,
-        };
+        let source_dense = context.map(|(dense, _)| dense);
         for (index, name) in path.iter().enumerate() {
             let value = self.field(address, name, if index == 0 { source_dense } else { None })?;
             if index + 1 == path.len() {
@@ -880,4 +897,42 @@ fn scalar(value: &HeapValue) -> std::result::Result<Scalar, ExecutionError> {
         }
     };
     Ok(parsed)
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod context_tests {
+    use super::*;
+
+    #[test]
+    fn native_object_rows_use_no_internal_columns_and_preserve_full_addresses() {
+        for (dense, object_source, token) in [
+            (0, false, 0),
+            (0, true, 4294967296),
+            (u32::MAX, false, 4294967295),
+            (u32::MAX, true, 8589934591),
+        ] {
+            let row = object_scan_row(u64::MAX, dense, object_source);
+            assert!(row.columns.is_empty());
+            assert_eq!(row.object_address, Some(u64::MAX));
+            assert_eq!(row.source_context, Some(token));
+            assert_eq!(object_context(&row).unwrap(), Some((dense, object_source)));
+        }
+    }
+
+    #[test]
+    fn native_context_rejects_reserved_bits_and_allows_address_fallback() {
+        let mut row = QueryRow {
+            object_address: Some(u64::MAX),
+            ..Default::default()
+        };
+        assert_eq!(object_context(&row).unwrap(), None);
+        for bit in 33..64 {
+            row.source_context = Some(1 << bit);
+            assert_eq!(
+                object_context(&row).unwrap_err().kind,
+                ExecutionErrorKind::InvalidQuery
+            );
+        }
+    }
 }

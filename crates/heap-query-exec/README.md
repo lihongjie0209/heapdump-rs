@@ -1,11 +1,14 @@
-# Native query executor adapter contract (initial frozen API)
+# Native query executor adapter contract
 
 `execute(&impl QuerySource, &heap_query::Query, &QueryContext) -> Result<serde_json::Value, ExecutionError>`.
 No DuckDB/Java dependency. Root owns the native adapter, this crate owns evaluation.
 
 `QuerySource::scan(&Source) -> Result<RowStream<'_>, ExecutionError>` streams
 `Result<QueryRow, ExecutionError>`; `QueryRow` contains a cheap BTreeMap of logical
-columns plus optional u64 object_address. `property(&row, &[String])` lazily resolves
+columns plus optional u64 object_address and source_context. The latter is an
+adapter-defined opaque token: the interpreter only carries it with the row, never
+treats it as a logical column or serializes it. Its default is None. An adapter
+may therefore keep scan identity out of the allocated column map. `property(&row, &[String])` lazily resolves
 root metadata / 1..16 ordinary fields. `wildcard(&row)` defaults to columns.
 `to_string(&row, Option<&Scalar>)` must return complete decoded display or error;
 None means current source object. Explicit NULL propagates before adapter dispatch.
@@ -58,7 +61,8 @@ columns. SELECT * returns adapter wildcard fields.
   snapshots/refs. Adapters should also honor cancellation during long internal
   filtering before yielding a row. The engine checks cancellation between rows,
   expression evaluations, aggregate results and serialization of output rows.
-- Retained memory is conservatively accounted (collection/node overhead and
+- Retained ordered rows include `size_of::<QueryRow>()`, covering the opaque
+  context field even when None. Retained memory is conservatively accounted (collection/node overhead and
   payloads); it is not an OS allocator/RSS hard limit. One source row and temporary
   expressions are evaluated at a time. Adapters remain responsible for bounded
   individual row/value construction. Each compiled pattern reserves 2 MiB of

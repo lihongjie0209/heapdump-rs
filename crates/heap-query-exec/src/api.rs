@@ -29,6 +29,9 @@ pub enum Scalar {
 pub struct QueryRow {
     pub columns: BTreeMap<String, Scalar>,
     pub object_address: Option<u64>,
+    /// Adapter-defined opaque scan identity. The interpreter only carries this
+    /// token with the row; it is never a column or part of serialized output.
+    pub source_context: Option<u64>,
 }
 
 pub type RowStream<'a> = Box<dyn Iterator<Item = Result<QueryRow, ExecutionError>> + 'a>;

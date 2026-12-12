@@ -57,6 +57,7 @@ impl QuerySource for Generated {
             Ok(QueryRow {
                 columns: BTreeMap::new(),
                 object_address: Some(index + 1),
+                source_context: None,
             })
         })))
     }

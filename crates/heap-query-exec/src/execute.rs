@@ -356,6 +356,7 @@ impl<S: QuerySource + ?Sized> Engine<'_, S> {
                             let target = QueryRow {
                                 object_address: address,
                                 columns: BTreeMap::new(),
+                                source_context: None,
                             };
                             if target.object_address.is_none() {
                                 return Err(ExecutionError::unsupported(
@@ -1120,6 +1121,7 @@ pub fn execute<S: QuerySource + ?Sized>(
             let next = if collector.ordered && !collector.distinct {
                 let keys = engine.sort_keys(query, &row, None)?;
                 let bytes = 1024
+                    + std::mem::size_of::<QueryRow>()
                     + row
                         .columns
                         .iter()

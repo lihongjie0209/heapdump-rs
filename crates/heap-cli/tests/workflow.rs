@@ -410,3 +410,56 @@ fn depth_limits_are_explicit_and_do_not_mean_unreachable() {
     assert_eq!(value["code"], "QUERY_TRUNCATED");
     assert_eq!(value["data"]["status"], "depth_limit");
 }
+
+#[test]
+fn opaque_object_context_preserves_wildcards_columns_and_reference_function_fallback() {
+    let h = Harness::new();
+    h.import();
+    fs::remove_file(&h.source).unwrap();
+    let oql = h.ok(&["query", "prod", "--oql", "SELECT * FROM example.Node"]);
+    let sql = h.ok(&[
+        "query",
+        "prod",
+        "--sql",
+        "SELECT * FROM objects WHERE class_name = 'example.Node' AND kind = 'instance'",
+    ]);
+    assert_eq!(oql["items"], sql["items"]);
+    for item in oql["items"].as_array().unwrap() {
+        for internal in ["source_context", "__dense", "__object_source"] {
+            assert!(item.get(internal).is_none());
+        }
+    }
+    let alias = h.ok(&[
+        "query",
+        "prod",
+        "--oql",
+        "SELECT n.number AS source_context FROM example.Node n ORDER BY n.number",
+    ]);
+    assert_eq!(
+        alias["items"],
+        serde_json::json!([{"source_context":"7"},{"source_context":"42"}])
+    );
+    let size = h.ok(&["object", "prod", "--id", &NODE.to_string()])["shallow_size"].clone();
+    let fallback = h.ok(&[
+        "query",
+        "prod",
+        "--oql",
+        "SELECT shallowSize(n.child) AS child_size FROM example.Node n ORDER BY n.number",
+    ]);
+    assert_eq!(
+        fallback["items"],
+        serde_json::json!([{"child_size":size},{"child_size":size}])
+    );
+    for table in ["refs", "roots", "histogram"] {
+        let data = h.ok(&[
+            "query",
+            "prod",
+            "--sql",
+            &format!("SELECT * FROM {table} LIMIT 1"),
+        ]);
+        for item in data["items"].as_array().unwrap() {
+            assert!(item.get("source_context").is_none());
+            assert!(item.get("__edgeindex").is_none());
+        }
+    }
+}
