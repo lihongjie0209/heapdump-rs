@@ -28,6 +28,20 @@ pub struct SnapshotView<'a> {
     pub(crate) file: &'a SnapshotFile,
     pub(crate) index: usize,
 }
+/// Validated object metadata bound to one file and snapshot. Construct only
+/// through SnapshotView::object_handle; raw field payloads are still validated.
+pub struct ObjectHandle<'a> {
+    view: SnapshotView<'a>,
+    fact: ObjectFact,
+}
+impl ObjectHandle<'_> {
+    pub fn fact(&self) -> &ObjectFact {
+        &self.fact
+    }
+    pub fn field_values(&self, start: u64, limit: usize) -> Result<Vec<FieldValue>> {
+        self.view.fields_from_fact(&self.fact, start, limit)
+    }
+}
 impl SnapshotFile {
     pub fn open(path: &Path) -> Result<Self> {
         let mut file = File::open(path)?;
@@ -200,7 +214,7 @@ impl SnapshotFile {
         Ok(output)
     }
 }
-impl SnapshotView<'_> {
+impl<'a> SnapshotView<'a> {
     fn dir(&self) -> &SnapshotDirectory {
         &self.file.directory.snapshots[self.index]
     }
@@ -268,6 +282,15 @@ impl SnapshotView<'_> {
     }
     pub fn object_count(&self) -> usize {
         self.dir().objects.count as usize
+    }
+    pub fn object_handle(&self, id: u32) -> Result<ObjectHandle<'a>> {
+        Ok(ObjectHandle {
+            view: SnapshotView {
+                file: self.file,
+                index: self.index,
+            },
+            fact: self.object(id)?,
+        })
     }
     pub fn object(&self, id: u32) -> Result<ObjectFact> {
         decode_object(
@@ -552,7 +575,15 @@ impl SnapshotView<'_> {
     }
     pub fn field_values(&self, id: u32, start: u64, limit: usize) -> Result<Vec<FieldValue>> {
         page_limit(limit)?;
-        let object = self.object(id)?;
+        self.object_handle(id)?.field_values(start, limit)
+    }
+    fn fields_from_fact(
+        &self,
+        object: &ObjectFact,
+        start: u64,
+        limit: usize,
+    ) -> Result<Vec<FieldValue>> {
+        page_limit(limit)?;
         let mut source = SectionReader {
             file: self.file,
             section: &self.file.directory.raw,
@@ -566,7 +597,7 @@ impl SnapshotView<'_> {
             &mut source,
             self.file.header(),
             self.metadata(),
-            &object,
+            object,
             start,
             limit,
         )?)

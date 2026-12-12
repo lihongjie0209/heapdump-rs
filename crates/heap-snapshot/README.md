@@ -85,3 +85,12 @@ including weak/parallel references, preserves the checked parser's exact warning
 text/order and validates the insertion position. Missing sources alone do not
 count as missing targets. Default checked imports and deferred imports with the
 same diagnostic produce identical V2 bytes.
+
+`object_handle(id)` returns an opaque file/snapshot-bound `ObjectHandle` with one
+validated `ObjectFact`. `fact()` borrows immutable metadata and `field_values()`
+reuses that metadata without another object-index decode. It still invokes the
+same raw field reader: HPROF tag/address/class/payload length/bounds/type checks
+and page errors remain in force. The handle has no public constructor or mutable
+fact access, accepts no caller-supplied facts, and borrows the file rather than a
+temporary view. The ordinary view method uses the same private payload helper.
+This read-only API changes neither serialized bytes nor graph/field semantics.

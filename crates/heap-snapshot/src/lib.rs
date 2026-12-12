@@ -4,7 +4,7 @@ mod format;
 mod reader;
 mod writer;
 
-pub use reader::{MAX_PAGE_ITEMS, SnapshotFile, SnapshotView};
+pub use reader::{MAX_PAGE_ITEMS, ObjectHandle, SnapshotFile, SnapshotView};
 use serde::{Deserialize, Serialize};
 
 /// Metadata shared by all snapshots in one self-contained file.

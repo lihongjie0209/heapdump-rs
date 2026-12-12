@@ -424,6 +424,12 @@ fn compact_scan_to_reopened_container_matches_parser_oracle() {
     for fact in &dump.snapshots[0].objects {
         let id = s.find_object(fact.address).unwrap().unwrap();
         assert_eq!(s.object(id).unwrap(), *fact);
+        let handle = s.object_handle(id).unwrap();
+        assert_eq!(handle.fact(), fact);
+        assert_eq!(
+            serde_json::to_value(handle.field_values(0, 100).unwrap()).unwrap(),
+            serde_json::to_value(s.field_values(id, 0, 100).unwrap()).unwrap()
+        );
         match fact.kind {
             ObjectKind::Class | ObjectKind::Instance => assert_eq!(
                 serde_json::to_value(s.field_values(id, 0, 100).unwrap()).unwrap(),
@@ -1279,4 +1285,194 @@ fn deferred_warning_invalid_slot_fails_typed_and_cancellation_cleans_up() {
         assert!(!f.destination.exists());
         assert_eq!(fs::read_dir(&f.dir).unwrap().count(), 1);
     }
+}
+
+fn object_handle_fixture() -> Fixture {
+    let mut f = fixture();
+    let mut bytes = fs::read(&f.source).unwrap();
+    let mut facts = Vec::new();
+    for (number, reference, max) in [(i64::MIN, u64::MAX, i64::MAX), (7, 0, -9)] {
+        let record = bytes.len() as u64;
+        bytes.push(0x21);
+        bytes.extend(BIG.to_be_bytes());
+        bytes.extend(0u32.to_be_bytes());
+        bytes.extend(900u64.to_be_bytes());
+        bytes.extend(32u32.to_be_bytes());
+        let payload = bytes.len() as u64;
+        bytes.extend(number.to_be_bytes());
+        bytes.extend(reference.to_be_bytes());
+        bytes.extend(max.to_be_bytes());
+        bytes.extend(0u64.to_be_bytes());
+        facts.push(ObjectFact {
+            address: BIG,
+            class_address: Some(900),
+            record_offset: record,
+            payload_offset: payload,
+            payload_len: 32,
+            array_len: None,
+            kind: ObjectKind::Instance,
+            primitive_type: None,
+            shallow_size: 48,
+        });
+    }
+    let snapshot = &mut f.dump.snapshots[0];
+    snapshot.objects.retain(|object| object.address != BIG);
+    snapshot.objects.push(facts[0].clone());
+    snapshot.edges.clear();
+    let mut base = snapshot.metadata.classes[&900].clone();
+    base.id = 800;
+    base.name = "Base".into();
+    snapshot.metadata.classes.insert(800, base);
+    snapshot.metadata.layouts.insert(
+        900,
+        vec![
+            FieldLayout {
+                declaring_class: 900,
+                name: "hidden".into(),
+                type_tag: 11,
+            },
+            FieldLayout {
+                declaring_class: 800,
+                name: "hidden".into(),
+                type_tag: 2,
+            },
+            FieldLayout {
+                declaring_class: 900,
+                name: "max".into(),
+                type_tag: 11,
+            },
+            FieldLayout {
+                declaring_class: 900,
+                name: "null".into(),
+                type_tag: 2,
+            },
+        ],
+    );
+    let mut second = snapshot.clone();
+    second.objects.retain(|object| object.address != BIG);
+    second.objects.push(facts[1].clone());
+    second.metadata.layouts.get_mut(&900).unwrap()[0].name = "second-hidden".into();
+    f.dump.snapshots.push(second);
+    fs::write(&f.source, &bytes).unwrap();
+    f.sha = format!("{:x}", Sha256::digest(&bytes));
+    f
+}
+#[test]
+fn opaque_object_handles_preserve_exact_fields_pages_and_snapshot_binding() {
+    let f = object_handle_fixture();
+    let file =
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap();
+    fs::remove_file(&f.source).unwrap();
+    // Returned handles borrow the file, not the temporary SnapshotView value.
+    let first = file.snapshot(0).unwrap().object_handle(2).unwrap();
+    let second = file.snapshot(1).unwrap().object_handle(2).unwrap();
+    assert_eq!(first.fact().address, BIG);
+    assert_eq!(second.fact().address, BIG);
+    assert_ne!(first.fact().record_offset, second.fact().record_offset);
+    let values = first.field_values(0, 10).unwrap();
+    assert_eq!(
+        values
+            .iter()
+            .map(|f| f.value.value.as_str())
+            .collect::<Vec<_>>(),
+        vec![
+            "-9223372036854775808",
+            "18446744073709551615",
+            "9223372036854775807",
+            "0"
+        ]
+    );
+    assert_eq!(values[0].name, "hidden");
+    assert_eq!(values[1].name, "hidden");
+    assert_eq!(values[0].declaring_class_id, 900);
+    assert_eq!(values[1].declaring_class_id, 800);
+    assert_eq!(second.field_values(0, 1).unwrap()[0].name, "second-hidden");
+    assert_eq!(
+        second
+            .field_values(0, 10)
+            .unwrap()
+            .iter()
+            .map(|f| f.value.value.as_str())
+            .collect::<Vec<_>>(),
+        vec!["7", "0", "-9", "0"]
+    );
+    for snapshot in 0..2 {
+        let view = file.snapshot(snapshot).unwrap();
+        let handle = view.object_handle(2).unwrap();
+        for (start, limit) in [(0, 0), (0, 1), (1, 2), (4, 5)] {
+            assert_eq!(
+                serde_json::to_value(handle.field_values(start, limit).unwrap()).unwrap(),
+                serde_json::to_value(view.field_values(2, start, limit).unwrap()).unwrap()
+            );
+        }
+        assert_eq!(
+            handle.field_values(5, 1).unwrap_err().to_string(),
+            view.field_values(2, 5, 1).unwrap_err().to_string()
+        );
+        assert_eq!(
+            handle.field_values(0, 65537).unwrap_err().to_string(),
+            view.field_values(2, 0, 65537).unwrap_err().to_string()
+        );
+        assert!(view.object_handle(u32::MAX).is_err());
+        assert!(
+            view.object_handle(0)
+                .unwrap()
+                .field_values(0, 1)
+                .unwrap()
+                .is_empty()
+        );
+        assert!(view.array_values(2, 0, 1).is_err());
+    }
+}
+#[test]
+fn object_handles_keep_raw_tag_address_class_length_bounds_and_type_guards() {
+    let f = object_handle_fixture();
+    drop(
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap(),
+    );
+    let original = fs::read(&f.destination).unwrap();
+    let fact = &f.dump.snapshots[0]
+        .objects
+        .iter()
+        .find(|object| object.address == BIG)
+        .unwrap();
+    let raw = 64 + fact.record_offset as usize;
+    let compare_errors = || {
+        let file = SnapshotFile::open(&f.destination).unwrap();
+        let view = file.snapshot(0).unwrap();
+        let handle = view.object_handle(2).unwrap();
+        assert_eq!(
+            handle.field_values(0, 10).unwrap_err().to_string(),
+            view.field_values(2, 0, 10).unwrap_err().to_string()
+        );
+    };
+    for (at, value) in [
+        (raw, 0x22),
+        (raw + 1, 0),
+        (raw + 13, 0xff),
+        (raw + 21, 0xff),
+    ] {
+        let mut bytes = original.clone();
+        bytes[at] = value;
+        fs::write(&f.destination, bytes).unwrap();
+        compare_errors();
+    }
+    let toc_offset = u64::from_le_bytes(original[16..24].try_into().unwrap()) as usize;
+    let toc_len = u64::from_le_bytes(original[24..32].try_into().unwrap()) as usize;
+    let toc: serde_json::Value =
+        serde_json::from_slice(&original[toc_offset..toc_offset + toc_len]).unwrap();
+    let objects = toc["snapshots"][0]["objects"]["offset"].as_u64().unwrap() as usize;
+    let mut bytes = original.clone();
+    bytes[raw + 21..raw + 25].copy_from_slice(&1000000u32.to_be_bytes());
+    let payload_len = objects + 2 * 64 + 32;
+    bytes[payload_len..payload_len + 8].copy_from_slice(&1000000u64.to_le_bytes());
+    fs::write(&f.destination, bytes).unwrap();
+    compare_errors();
+    fs::write(&f.destination, &original).unwrap();
+    mutate_directory(&f.destination, |toc| {
+        toc["snapshots"][0]["metadata"]["layouts"]["900"][0]["type_tag"] = serde_json::json!(4)
+    });
+    compare_errors();
+    fs::write(&f.destination, &original[..original.len() - 1]).unwrap();
+    assert!(SnapshotFile::open(&f.destination).is_err());
 }
