@@ -88,9 +88,10 @@ def main():
     work.mkdir(parents=True)
     evidence.mkdir(parents=True)
     require({0, 1}.issubset(os.sched_getaffinity(0)), 'CPU0,1 unavailable')
-    env = dict(os.environ, LC_ALL='C', LANG='C', TZ='UTC')
-    for key in ['JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS', '_JAVA_OPTIONS', 'LD_PRELOAD']:
-        env.pop(key, None)
+    # Deliberately do not inherit or serialize arbitrary credentials/environment.
+    env = {key: os.environ[key] for key in ['HOME', 'USER', 'LOGNAME', 'TMPDIR']
+           if key in os.environ}
+    env.update(PATH='/usr/local/bin:/usr/bin:/bin', LC_ALL='C', LANG='C', TZ='UTC')
     native_env = dict(env, PATH='/nonexistent', JAVA_HOME='/nonexistent', LD_LIBRARY_PATH='')
     commands, samples = [], []
 
@@ -235,6 +236,32 @@ def main():
                     db.rename(relocated)
                     after, _ = projection(tag + '-source-removed', relocated, independent, baseline, independent / 'empty-catalog')
                     require(after == values and not private.exists(), 'source-independent projection mismatch')
+                    info, _ = native(tag + '-independent-info', ['info', relocated], independent,
+                                     baseline, independent / 'empty-catalog')
+                    require(info['source_sha256'] == args.dump_sha256
+                            and int(info['source_size']) == args.dump_bytes, 'embedded source metadata mismatch')
+                    # Read only fixed header and bounded metadata directory, not 10GB raw section.
+                    with relocated.open('rb') as stored:
+                        head = stored.read(64)
+                        require(len(head) == 64 and head[:8] == b'RHEAP001', 'native magic mismatch')
+                        offset = int.from_bytes(head[16:24], 'little')
+                        size = int.from_bytes(head[24:32], 'little')
+                        require(size <= 256 * 1024**2 and offset + size == relocated.stat().st_size - 64,
+                                'native directory bounds mismatch')
+                        stored.seek(offset)
+                        directory = json.loads(stored.read(size))
+                    require(directory['metadata']['source_sha256'] == args.dump_sha256
+                            and int(directory['raw']['count']) == args.dump_bytes,
+                            'directory embedded source mismatch')
+                    write(tag + '-independent-metadata.json', dict(info=info,
+                          magic=head[:8].decode('ascii'), file_bytes=relocated.stat().st_size,
+                          source_embedded_bytes=int.from_bytes(head[40:48], 'little'),
+                          snapshots=[dict(object_count=snapshot['objects']['count'],
+                                          edge_count=snapshot['edges']['count'],
+                                          shallow_size=sum(int(row['shallow_size']) for row in snapshot['histogram']),
+                                          warnings=snapshot['metadata']['warnings'],
+                                          size_accuracy='estimated compressed-oops layout; parser assumptions')
+                                     for snapshot in directory['snapshots']]))
                 else:
                     report, measured, log = mat_run(tag + '-workflow', 'histogram org.h2.*', location, baseline)
                     require('Calculating Dominator Tree' in log, 'MAT fresh dominator evidence missing')
