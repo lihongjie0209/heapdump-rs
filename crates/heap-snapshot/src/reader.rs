@@ -94,6 +94,31 @@ impl SnapshotFile {
             {
                 return Err(invalid("invalid object/analysis section shape"));
             }
+            if s.class_objects.width != 4 || s.class_objects.count > n {
+                return Err(invalid("invalid class index section shape"));
+            }
+            let mut class_end = 0u64;
+            let mut previous_class = None;
+            for bucket in &s.class_buckets {
+                if bucket.class_address == 0
+                    || previous_class.is_some_and(|previous| previous >= bucket.class_address)
+                    || bucket.count == 0
+                    || bucket.offset != class_end
+                {
+                    return Err(invalid("invalid class bucket directory"));
+                }
+                class_end = bucket
+                    .offset
+                    .checked_add(bucket.count)
+                    .ok_or_else(|| invalid("class bucket end overflow"))?;
+                if class_end > s.class_objects.count {
+                    return Err(invalid("class bucket outside index"));
+                }
+                previous_class = Some(bucket.class_address);
+            }
+            if class_end != s.class_objects.count {
+                return Err(invalid("incomplete class bucket coverage"));
+            }
             for sec in [&s.out_offsets, &s.in_offsets] {
                 if sec.width != 8 || sec.count != n + 1 {
                     return Err(invalid("invalid CSR offsets shape"));
@@ -181,6 +206,65 @@ impl SnapshotView<'_> {
     }
     pub fn metadata(&self) -> &SnapshotMetadata {
         &self.dir().metadata
+    }
+    fn class_bucket(&self, class_address: u64) -> Option<&ClassBucket> {
+        self.dir()
+            .class_buckets
+            .binary_search_by_key(&class_address, |bucket| bucket.class_address)
+            .ok()
+            .map(|index| &self.dir().class_buckets[index])
+    }
+    pub fn class_object_count(&self, class_address: u64) -> Result<u64> {
+        Ok(self
+            .class_bucket(class_address)
+            .map_or(0, |bucket| bucket.count))
+    }
+    pub fn class_objects(&self, class_address: u64, start: u64, limit: usize) -> Result<Vec<u32>> {
+        page_limit(limit)?;
+        let count = self.class_object_count(class_address)?;
+        if start > count {
+            return Err(invalid("class page start exceeds member count"));
+        }
+        let length = (count - start).min(limit as u64) as usize;
+        if length == 0 {
+            return Ok(Vec::new());
+        }
+        let bucket = self
+            .class_bucket(class_address)
+            .ok_or_else(|| invalid("missing class bucket"))?;
+        let first = bucket
+            .offset
+            .checked_add(start)
+            .ok_or_else(|| invalid("class page offset overflow"))?;
+        // Include adjacent boundary values so independently requested pages also
+        // reject duplicated/reversed dense IDs at their page boundaries.
+        let read_start = first - u64::from(start > 0);
+        let read_end = first
+            .checked_add(length as u64)
+            .and_then(|end| end.checked_add(u64::from(start + (length as u64) < count)))
+            .ok_or_else(|| invalid("class page end overflow"))?;
+        let data = self.file.read_at(
+            self.dir().class_objects.at(read_start)?,
+            (read_end - read_start) as usize * 4,
+        )?;
+        let mut previous = None;
+        let mut ids = Vec::with_capacity(length);
+        for (index, bytes) in data.chunks_exact(4).enumerate() {
+            let id = u32_at(bytes, 0);
+            if id as usize >= self.object_count() || previous.is_some_and(|previous| previous >= id)
+            {
+                return Err(invalid("invalid class member dense ID order/bounds"));
+            }
+            previous = Some(id);
+            let ordinal = read_start + index as u64;
+            if ordinal >= first && ordinal < first + length as u64 {
+                if self.object(id)?.class_address != Some(class_address) {
+                    return Err(invalid("class index membership mismatch"));
+                }
+                ids.push(id);
+            }
+        }
+        Ok(ids)
     }
     pub fn object_count(&self) -> usize {
         self.dir().objects.count as usize

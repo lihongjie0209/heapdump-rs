@@ -455,6 +455,11 @@ fn compact_scan_to_reopened_container_matches_parser_oracle() {
         1,
         "static fields are not duplicated"
     );
+    assert_eq!(
+        s.class_object_count(900).unwrap(),
+        1,
+        "class object with unknown metaclass is not its own instance"
+    );
     assert!(s.analysis(false).unwrap().reachable.iter().all(|v| *v));
 }
 
@@ -782,18 +787,19 @@ fn field_labels_preserve_declaring_classes_for_hidden_and_static_fields() {
 }
 
 #[test]
-fn native_format_remains_byte_exact_for_reference_fixture() {
+fn native_v2_format_has_explicit_new_golden_for_reference_fixture() {
     let f = fixture();
     drop(
         SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap(),
     );
     let bytes = fs::read(&f.destination).unwrap();
     let sha = format!("{:x}", Sha256::digest(&bytes));
-    // Captured with the pre-W1 writer at 69d59ef. This covers the embedded
-    // source, raw reference order, both CSR directions, analysis and metadata.
+    // V2 deliberately changes the format: class membership index + version2.
+    // V1 golden a503a319...479ce26 remains historical, not compatibility.
+    // This new golden covers source, class IDs, refs, CSR, analysis and metadata.
     assert_eq!(
         sha,
-        "a503a31973125e0fdd05fa2ade5189262858b94c0a6439e3d01a78f25479ce26"
+        "6a7912fee3b57fca62770c17f0b519456255d3755b1fc5f7bc273596f18b60b4"
     );
 }
 
@@ -888,4 +894,236 @@ fn repeated_source_mapping_preserves_unknown_parallel_weak_and_snapshot_scope() 
     assert_eq!(second.find_object(BIG).unwrap(), Some(1));
     assert_eq!(second.graph(false).unwrap().out_targets, vec![0]);
     assert_eq!(second.analysis(false).unwrap().reachable, vec![true, true]);
+}
+
+fn class_index_fixture() -> Fixture {
+    let mut f = fixture();
+    let mut bytes = fs::read(&f.source).unwrap();
+    let record = bytes.len() as u64;
+    bytes.push(0x21);
+    bytes.extend((BIG - 1).to_be_bytes());
+    bytes.extend(0u32.to_be_bytes());
+    bytes.extend(900u64.to_be_bytes());
+    bytes.extend(12u32.to_be_bytes());
+    let payload = bytes.len() as u64;
+    bytes.extend(7i32.to_be_bytes());
+    bytes.extend(0u64.to_be_bytes());
+    f.dump.snapshots[0].objects.push(ObjectFact {
+        address: BIG - 1,
+        class_address: Some(900),
+        record_offset: record,
+        payload_offset: payload,
+        payload_len: 12,
+        array_len: None,
+        kind: ObjectKind::Instance,
+        primitive_type: None,
+        shallow_size: 24,
+    });
+    for address in [800u64, 999] {
+        let record = bytes.len() as u64;
+        bytes.push(0x20);
+        bytes.extend(address.to_be_bytes());
+        bytes.extend(0u32.to_be_bytes());
+        for _ in 0..6 {
+            bytes.extend(0u64.to_be_bytes());
+        }
+        bytes.extend(0u32.to_be_bytes());
+        for _ in 0..3 {
+            bytes.extend(0u16.to_be_bytes());
+        }
+        f.dump.snapshots[0].objects.push(ObjectFact {
+            address,
+            class_address: Some(999),
+            record_offset: record,
+            payload_offset: record,
+            payload_len: bytes.len() as u64 - record,
+            array_len: None,
+            kind: ObjectKind::Class,
+            primitive_type: None,
+            shallow_size: 0,
+        });
+        f.dump.snapshots[0].metadata.classes.insert(
+            address,
+            HeapClass {
+                id: address,
+                name: if address == 999 {
+                    "java.lang.Class".into()
+                } else {
+                    "Empty".into()
+                },
+                super_id: 0,
+                loader_id: 0,
+                instance_size: 0,
+                fields: vec![],
+                static_fields: vec![],
+            },
+        );
+    }
+    let record = bytes.len() as u64;
+    bytes.push(0x23);
+    bytes.extend(40u64.to_be_bytes());
+    bytes.extend(0u32.to_be_bytes());
+    bytes.extend(0u32.to_be_bytes());
+    bytes.push(8);
+    f.dump.snapshots[0].objects.push(ObjectFact {
+        address: 40,
+        class_address: None,
+        record_offset: record,
+        payload_offset: bytes.len() as u64,
+        payload_len: 0,
+        array_len: Some(0),
+        kind: ObjectKind::PrimitiveArray,
+        primitive_type: Some(8),
+        shallow_size: 16,
+    });
+    fs::write(&f.source, &bytes).unwrap();
+    f.sha = format!("{:x}", Sha256::digest(&bytes));
+    f
+}
+#[test]
+fn v2_class_pages_match_independent_full_scan_for_instances_arrays_and_metaclasses() {
+    let mut f = class_index_fixture();
+    let mut second = f.dump.snapshots[0].clone();
+    second.objects.retain(|o| o.address != BIG);
+    f.dump.snapshots.push(second);
+    let file =
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap();
+    assert_eq!(file.metadata().schema_version, 2);
+    fs::remove_file(&f.source).unwrap();
+    for snapshot in 0..2 {
+        let view = file.snapshot(snapshot).unwrap();
+        let objects = view.objects(0, 100).unwrap();
+        for class in [0u64, 800, 900, 901, 902, 999, 123456] {
+            let expected: Vec<u32> = objects
+                .iter()
+                .enumerate()
+                .filter(|(_, o)| o.class_address == Some(class))
+                .map(|(id, _)| id as u32)
+                .collect();
+            assert_eq!(
+                view.class_object_count(class).unwrap(),
+                expected.len() as u64
+            );
+            assert_eq!(view.class_objects(class, 0, 100).unwrap(), expected);
+            let mut pages = Vec::new();
+            for start in 0..expected.len() {
+                pages.extend(view.class_objects(class, start as u64, 1).unwrap());
+            }
+            assert_eq!(pages, expected);
+            assert!(
+                view.class_objects(class, expected.len() as u64, 1)
+                    .unwrap()
+                    .is_empty()
+            );
+            assert!(
+                view.class_objects(class, expected.len() as u64 + 1, 1)
+                    .is_err()
+            );
+            assert!(view.class_objects(class, 0, 65537).is_err());
+        }
+    }
+    assert_eq!(
+        file.snapshot(0).unwrap().class_object_count(900).unwrap(),
+        2
+    );
+    assert_eq!(
+        file.snapshot(1).unwrap().class_object_count(900).unwrap(),
+        1
+    );
+    assert_eq!(
+        file.snapshot(0).unwrap().class_object_count(999).unwrap(),
+        2
+    );
+    let bytes = fs::read(&f.destination).unwrap();
+    assert_eq!(&bytes[..8], b"RHEAP002");
+    let mut old = bytes;
+    old[..8].copy_from_slice(b"RHEAP001");
+    old[8..12].copy_from_slice(&1u32.to_le_bytes());
+    fs::write(&f.destination, old).unwrap();
+    assert!(SnapshotFile::open(&f.destination).is_err());
+}
+fn mutate_directory(path: &std::path::Path, mutate: impl FnOnce(&mut serde_json::Value)) {
+    let original = fs::read(path).unwrap();
+    let offset = u64::from_le_bytes(original[16..24].try_into().unwrap()) as usize;
+    let size = u64::from_le_bytes(original[24..32].try_into().unwrap()) as usize;
+    let mut toc: serde_json::Value =
+        serde_json::from_slice(&original[offset..offset + size]).unwrap();
+    mutate(&mut toc);
+    let toc = serde_json::to_vec(&toc).unwrap();
+    let mut bytes = original[..offset].to_vec();
+    bytes[24..32].copy_from_slice(&(toc.len() as u64).to_le_bytes());
+    bytes.extend(&toc);
+    let mut footer = original[original.len() - 64..].to_vec();
+    footer[24..32].copy_from_slice(&(toc.len() as u64).to_le_bytes());
+    footer[32..64].copy_from_slice(&Sha256::digest(&toc));
+    bytes.extend(footer);
+    fs::write(path, bytes).unwrap();
+}
+#[test]
+fn v2_class_directory_and_lazy_members_reject_corrupt_bounds_order_and_membership() {
+    let f = class_index_fixture();
+    drop(
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap(),
+    );
+    let original = fs::read(&f.destination).unwrap();
+    for (field, value) in [
+        ("width", serde_json::json!(8)),
+        ("count", serde_json::json!(u64::MAX)),
+        ("offset", serde_json::json!(u64::MAX)),
+    ] {
+        fs::write(&f.destination, &original).unwrap();
+        mutate_directory(&f.destination, |toc| {
+            toc["snapshots"][0]["class_objects"][field] = value
+        });
+        assert!(SnapshotFile::open(&f.destination).is_err());
+    }
+    for (field, value) in [
+        ("offset", serde_json::json!(u64::MAX)),
+        ("count", serde_json::json!(0)),
+        ("class_address", serde_json::json!(0)),
+    ] {
+        fs::write(&f.destination, &original).unwrap();
+        mutate_directory(&f.destination, |toc| {
+            toc["snapshots"][0]["class_buckets"][0][field] = value
+        });
+        assert!(SnapshotFile::open(&f.destination).is_err());
+    }
+    fs::write(&f.destination, &original).unwrap();
+    mutate_directory(&f.destination, |toc| {
+        toc["snapshots"][0]["class_buckets"][1]["class_address"] =
+            toc["snapshots"][0]["class_buckets"][0]["class_address"].clone()
+    });
+    assert!(
+        SnapshotFile::open(&f.destination).is_err(),
+        "duplicate or unsorted classes rejected"
+    );
+    let offset = u64::from_le_bytes(original[16..24].try_into().unwrap()) as usize;
+    let size = u64::from_le_bytes(original[24..32].try_into().unwrap()) as usize;
+    let toc: serde_json::Value = serde_json::from_slice(&original[offset..offset + size]).unwrap();
+    let section = toc["snapshots"][0]["class_objects"]["offset"]
+        .as_u64()
+        .unwrap() as usize;
+    let bucket = toc["snapshots"][0]["class_buckets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|b| b["class_address"] == 900)
+        .unwrap();
+    let at = section + bucket["offset"].as_u64().unwrap() as usize * 4;
+    for id in [u32::MAX, 0] {
+        let mut bytes = original.clone();
+        bytes[at..at + 4].copy_from_slice(&id.to_le_bytes());
+        fs::write(&f.destination, bytes).unwrap();
+        let file = SnapshotFile::open(&f.destination).unwrap();
+        assert!(file.snapshot(0).unwrap().class_objects(900, 0, 1).is_err());
+    }
+    let mut bytes = original.clone();
+    let first = bytes[at..at + 4].to_vec();
+    bytes[at + 4..at + 8].copy_from_slice(&first);
+    fs::write(&f.destination, bytes).unwrap();
+    let file = SnapshotFile::open(&f.destination).unwrap();
+    assert!(
+        file.snapshot(0).unwrap().class_objects(900, 1, 1).is_err(),
+        "page boundary duplicate rejected"
+    );
 }

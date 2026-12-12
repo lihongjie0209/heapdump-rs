@@ -1,4 +1,4 @@
-# Native snapshot container, R0
+# Native snapshot container, V2
 
 This crate implements immutable heap indexes in Rust. It does not contain a SQL
 engine and does not copy MAT implementation code. A container embeds the complete
@@ -9,7 +9,7 @@ an address-sorted object section, scoped to one snapshot. Unknown Java class
 identity is `None`, independently of the object's physical record kind.
 
 The file has a checked 64-byte versioned header, embedded HPROF, fixed-width
-object/edge sections, two CSR indexes of edge ordinals, persisted strong-policy
+object/edge sections, per-class dense-ID membership and two reference CSR indexes of edge ordinals, persisted strong-policy
 analysis, a JSON directory and a completion footer. The directory has a SHA-256
 checksum. Section sizes, bounds and overlap are checked on open. Payload readers
 are bounded to the embedded source section. Index records are validated on access;
@@ -17,7 +17,8 @@ opening does not scan or checksum all object/edge/HPROF bytes.
 
 Objects occupy 64 bytes, raw-address edges 32 bytes, CSR body entries 8 bytes per
 direction, offsets 8 bytes per object per direction, and analysis 16 bytes per
-object. Raw edge addresses deliberately preserve dangling references. Parallel
+object. Class membership adds 4 bytes per object with a known class address,
+plus a small per-class directory. Raw edge addresses deliberately preserve dangling references. Parallel
 edges, reference origins, strength and input order within adjacency are retained.
 Graph analysis excludes dangling edges and unreachable root markers, and records
 warnings. Strong analysis is persisted; including weak edges recomputes analysis
@@ -45,12 +46,17 @@ buffer of at most 12 bytes per edge. Raw edge facts and the address map are
 released before building CSR. The same mapped endpoints build raw reference
 indexes and the strong graph; raw CSR staging is released before the strong CSR,
 and mapped endpoints/cursors are released before dominator analysis. Class-level
-metadata is moved into the directory. Persisted section order and encoding are
-unchanged; a complete-file byte signature regression covers that contract.
+metadata is moved into the directory. Before releasing object facts, existing
+histogram counts seed per-class offsets and one temporary u32 member vector.
+Members are written in deterministic address/dense-ID order and this staging is
+released before address-map/graph/LT construction; peak live staging adds at most
+4 bytes per known-class object plus O(class count), not a second object map. Persisted section order and encoding are
+versioned as V2 (`RHEAP002`, schema 2); V1 files are rejected with no migration
+or compatibility reader. A new V2 golden explicitly covers the changed bytes.
 
 Creation uses compact in-memory facts, dense maps and CSR construction buffers;
-external sorting and bit packing are not implemented. This is a vertical R0,
-not a claim of MAT performance parity. The JSON directory is limited to 256 MiB.
+external sorting and bit packing are not implemented. This in-memory builder
+does not claim MAT performance parity. The JSON directory is limited to 256 MiB.
 Object capacity is below u32::MAX. Files are never modified after publication.
 Construction uses a same-directory temporary, cancellation checks, fsync and
 atomic no-overwrite hard-link publication; failed/cancelled attempts remove the
@@ -61,3 +67,13 @@ Tests cover source removal and exact paged fields/arrays, large addresses,
 parallel/weak/dangling references, policy results, snapshot isolation, no-overwrite,
 cancellation cleanup, malformed imports, truncated footer, version, directory
 checksum and forged section bounds.
+
+`class_object_count(address)` returns zero for absent or empty classes.
+`class_objects(address,start,limit)` reads a direct bounded page of sorted dense
+IDs, with the existing 65,536-record cap. Start equal to count is empty; a start
+above count is an error. Unknown Java class identity (`None`) is not assigned a
+fictional class; class objects with a known metaclass belong to that real class.
+Opening validates the class directory/section bounds and complete disjoint bucket
+coverage. Reads reject out-of-range or unsorted IDs (including page-boundary
+neighbors) and incorrect class membership. No full class vector is restored on
+open. Callers handle cancellation between bounded pages.

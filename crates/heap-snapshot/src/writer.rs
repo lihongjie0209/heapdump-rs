@@ -201,6 +201,9 @@ fn write_snapshot(
             return Err(invalid("duplicate or null object address"));
         }
         previous = Some(object.address);
+        if object.class_address == Some(0) {
+            return Err(invalid("null class address must be None"));
+        }
         if object.record_offset >= source_size
             || object
                 .payload_offset
@@ -239,6 +242,50 @@ fn write_snapshot(
             .checked_add(object.shallow_size)
             .ok_or_else(|| invalid("histogram size overflow"))?;
     }
+    // Class membership is persisted while sorted facts are available. Reuse
+    // histogram counts; allocate only one u32 per known-class object plus O(C).
+    let mut class_buckets = Vec::new();
+    let mut class_lookup = BTreeMap::new();
+    let mut known = 0u64;
+    for (&(class, _, _), &(count, _)) in &histogram {
+        if let Some(class_address) = class {
+            class_lookup.insert(class_address, class_buckets.len());
+            class_buckets.push(ClassBucket {
+                class_address,
+                offset: known,
+                count,
+            });
+            known = known
+                .checked_add(count)
+                .ok_or_else(|| invalid("class member count overflow"))?;
+        }
+    }
+    let mut class_ids =
+        vec![0u32; usize::try_from(known).map_err(|_| invalid("class index too large"))?];
+    let mut class_cursors: Vec<u64> = class_buckets.iter().map(|bucket| bucket.offset).collect();
+    for (dense, object) in objects.iter().enumerate() {
+        if dense % BUILD_STEP == 0 {
+            check(cancel)?;
+        }
+        if let Some(class) = object.class_address {
+            let bucket = *class_lookup
+                .get(&class)
+                .ok_or_else(|| invalid("missing class histogram bucket"))?;
+            let cursor = &mut class_cursors[bucket];
+            class_ids[*cursor as usize] = dense as u32;
+            *cursor += 1;
+        }
+    }
+    let class_objects = section(file, known, 4)?;
+    for (index, id) in class_ids.iter().enumerate() {
+        if index % BUILD_STEP == 0 {
+            check(cancel)?;
+        }
+        file.write_all(&id.to_le_bytes())?;
+    }
+    drop(class_ids);
+    drop(class_cursors);
+    drop(class_lookup);
     // Release parser facts before allocating the address map. Only dense scalar
     // columns and class-level metadata survive this phase.
     drop(objects);
@@ -465,6 +512,8 @@ fn write_snapshot(
     Ok(SnapshotDirectory {
         metadata,
         objects: object_section,
+        class_objects,
+        class_buckets,
         edges: edge_section,
         out_offsets,
         out_edges: out_body,

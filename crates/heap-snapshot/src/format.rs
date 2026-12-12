@@ -2,8 +2,8 @@ use crate::{Result, SnapshotFileMetadata, invalid};
 use heap_model::{Header, HistogramRow, compact::*};
 use serde::{Deserialize, Serialize};
 
-pub(crate) const VERSION: u32 = 1;
-pub(crate) const MAGIC: &[u8; 8] = b"RHEAP001";
+pub(crate) const VERSION: u32 = 2;
+pub(crate) const MAGIC: &[u8; 8] = b"RHEAP002";
 pub(crate) const FOOTER: &[u8; 8] = b"RHEAPEND";
 pub(crate) const HEADER_SIZE: u64 = 64;
 pub(crate) const FOOTER_SIZE: u64 = 64;
@@ -42,10 +42,19 @@ impl Section {
             .ok_or_else(|| invalid("offset overflow"))
     }
 }
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(crate) struct ClassBucket {
+    pub class_address: u64,
+    /// Ordinal within the u32 class_objects section, not a byte offset.
+    pub offset: u64,
+    pub count: u64,
+}
 #[derive(Serialize, Deserialize)]
 pub(crate) struct SnapshotDirectory {
     pub metadata: SnapshotMetadata,
     pub objects: Section,
+    pub class_objects: Section,
+    pub class_buckets: Vec<ClassBucket>,
     pub edges: Section,
     pub out_offsets: Section,
     pub out_edges: Section,
@@ -56,9 +65,10 @@ pub(crate) struct SnapshotDirectory {
     pub histogram: Vec<HistogramRow>,
 }
 impl SnapshotDirectory {
-    pub fn sections(&self) -> [&Section; 7] {
+    pub fn sections(&self) -> [&Section; 8] {
         [
             &self.objects,
+            &self.class_objects,
             &self.edges,
             &self.out_offsets,
             &self.out_edges,
