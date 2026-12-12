@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Local-only lease80 opt-in and initial-write-budget tests; no SSH or disk filling."""
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+from types import SimpleNamespace
+import host_guard
+from lease_receiver import THRESHOLD, validate, valid_lease
+
+GIB=1024**3
+
+
+class BudgetGuardTests(unittest.TestCase):
+    def payload(self, threshold=80*GIB):
+        return dict(window='budget-local-test',status='ok',drive='D',free_bytes=200*GIB,
+                    threshold=threshold,observed_utc='2026-12-12T00:00:00Z')
+
+    def test_default160_rejects_80_unless_consumer_explicit(self):
+        state=validate(self.payload(),'budget-local-test')
+        self.assertFalse(valid_lease(state,'budget-local-test'))
+        self.assertTrue(valid_lease(state,'budget-local-test',expected_threshold=80*GIB))
+        normal=validate(self.payload(THRESHOLD),'budget-local-test')
+        self.assertTrue(valid_lease(normal,'budget-local-test'))
+        self.assertFalse(valid_lease(normal,'budget-local-test',expected_threshold=80*GIB))
+
+    def test_expiry_stop_and_lowdisk_fail_closed(self):
+        state=validate(self.payload(),'budget-local-test');kw=dict(expected_threshold=80*GIB)
+        self.assertFalse(valid_lease(state,'budget-local-test',state['received_monotonic']+30.01,**kw))
+        self.assertFalse(valid_lease(dict(state,status='stop'),'budget-local-test',**kw))
+        self.assertFalse(valid_lease(dict(state,free_bytes=80*GIB-1),'budget-local-test',**kw))
+        with self.assertRaises(ValueError):validate(self.payload(81*GIB),'budget-local-test')
+
+    def test_initial_budget190_then_runtime80(self):
+        self.assertFalse(host_guard.budget_allows(190*GIB-1,80,110,True))
+        self.assertTrue(host_guard.budget_allows(190*GIB,80,110,True))
+        self.assertTrue(host_guard.budget_allows(80*GIB,80,110,False))
+        self.assertFalse(host_guard.budget_allows(80*GIB-1,80,110,False))
+        with self.assertRaises(ValueError):host_guard.budget_allows(200*GIB,80,None,True)
+        self.assertTrue(host_guard.budget_allows(160*GIB,160,None,True))
+
+    def test_initial_budget_failure_publishes_stop_without_any_ssh(self):
+        with tempfile.TemporaryDirectory()as directory:
+            log=Path(directory)/'log.jsonl';received=[]
+            def fake_run(argv,**kwargs):
+                if argv[-2]=='home-windows':
+                    return SimpleNamespace(stdout=json.dumps(dict(drive='D',free_bytes=189*GIB)))
+                received.append(json.loads(kwargs['input']))
+                return SimpleNamespace(stdout=json.dumps(dict(window='budget-local-test',status='stop')))
+            args=['host_guard.py','--window','budget-local-test','--log',str(log),'--done-file',str(Path(directory)/'done'),'--min-free-gib','80','--planned-write-gib','110']
+            with patch('sys.argv',args),patch.object(host_guard.subprocess,'run',fake_run):host_guard.main()
+            self.assertEqual(len(received),1)
+            self.assertEqual(received[0]['status'],'stop')
+            self.assertEqual(received[0]['threshold'],80*GIB)
+            self.assertTrue(json.loads(log.read_text())['initial_budget_check'])
+
+
+if __name__=='__main__':unittest.main()

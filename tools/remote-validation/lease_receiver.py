@@ -22,22 +22,23 @@ def validate(payload, window):
         raise ValueError('identity/status mismatch')
     if type(payload['free_bytes']) is not int or payload['free_bytes'] < 0:
         raise ValueError('invalid free bytes')
-    if type(payload['threshold']) is not int or payload['threshold'] != THRESHOLD:
+    if type(payload['threshold']) is not int or payload['threshold'] not in (80 * 1024**3, THRESHOLD):
         raise ValueError('unsupported threshold')
     if not isinstance(payload['observed_utc'], str) or not re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ', payload['observed_utc']):
         raise ValueError('invalid observation timestamp')
-    if payload['status'] == 'ok' and payload['free_bytes'] < THRESHOLD:
+    if payload['status'] == 'ok' and payload['free_bytes'] < payload['threshold']:
         raise ValueError('unsafe ok lease')
     return dict(payload, received_monotonic=time.monotonic(), boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip())
 
 
-def valid_lease(state, window, now=None):
+def valid_lease(state, window, now=None, *, expected_threshold=THRESHOLD):
     """Consumer predicate: read errors/malformed/missing state must also fail closed."""
     try:
         age = (time.monotonic() if now is None else now) - state['received_monotonic']
         return (state['window'] == window and state['status'] == 'ok' and state['drive'] == 'D'
-                and type(state['free_bytes']) is int and state['free_bytes'] >= THRESHOLD
-                and state['threshold'] == THRESHOLD and math.isfinite(age) and 0 <= age <= 30
+                and type(state['free_bytes']) is int and state['free_bytes'] >= expected_threshold
+                and expected_threshold in (80 * 1024**3, THRESHOLD)
+                and type(state['threshold']) is int and state['threshold'] == expected_threshold and math.isfinite(age) and 0 <= age <= 30
                 and state['boot_id'] == Path('/proc/sys/kernel/random/boot_id').read_text().strip())
     except (KeyError, TypeError, ValueError):
         return False
