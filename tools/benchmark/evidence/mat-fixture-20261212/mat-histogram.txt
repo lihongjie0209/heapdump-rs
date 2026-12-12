@@ -1,0 +1,5 @@
+Class Name      | Objects | Shallow Heap
+-----------------------------------------
+DumpFixture$Node|       3 |           96
+Total: 1 entry  |       3 |           96
+-----------------------------------------

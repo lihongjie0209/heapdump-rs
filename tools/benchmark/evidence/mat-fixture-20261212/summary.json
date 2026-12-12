@@ -1,0 +1,140 @@
+{
+  "mat_first": {
+    "wall_seconds": 6.44,
+    "user_seconds": 11.39,
+    "system_seconds": 0.95,
+    "peak_rss_kib": 267004,
+    "exit_code": 0,
+    "command": [
+      "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+      "-data",
+      "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat-workspace",
+      "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat/fixture.hprof",
+      "-keep_unreachable_objects",
+      "-command=histogram DumpFixture.*",
+      "-format=txt",
+      "-unzip",
+      "-limit=100000",
+      "org.eclipse.mat.api:query",
+      "-vmargs",
+      "-Xmx1024m",
+      "-XX:ActiveProcessorCount=2",
+      "-Djava.awt.headless=true",
+      "-Duser.language=en",
+      "-Duser.country=US"
+    ],
+    "observed_wall_seconds": 6.4834611769765615,
+    "stdout": "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat-first.stdout.log",
+    "stderr": "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat-first.stderr.log"
+  },
+  "mat_reopen": {
+    "runs": 3,
+    "wall_p50_seconds": 2.9358615829842165,
+    "wall_p95_seconds": 2.9806545920146164,
+    "peak_rss_max_kib": 157148
+  },
+  "mat_reopen_samples": [
+    {
+      "wall_seconds": 2.94,
+      "user_seconds": 5.86,
+      "system_seconds": 0.42,
+      "peak_rss_kib": 156544,
+      "exit_code": 0,
+      "command": [
+        "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+        "-data",
+        "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat-workspace",
+        "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat/fixture.hprof",
+        "-keep_unreachable_objects",
+        "-command=histogram DumpFixture.*",
+        "-format=txt",
+        "-unzip",
+        "-limit=100000",
+        "org.eclipse.mat.api:query",
+        "-vmargs",
+        "-Xmx1024m",
+        "-XX:ActiveProcessorCount=2",
+        "-Djava.awt.headless=true",
+        "-Duser.language=en",
+        "-Duser.country=US"
+      ],
+      "observed_wall_seconds": 2.9806545920146164,
+      "stdout": "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat-reopen-0.stdout.log",
+      "stderr": "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat-reopen-0.stderr.log"
+    },
+    {
+      "wall_seconds": 2.91,
+      "user_seconds": 5.72,
+      "system_seconds": 0.41,
+      "peak_rss_kib": 154408,
+      "exit_code": 0,
+      "command": [
+        "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+        "-data",
+        "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat-workspace",
+        "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat/fixture.hprof",
+        "-keep_unreachable_objects",
+        "-command=histogram DumpFixture.*",
+        "-format=txt",
+        "-unzip",
+        "-limit=100000",
+        "org.eclipse.mat.api:query",
+        "-vmargs",
+        "-Xmx1024m",
+        "-XX:ActiveProcessorCount=2",
+        "-Djava.awt.headless=true",
+        "-Duser.language=en",
+        "-Duser.country=US"
+      ],
+      "observed_wall_seconds": 2.9358615829842165,
+      "stdout": "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat-reopen-1.stdout.log",
+      "stderr": "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat-reopen-1.stderr.log"
+    },
+    {
+      "wall_seconds": 2.52,
+      "user_seconds": 5.26,
+      "system_seconds": 0.31,
+      "peak_rss_kib": 157148,
+      "exit_code": 0,
+      "command": [
+        "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat/ParseHeapDump.sh",
+        "-data",
+        "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat-workspace",
+        "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat/fixture.hprof",
+        "-keep_unreachable_objects",
+        "-command=histogram DumpFixture.*",
+        "-format=txt",
+        "-unzip",
+        "-limit=100000",
+        "org.eclipse.mat.api:query",
+        "-vmargs",
+        "-Xmx1024m",
+        "-XX:ActiveProcessorCount=2",
+        "-Djava.awt.headless=true",
+        "-Duser.language=en",
+        "-Duser.country=US"
+      ],
+      "observed_wall_seconds": 2.5734075359941926,
+      "stdout": "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat-reopen-2.stdout.log",
+      "stderr": "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat-reopen-2.stderr.log"
+    }
+  ],
+  "mat_histogram_rows": 1,
+  "mat_index_bytes": 1999013,
+  "mat_source_plus_index_bytes": 7772525,
+  "selected_classes": [
+    {
+      "class_name": "DumpFixture$Node",
+      "count": "3",
+      "shallow_size": "96"
+    }
+  ],
+  "performance_gate": "not_evaluated",
+  "limitations": [
+    "small single dump is pipeline validation, not production performance proof",
+    "MAT adds report rendering; Rust output differs",
+    "keep_unreachable_objects may change synthetic-root retained semantics",
+    "shallow layouts may differ; counts, not byte totals, are compared",
+    "no cold-cache control or complete query suite"
+  ]
+}

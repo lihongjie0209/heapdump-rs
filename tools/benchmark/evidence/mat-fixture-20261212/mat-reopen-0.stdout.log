@@ -1,0 +1,17 @@
+
+[INFO] Started opening dump /root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat/fixture.hprof at 2026-12-12T05:46:21.062415873Z[UTC]
+[Task: Reopening parsed heap dump file
+[.........]
+
+Subtask: Single Query
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+Histogram 'DumpFixture.* '
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+Histogram 'DumpFixture.* ': building histogram
+[

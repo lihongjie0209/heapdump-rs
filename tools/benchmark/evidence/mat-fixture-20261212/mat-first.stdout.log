@@ -1,0 +1,89 @@
+
+[INFO] Started opening dump /root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat/fixture.hprof at 2026-12-12T05:46:16.275770421Z[UTC]
+[Task: Parsing heap dump '/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat/fixture.hprof'
+[
+Subtask: Parsing /root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat/fixture.hprof
+[
+Subtask: Parsing /root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat/fixture.hprof
+Scanning /root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat/fixture.hprof
+[.....
+[INFO] Detected compressed references, because with uncompressed 64-bit references the array at 0xfc002160 would overlap the array at 0xfc002140
+[..............
+[INFO] Wrote threads call stacks to /root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat/fixture.threads
+[..............
+[INFO] Heap /root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat/fixture.hprof contains 32,406 objects
+[..............
+Subtask: Parsing /root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat/fixture.hprof
+Extracting objects from /root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat/fixture.hprof
+[..........................................................
+Subtask: Processing object reachability
+[..........................................................
+Subtask: Processing object reachability
+Searching for unreachable objects
+[..........................................................
+Subtask: Processing object reachability
+Marking reachable objects
+[..........................................................
+[INFO] The keep unreachable objects condition is set to true. This may come either from the preference or dump condition requirements.
+[..........................................................
+Subtask: Processing object reachability
+Marking reachable objects
+[...........................................................
+Subtask: Processing object reachability
+Re-indexing objects
+[...........................................................
+Subtask: Processing object reachability
+Re-indexing classes
+[............................................................
+Subtask: Processing object reachability
+Writing /root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat/fixture.idx.index
+[.............................................................
+Subtask: Processing object reachability
+Writing /root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat/fixture.o2c.index
+[.............................................................
+Subtask: Processing object reachability
+Writing /root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat/fixture.a2s.index
+[..............................................................
+Subtask: Processing object reachability
+Re-indexing outbound index
+[...............................................................
+Subtask: Processing object reachability
+Writing /root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat/fixture.inbound.index
+[...............................................................
+Subtask: Processing object reachability
+Writing /root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat/fixture.outbound.index
+[.................................................................
+Subtask: Writing /root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-baseline-isolated/mat/fixture.o2hprof.index
+[.................................................................
+Subtask: Calculating Dominator Tree
+[.................................................................
+Subtask: Calculating Dominator Tree
+Dominator Tree calculation
+[.................................................................
+Subtask: Calculating Dominator Tree
+Depth-first search
+[......................................................................
+Subtask: Calculating Dominator Tree
+Computing dominators
+[..........................................................................
+Subtask: Calculating Dominator Tree
+Calculate retained sizes
+[............................................................................
+Subtask: Calculating Dominator Tree
+Create dominators index file
+[..............................................................................
+Subtask: Calculating minimum retained heap size for classes
+[...............................................................................]
+
+Subtask: Single Query
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+Histogram 'DumpFixture.* '
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+Histogram 'DumpFixture.* ': building histogram
+[
