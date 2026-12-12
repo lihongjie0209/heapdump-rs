@@ -1,0 +1,22 @@
+{
+  "root-h2-p2-ab-20261212-05.jsonl": {
+    "bytes": 28398,
+    "sha256": "df9cfcfd24e92f9c22e296793152a2304c6cdb1d1cfce4c455c4e3bf72197a1a",
+    "records": 68
+  },
+  "root-h2-profile-v1-20261212-02.jsonl": {
+    "bytes": 8788,
+    "sha256": "0b6338a62a84434073e263d25909a0483462d84c5657ff38aefc496df3abc305",
+    "records": 25
+  },
+  "root-h2-q2-query-ab-20261212-06.jsonl": {
+    "bytes": 14112,
+    "sha256": "0fc7bf9be2a91ac4166908af725ad1a6bfe0279f1c08b9a683e9ba2b0ff55f03",
+    "records": 33
+  },
+  "root-h2-v2-ab-20261212-03.jsonl": {
+    "bytes": 22210,
+    "sha256": "e77df3ccec4d1894a527a49935df3dc6539ea23c349185331bce0871acafdd77",
+    "records": 65
+  }
+}

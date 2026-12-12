@@ -1,0 +1,3 @@
+# Root-owned physical host disk lease logs
+
+Original controller JSONL for H2 profiling02, V1/V2 imports03, V2/P2 imports05 and read-only Q2 queries06. These are host D-volume observations and lease-delivery results, not process timing or query correctness evidence. Import windows used explicit planned write budgets; query06 used planned0 and an80GiB floor. Startup/controller fields retain each actual threshold. All controllers ended after child CPU release; no log edited or samples removed. Local done sentinels are control signals, not benchmark evidence. manifest.json records exact archive hashes and sizes. Existing child reports and raw evidence remain unchanged.
