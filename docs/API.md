@@ -1,3 +1,5 @@
+> 状态：后续 Web 版本的设计草案，不属于当前 CLI V1 交付。当前计划和接口以 [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md)、[CLI.md](CLI.md) 为准；下文 HTTP 约定保留供后续参考。
+
 # HTTP 契约 v1
 
 所有业务接口前缀 `/api/v1`，**仅 POST**，参数全部在 JSON body，不使用 query string。仅 `/uploads/part` 使用 multipart/form-data：upload_id、part_no、chunk（二进制文件）。静态 UI 资源的 GET 不属于业务接口。进度通过 POST /tasks/status 轮询。

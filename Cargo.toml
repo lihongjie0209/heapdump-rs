@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/heap-model", "crates/heap-parser", "crates/heap-analyzer", "crates/heap-store", "crates/heap-server"]
+members = ["crates/heap-model", "crates/heap-parser", "crates/heap-analyzer", "crates/heap-store", "crates/heap-cli"]
 resolver = "2"
 
 [workspace.package]

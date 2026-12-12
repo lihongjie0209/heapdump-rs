@@ -1,3 +1,12 @@
+# Rust JVM Heap Analyzer
+
+当前目标：MAT 核心能力对标、命令行优先、单二进制运行；每个 dump 一个独立数据库，导入一次后直接查询，支持本地已导入列表。Web/HTTP/React 延后。当前正在实现，功能和性能是否通过以验收记录为准。
+
+- [开发计划与任务拆分](docs/DEVELOPMENT_PLAN.md)
+- [CLI 命令和数据契约](docs/CLI.md)
+
+下面保留早期存储选型实验；它不代表 Rust 全链路或对 MAT 的性能已经达标。
+
 # JVM Heap 存储引擎验证
 
 使用合成对象图比较 DuckDB 和 LadybugDB，先验证存储、查询与分析结果落盘，不实现 HPROF 解析器，也不实现自定义存储引擎。

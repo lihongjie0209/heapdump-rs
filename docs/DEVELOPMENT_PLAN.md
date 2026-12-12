@@ -1,50 +1,57 @@
-# JVM Heap Explorer 开发计划与任务拆分
+# Rust JVM Heap Analyzer V1 开发计划
 
-更新时间：2026-12-06。状态：已批准架构，开始并行实现。本文记录任务负责人、依赖、验收结果；没有通过验收的能力不得标记完成。
+更新时间：2026-12-12。当前目标：**对标 Eclipse MAT 的核心堆分析能力，命令行优先，单二进制，无 Java 运行时依赖，逐 dump 持久化数据库。** 用户已重新授权按本计划并行实现。此前 Web/HTTP/React 工作暂停保留，不属于 V1 交付。
 
-## 目标与约束
-
-实现 Rust HPROF 解析器、独立分析器、DuckDB 持久化、Web 后端及 React + TypeScript + shadcn UI。保留现有数据库选型实验。第一条可用链路为：真实 HPROF 上传 → 后台解析/分析 → 类直方图 → 类实例 → 对象字段/引用 → GC Root 路径和支配树。
-
-所有业务接口 POST；请求 JSON，文件分块上传作为唯一例外使用 multipart/form-data。所有响应统一 `{code,message,data}`，包括非 POST、未知路径、JSON/multipart 提取失败和后台任务错误。进度使用 POST 轮询。64 位标识和计数通过字符串传输。详见 [API.md](API.md)。
-
-本轮实现可运行的端到端版本，并通过真实 JDK dump、确定性二进制 fixtures、图算法 oracle 和浏览器流程验收。“完整解析器”以支持矩阵定义，不得把只解析对象数量或跳过未知 heap 子记录称为完整支持。超大 dump 的内存优化另列规模验收，不能根据此前合成数据库实验声称 Rust 全链路已验证百万对象。
-
-## 架构与目录
+## 产品闭环
 
 ```text
-React UI → POST API → Task/Upload service → heap-parser → heap-model
-                                 └──────→ heap-analyzer → heap-store (DuckDB)
-
-crates/heap-model       共享领域类型（协调者维护）
-crates/heap-parser      格式解码、类继承字段、按页读取数组/字符串
-crates/heap-analyzer    引用策略、可达性、支配树、retained size、Root 路径
-crates/heap-store       DuckDB 导入、查询、重开、派生结果持久化
-crates/heap-server      HTTP、multipart、文件生命周期、任务、统一响应
-web/                   React/Vite/TypeScript/shadcn 页面和测试
-tests/fixtures/        自建、可分发的 HPROF fixture 或生成脚本
-references/            忽略提交的上游参考源码
-docs/                  计划、API、格式支持、参考来源、验收记录
+heapdump import app.hprof  → 每个 dump 一个独立 DuckDB 文件
+heapdump list             → 浏览已导入 dump 的本地目录
+heapdump summary <dump>   → 复用数据库，不再次解析 HPROF
+heapdump histogram / object / refs / path / dominators / query ...
 ```
 
-解析器和分析器不得依赖 HTTP、Tokio Web 框架或前端 DTO。分析器输入 Snapshot、AnalysisOptions，输出 AnalysisResult；存储和接口分别适配领域模型。
+<dump> 可以是目录中的唯一 ID/别名，或独立数据库路径。本地 catalog 只保存 ID、别名、数据库路径和发现所需摘要，不保存堆对象。数据库保存完整查询内容，包括 primitive array payload；导入完成后即使原始 dump 移动/删除，既有分析、字段、数组、引用和路径查询仍应可用。多 snapshot 在同一个 dump 数据库内区分，不能混合对象图。
 
-## 角色与独立工作区
+单二进制是运行时要求：用户不安装 Java、Python、Node 或 DuckDB 服务/共享库；构建与参考差分测试可以使用 JDK/MAT。DuckDB 必须静态嵌入，release 验收检查动态依赖，不把预编译 .so + binary 叫作单文件交付。
 
-协调者负责契约、共享模型、Git 合并、代码审批、端到端测试和状态记录。用户已授权并行开发；子任务在 HERDR 创建的独立 worktree 上提交，父工作区保留原始实验。
+## V1 能力与阶段
 
-受当前四个并发槽限制，按波次派发，最多同时运行三个子 Agent。前端至少两个独立任务，后端按引擎、HTTP/存储分工；第二波再将解析与分析的补充验证分别派发，避免共享文件争用。
+| 阶段 | 交付 | 验收 |
+| --- | --- | --- |
+| M1 | HPROF parser、独立 analyzer、DuckDB 文件、CLI import/list/info | 真实 JDK dump 导入；关闭进程重开；复用导入；一 dump 一 DB；多 snapshot |
+| M2 | summary/histogram/classes/instances/object/fields/array/refs/roots/threads | 精确 ID、Unicode、继承/静态字段、平行边；移走源文件仍可查询 |
+| M3 | dominators/retained/path/report、只读 SQL query | 多根/共享/环/弱引用语义；有界查询明确截断；报告有证据而非宣称一定泄漏 |
+| M4 | 真实数据差分、性能基线、release 单二进制检查 | 同语义对照 MAT；记录实际结果/限制；全工作区测试和可复跑脚本 |
 
-| 编号 | 负责人/工作区 | 任务 | 依赖 | 验收 | 状态 |
-| --- | --- | --- | --- | --- | --- |
-| CO-01 | 协调者/父工作区 | 项目初始化、共享类型、API 契约、开发计划 | 无 | 契约可被前后端独立实现 | 实施中 |
-| BE-01 | engine / backend-engine | Rust HPROF parser；Java 参考实现；二进制/真实 dump 测试 | CO-01 | 4/8 字节 ID、所有标准 heap 子记录、继承字段、数组、分段快照、损坏文件处理 | 待派发 |
-| BE-02 | engine / backend-engine | 独立 analyzer crate；强弱引用、可达性、支配树、retained、Root 路径 | heap-model；无需等待 HTTP | 多根、环、共享、孤立对象、弱捷径；删除对象 oracle | 待派发 |
-| BE-03 | api / backend-api | Axum 服务、上传续传、任务、统一错误、DuckDB 存储与查询 | CO-01；先按引擎函数签名开发 | 所有接口 POST；multipart 特例；跨重启查询；API 集成测试 | 待派发 |
-| FE-01 | frontend-foundation | Vite/React/shadcn、应用壳、POST 客户端、类型、上传/文件/任务页面 | API 契约 | 真正上传、恢复、错误与进度；精度测试；build/typecheck | 待派发 |
-| FE-02 | frontend-workbench（第二波） | 概览、类、实例、对象、数组、引用、支配树、Roots、线程页面 | FE-01 共享客户端/组件 | 不使用生产假数据；URL 可定位；加载/空/失败/截断状态 | 待派发 |
-| QA-01 | 协调者，必要时委派 | 真实 Java dump、Java 对照、跨模块和浏览器 E2E | BE/FE 合并 | 上传到 Root 路径全链路；所有错误响应封装 | 待执行 |
-| CO-02 | 协调者 | 审批合并、测试报告、启动说明、未完成项清单 | 各任务完成 | fmt/clippy/tests/frontend build/E2E，证据可复跑 | 待执行 |
+第一版对齐 MAT 常用分析工作流，不宣称兼容 MAT 的全部插件、OQL 语法、DTFJ/PHD 等格式。优先 HotSpot HPROF；Android 扩展按支持矩阵声明。SQL 查询使用本工具已记录的只读数据视图；不是 OQL 的兼容实现。Web、上传、服务端任务、React/shadcn 延后，旧 HTTP POST/JSON/envelope 约定作为后续设计保留。
+
+## 架构
+
+```text
+heap-cli → heap-parser → heap-model
+        → heap-analyzer (可独立测试/复用)
+        → heap-store (静态嵌入 DuckDB，持久化所有查询所需数据)
+        → 本地 catalog.json (发现、选择、注册已有 DB)
+```
+
+crates/heap-cli 是入口及目录/进程/输出；heap-parser 只解码格式及按页读取原始数组；heap-analyzer 只做图语义和算法；heap-store 拥有数据库版本、导入、对象和关系查询、数组 payload、派生结果。领域层不依赖 CLI、HTTP 或 Web 框架。
+
+每个数据库记录 source SHA-256、原始名称/大小、header、schema/parser/analyzer 版本、snapshot、分析策略和完成状态。复用看指纹与兼容性，不凭文件名判断；允许为确认相同内容顺序计算 hash，这不是再次解析。更换引用策略只重算受影响派生结果，不重新解析对象。异常导入写临时文件，成功后原子发布，不把半成品登记为 ready；强制重建不先毁掉旧数据库。
+
+## 当前并行任务与审批
+
+最多三个子 Agent 同时运行，所有任务使用 HERDR 独立 worktree，父工作区负责契约、CLI、集成和最终审批。旧 frontend worktree 保留不改，不恢复 Web。
+
+| 编号 | 角色 | 所有权 | 验收 | 状态 |
+| --- | --- | --- | --- | --- |
+| P-01 | parser Agent | crates/heap-parser、tools/parser、docs/PARSER_SUPPORT.md、docs/REFERENCES.md | 标准 HPROF、损坏输入、真实 dump、Java 参考来源 | 待派发 |
+| A-01 | analyzer Agent | crates/heap-analyzer、tools/analyzer、docs/ANALYZER.md | idom/retained/path、删除可达性独立 oracle、大链不栈溢出 | 待派发 |
+| S-01 | store Agent | crates/heap-store、tools/store、docs/STORAGE.md | 真 DuckDB、静态链接、结构化索引、payload、重开/无源查询 | 待派发 |
+| C-01 | 协调者 | heap-cli、heap-model、Cargo/lock、catalog、docs/CLI.md、CI | import/list/query 闭环、幂等/原子/退出码/JSON | 实施中 |
+| Q-01 | 协调者，后续可委派 | 集成、真实 Java/MAT 对照、基准与发布 | 通过测试再合并；性能不达标明确记录 | 待执行 |
+
+每个子 Agent 先实现冻结边界，周期汇报阶段/阻塞，完成提交后等待审批；不得悄悄停止。新计划取代旧前后端分工。
 
 ## 解析引擎范围
 
@@ -62,21 +69,30 @@ docs/                  计划、API、格式支持、参考来源、验收记录
 
 单纯“克隆/阅读”与“执行差分测试”分别记录。优先从参考项目建立可运行的 Java 对照器，用同一真实 HPROF 比较特定测试类实例数、字段值、数组和对象关系；若某个参考项目无法构建，必须说明，不能把人工读源码算作对照测试通过。
 
-## 测试分层与审批门槛
+## CLI 与数据契约
 
-- Parser 单元：每类记录/primitive 类型、边界 ID、空数组、继承/隐藏字段、Unicode、非法长度、未知 heap tag、截断、分段/多快照。
-- Analyzer 单元：多根菱形共享、环、自环、平行边、弱边、不可达；idom 与 retained 通过独立删除可达性 oracle；路径状态区分 unreachable/depth_limit/budget/cancelled。
-- Store 集成：批量持久化、按类和对象查询、双向引用、派生结果、关闭重开、64 位 ID、排序/游标边界。
-- API 集成：multipart 分块/重传/乱序/完整性、取消/重试、解析错误、非法 JSON、非 POST、404/405、统一 envelope、分页和结果未就绪。
-- Frontend：POST 客户端封装、请求失败、BigInt 精度、上传恢复与轮询、分析页面交互；浏览器连接真实后端完成核心链路。
-- 工程：cargo fmt --check；cargo clippy --workspace --all-targets --locked -- -D warnings；cargo test --workspace --locked；前端 lint/typecheck/test/build；记录实际命令和结果。
+命令和 Rust 存储边界见 [CLI.md](CLI.md)。表格输出默认可读；--format json 使用 {code,message,data}，64 位地址和计数为字符串。进度和日志走 stderr，stdout 可供脚本消费。SIGINT 协作取消，查询预算用尽不得表示为不可达。
 
-发现不满足约束的提交由协调者退回具体缺陷，修复后复审。合并不等于验收完成；最终状态必须来自父工作区复测。
+## 性能验收：必须比 MAT 更高效
 
-## 后续里程碑
+目标是更低峰值内存、更短首次导入/分析时间、更低后续查询延迟。Rust 或数据库选型不是已达标证据。
 
-P1：先通过本轮端到端及语义验收。P2：真实大型 dump 的流式/内存预算、查询基准、崩溃恢复和后台任务调度。P3：自动泄漏嫌疑、跨快照类级对比、报表/收藏、自定义查询。跨快照不可用对象地址直接匹配身份。
+- 同一批真实 dump：小/中/大，包含长链、高入度、大数组、大量字符串、多 class loader；记录 VM 版本及对象布局假设。
+- 同一机器/资源限制、版本、引用/不可达策略、shallow size 定义、分析结果和输出范围；不同语义项不可直接比较速度。
+- 分开测：格式扫描、索引落盘、支配树计算、完整首次处理、进程重开、热查询、冷缓存查询及导出。
+- 指标：wall/user/sys 时间、峰值 RSS、数据库/索引磁盘大小、查询 p50/p95、返回条数、正确性。release 构建，重复运行，报告分布；缓存与重复导入的 hash 时间单列。
+- MAT 基线通过其正式 batch/query 接口执行；本工具重开同样进程重开，首次分析与后续查询不能混测。MAT 需要 JDK 仅用于基准/对照，本工具运行不得依赖它。
+- 发布目标必须在对应指标上实测优于 MAT，提升大于噪声。先建立基线后锁定具体阈值；未跑 MAT 或未达到性能目标时，只能标记功能预览，不能宣布性能验收通过。
+- 内部实现以紧凑 ID、批量写入、按需 payload、迭代图算法、持久化派生结果为方向；当前共享模型 BTreeMap/Vec 是初期领域边界，不意味着已解决超大 dump 内存约束。
 
-## 调度与验收记录
+## 测试与审批门槛
 
-由协调者在派发、退回、合并和验证后追加实际记录。
+Parser 覆盖 4/8 字节 ID、全部标准 heap 子记录、继承/隐藏字段、静态、数组、UTF8、非法长度/截断/未知标签、分段多快照。Analyzer 覆盖多根菱形共享、循环/自环/平行边、强弱引用、不可达、长链和独立 oracle。Store 覆盖大整数、全部 primitive payload、结构化查询、事务/重开、源文件移除后查询。CLI 集成必须启动新进程，覆盖 import/list/alias/DB 路径/过滤/分页/JSON/坏参数/取消/重建/失败不破坏旧结果。
+
+工程验收：cargo fmt --check；cargo clippy --workspace --all-targets --locked -- -D warnings；cargo test --workspace --locked；release build；真实 dump CLI 冒烟；ldd/目标平台依赖检查。检查 binary 实际没有 Java/Python/Node/动态 DuckDB 依赖。所有结果写 docs/VALIDATION.md，未做项明确列出。
+
+## 状态与历史
+
+2026-12-06 曾初始化 Web 计划、共享模型和独立 worktree，后经用户要求停止，未完成端到端验收。2026-12-12 改为 CLI 优先，并重新授权并行实现。原始数据库实验、旧 Web 代码/契约、已有未提交内容均保留；原实验不是本次 Rust 实现或 MAT 基准的验收记录。
+
+MAT 官方资料：[Batch mode](https://help.eclipse.org/latest/topic/org.eclipse.mat.ui.help/tasks/batch.html)、[Query Report（含 histogram、OQL、文本输出）](https://help.eclipse.org/latest/topic/org.eclipse.mat.ui.help/reference/inspections/query_report.html)。MAT 支持无 GUI 批处理/查询；本工具的本地目录与独立数据库工作流是自己的产品设计，不假称 MAT 使用同一存储布局。

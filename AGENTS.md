@@ -1,12 +1,11 @@
-# Project coordination
+# Project coordination — CLI V1
 
-- Preserve existing benchmark scripts/results. All Git branches are lowercase.
-- Root agent owns docs/DEVELOPMENT_PLAN.md, docs/API.md, heap-model, root Cargo.toml, Cargo.lock, CI and integration approval.
-- Engine agent owns crates/heap-parser and crates/heap-analyzer; HTTP must not be a dependency of either crate.
-- API agent owns crates/heap-server and crates/heap-store; frontend foundation agent owns web infrastructure/shared components; frontend workbench agent owns web/src/features/analysis.
-- Every business HTTP endpoint uses POST. Bodies are JSON except multipart file chunks. All responses, including extraction/404/405 errors, use code/message/data. Progress uses POST polling, not GET SSE.
-- Read docs/API.md before implementing. Contract changes must be reported to root before editing shared files.
-- Work in your assigned HERDR-created worktree. Commit only your owned files; do not merge other branches. Report progress, blockers and final commit/tests to parent; wait for follow-up after completion. Do not silently stop. Do not spawn further agents without coordinating with root (four-slot limit).
-- Rust: typed Result errors, no production unwrap/expect, cargo fmt and clippy. Meaningful parser/graph tests and API integration tests are required.
-- React uses TypeScript, shadcn components and semantic tokens. No production demo/fake data. All server access goes through shared POST client. Add tests for user workflows, errors and precision.
-- references/ contains ignored upstream source checkouts for reading only; document URL, exact commit and license. Never vendor copied implementation without license review.
+- Preserve existing benchmark scripts/results and stopped Web worktrees. Git branches are lowercase.
+- Current authority: docs/DEVELOPMENT_PLAN.md and docs/CLI.md. User reauthorized implementation on 2026-12-12. V1 is CLI only, per-dump self-contained DuckDB, local catalog, single binary with no Java/Python/Node/DuckDB shared-library runtime requirement. Web/HTTP/frontend work stays paused.
+- Root owns heap-cli, heap-model, root Cargo.toml/Cargo.lock, docs/DEVELOPMENT_PLAN.md, docs/CLI.md, CI, integration and approvals.
+- Parser agent owns heap-parser, tools/parser, docs/PARSER_SUPPORT.md and docs/REFERENCES.md. Analyzer agent owns heap-analyzer, tools/analyzer and docs/ANALYZER.md. Store agent owns heap-store, tools/store and docs/STORAGE.md.
+- Work only in assigned HERDR worktree; commit owned files, report progress/blockers/final SHA and tests to parent, then wait. Do not merge other branches or spawn further agents without root coordination (four-slot limit).
+- Shared boundary changes go to root before editing. Parser/analyzer cannot depend on CLI/HTTP. Store must preserve query data so source removal doesn't break supported queries; database is canonical, catalog is discovery only.
+- Rust: typed Result, no production unwrap/expect, fmt/clippy. Meaningful parser/graph/store/CLI tests required. Performance superiority to MAT needs comparable real-dump release measurements; never infer it from Rust or synthetic benchmarks.
+- references/ contains ignored upstream checkouts. Record URL/SHA/license; do not copy Java GPL/EPL code into implementation. Java is permitted for development tests only.
+- Future HTTP rules preserved: all business endpoints POST; JSON except multipart chunks; all responses code/message/data. They do not apply as a requirement to implement HTTP in V1.
