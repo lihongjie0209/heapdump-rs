@@ -93,6 +93,50 @@ fn compare_with_removal_oracle(
     include_weak: bool,
 ) -> Result<(), AnalysisError> {
     let result = analyze(snapshot, &AnalysisOptions { include_weak })?;
+    let dense_graph = to_dense(snapshot, include_weak);
+    let dense = heap_analyzer::dense::analyze_dense(&dense_graph, &|| false)?;
+    for (i, &address) in dense_graph.addresses.iter().enumerate() {
+        assert_eq!(dense.reachable[i], result.reachable.contains(&address));
+        assert_eq!(
+            dense.retained_sizes[i],
+            result.retained_sizes.get(&address).copied()
+        );
+        assert_eq!(
+            dense.immediate_dominators[i].map(|p| dense_graph.addresses[p as usize]),
+            result.immediate_dominators.get(&address).copied().flatten()
+        );
+    }
+    for (target, &address) in dense_graph.addresses.iter().enumerate() {
+        for (depth, visits) in [
+            (0, 1),
+            (2, 3),
+            (snapshot.objects.len(), snapshot.objects.len()),
+        ] {
+            let old = shortest_root_path(
+                snapshot,
+                &AnalysisOptions { include_weak },
+                address,
+                depth,
+                visits,
+            )?;
+            let new = heap_analyzer::shortest_dense_root_path(
+                &dense_graph,
+                target as u32,
+                depth,
+                visits,
+                &|| false,
+            )?;
+            assert_eq!(new.status, old.status);
+            assert_eq!(new.visited_count, old.visited_count);
+            assert_eq!(
+                new.nodes
+                    .iter()
+                    .map(|&id| dense_graph.addresses[id as usize])
+                    .collect::<Vec<_>>(),
+                old.nodes.iter().map(|o| o.id).collect::<Vec<_>>()
+            );
+        }
+    }
     let base = oracle_reachable(snapshot, include_weak, None);
     assert_eq!(result.reachable, base.iter().copied().collect::<Vec<_>>());
     let lost: BTreeMap<u64, BTreeSet<u64>> = base
@@ -439,5 +483,173 @@ fn unreachable_marker_is_not_a_root_under_either_reference_policy() -> Result<()
         assert_eq!(descendant.status, "unreachable");
         compare_with_removal_oracle(&s, include_weak)?;
     }
+    Ok(())
+}
+
+fn to_dense(snapshot: &Snapshot, include_weak: bool) -> heap_model::compact::DenseGraph {
+    let addresses: Vec<_> = snapshot.objects.keys().copied().collect();
+    let index: BTreeMap<_, _> = addresses
+        .iter()
+        .enumerate()
+        .map(|(i, &a)| (a, i as u32))
+        .collect();
+    let mut out = vec![vec![]; addresses.len()];
+    let mut incoming = out.clone();
+    for e in &snapshot.references {
+        if (include_weak || e.strength == "strong")
+            && let (Some(&a), Some(&b)) = (index.get(&e.source), index.get(&e.target))
+        {
+            out[a as usize].push(b);
+            incoming[b as usize].push(a);
+        }
+    }
+    fn csr(rows: Vec<Vec<u32>>) -> (Vec<u64>, Vec<u32>) {
+        let mut offsets = vec![0];
+        let mut edges = vec![];
+        for row in rows {
+            edges.extend(row);
+            offsets.push(edges.len() as u64);
+        }
+        (offsets, edges)
+    }
+    let (out_offsets, out_targets) = csr(out);
+    let (in_offsets, in_sources) = csr(incoming);
+    heap_model::compact::DenseGraph {
+        shallow_sizes: addresses
+            .iter()
+            .map(|a| snapshot.objects[a].shallow_size)
+            .collect(),
+        roots: snapshot
+            .roots
+            .iter()
+            .filter(|r| r.kind != "unreachable")
+            .filter_map(|r| index.get(&r.object_id).copied())
+            .collect(),
+        addresses,
+        out_offsets,
+        out_targets,
+        in_offsets,
+        in_sources,
+    }
+}
+
+#[test]
+fn dense_paths_budgets_and_invalid_graphs() -> Result<(), AnalysisError> {
+    use heap_analyzer::dense::{analyze_dense, shortest_dense_root_path as path};
+    let graph = to_dense(&chain(), false);
+    assert_eq!(path(&graph, 3, 3, 4, &|| false)?.nodes, vec![0, 1, 2, 3]);
+    assert_eq!(path(&graph, 3, 2, 100, &|| false)?.status, "depth_limit");
+    assert_eq!(path(&graph, 3, 3, 3, &|| false)?.status, "visit_limit");
+    assert_eq!(path(&graph, 0, 0, 1, &|| false)?.nodes, vec![0]);
+    assert_eq!(path(&graph, 0, 0, 0, &|| false)?.visited_count, 0);
+    assert_eq!(path(&graph, 5, 10, 100, &|| false)?.status, "unreachable");
+    assert_eq!(path(&graph, 3, 3, 4, &|| true)?.status, "cancelled");
+    assert_eq!(
+        analyze_dense(&graph, &|| true).err(),
+        Some(AnalysisError::Cancelled)
+    );
+    assert!(matches!(
+        path(&graph, 99, 3, 4, &|| false),
+        Err(AnalysisError::ObjectNotFound(99))
+    ));
+    for mutation in 0..7 {
+        let mut bad = graph.clone();
+        match mutation {
+            0 => {
+                bad.shallow_sizes.pop();
+            }
+            1 => {
+                bad.out_offsets.pop();
+            }
+            2 => bad.out_offsets[0] = 1,
+            3 => bad.out_offsets[2] = u64::MAX,
+            4 => bad.in_sources[0] = u32::MAX,
+            5 => bad.roots.push(u32::MAX),
+            _ => {
+                bad.in_offsets[6] += 1;
+            }
+        }
+        assert!(matches!(
+            analyze_dense(&bad, &|| false),
+            Err(AnalysisError::InvalidGraph(_))
+        ));
+        assert!(matches!(
+            path(&bad, 0, 0, 1, &|| false),
+            Err(AnalysisError::InvalidGraph(_))
+        ));
+    }
+    Ok(())
+}
+
+#[test]
+fn dense_long_chain_and_mid_analysis_cancel() -> Result<(), AnalysisError> {
+    use heap_analyzer::dense::{analyze_dense, shortest_dense_root_path};
+    let n = 100_000u32;
+    let graph = heap_model::compact::DenseGraph {
+        addresses: (0..n as u64).collect(),
+        shallow_sizes: vec![1; n as usize],
+        roots: vec![0],
+        out_offsets: (0..=n).map(|i| i.min(n - 1) as u64).collect(),
+        out_targets: (1..n).collect(),
+        in_offsets: std::iter::once(0).chain((0..n).map(u64::from)).collect(),
+        in_sources: (0..n - 1).collect(),
+    };
+    let result = analyze_dense(&graph, &|| false)?;
+    assert_eq!(result.retained_sizes[0], Some(n as u64));
+    assert_eq!(result.immediate_dominators[n as usize - 1], Some(n - 2));
+    assert_eq!(
+        shortest_dense_root_path(&graph, n - 1, n as usize, n as usize, &|| false)?
+            .nodes
+            .len(),
+        n as usize
+    );
+    let checks = Cell::new(0);
+    assert_eq!(
+        analyze_dense(&graph, &|| {
+            checks.set(checks.get() + 1);
+            checks.get() > 4
+        })
+        .err(),
+        Some(AnalysisError::Cancelled)
+    );
+    let checks = Cell::new(0);
+    assert_eq!(
+        shortest_dense_root_path(&graph, n - 1, n as usize, n as usize, &|| {
+            checks.set(checks.get() + 1);
+            checks.get() > 800
+        })?
+        .status,
+        "cancelled"
+    );
+    Ok(())
+}
+
+#[test]
+fn dense_empty_overflow_and_depth_frontier() -> Result<(), AnalysisError> {
+    use heap_analyzer::{analyze_dense, shortest_dense_root_path as path};
+    let mut s = graph(0);
+    let empty = analyze_dense(&to_dense(&s, false), &|| false)?;
+    assert!(empty.reachable.is_empty());
+    s = graph(2);
+    root(&mut s, 0);
+    edge(&mut s, 0, 1, "strong");
+    if let Some(object) = s.objects.get_mut(&0) {
+        object.shallow_size = u64::MAX;
+    }
+    assert_eq!(
+        analyze_dense(&to_dense(&s, false), &|| false).err(),
+        Some(AnalysisError::SizeOverflow("retained size"))
+    );
+    let mut s = graph(4);
+    // Reverse BFS reaches 0 at depth 2 before 1, whose predecessor 2 is
+    // discovered through 1 at depth 2. The final frontier is entirely seen.
+    edge(&mut s, 0, 2, "strong");
+    edge(&mut s, 1, 2, "strong");
+    edge(&mut s, 2, 3, "strong");
+    edge(&mut s, 1, 0, "strong");
+    assert_eq!(
+        path(&to_dense(&s, false), 3, 2, 100, &|| false)?.status,
+        "unreachable"
+    );
     Ok(())
 }

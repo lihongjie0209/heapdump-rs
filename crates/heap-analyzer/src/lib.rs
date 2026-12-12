@@ -10,12 +10,20 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use heap_model::{AnalysisOptions, AnalysisResult, HistogramRow, RootPathResult, Snapshot};
 use thiserror::Error;
 
+/// Compact dense graph analysis without object materialization.
+pub mod dense;
+
+pub use dense::{analyze_dense, shortest_dense_root_path};
+
 /// A failure to construct or analyze the supplied graph.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum AnalysisError {
     /// The caller requested cooperative cancellation.
     #[error("analysis cancelled")]
     Cancelled,
+    /// The compact graph violates its structural contract.
+    #[error("invalid dense graph: {0}")]
+    InvalidGraph(String),
     /// An object's map key differs from its declared identity.
     #[error("object map key {key} differs from object id {object_id}")]
     InconsistentObjectId {
@@ -360,8 +368,45 @@ struct DominatorTree {
     idom: Vec<usize>,
 }
 
-fn dominators(graph: &Graph, control: &mut Control<'_>) -> Result<DominatorTree, AnalysisError> {
-    let virtual_root = graph.ids.len();
+trait GraphAccess {
+    fn len(&self) -> usize;
+    fn root(&self, node: usize) -> bool;
+    fn degree(&self, node: usize, incoming: bool) -> usize;
+    fn edge(&self, node: usize, position: usize, incoming: bool) -> usize;
+}
+
+impl GraphAccess for Graph {
+    fn len(&self) -> usize {
+        self.ids.len()
+    }
+    fn root(&self, node: usize) -> bool {
+        self.is_root[node]
+    }
+    fn degree(&self, node: usize, incoming: bool) -> usize {
+        if node == self.ids.len() {
+            self.roots.len()
+        } else if incoming {
+            self.incoming.neighbors(node).len()
+        } else {
+            self.outgoing.neighbors(node).len()
+        }
+    }
+    fn edge(&self, node: usize, position: usize, incoming: bool) -> usize {
+        if node == self.ids.len() {
+            self.roots[position]
+        } else if incoming {
+            self.incoming.neighbors(node)[position]
+        } else {
+            self.outgoing.neighbors(node)[position]
+        }
+    }
+}
+
+fn dominators(
+    graph: &impl GraphAccess,
+    control: &mut Control<'_>,
+) -> Result<DominatorTree, AnalysisError> {
+    let virtual_root = graph.len();
     let mut vertex = vec![virtual_root, virtual_root];
     let mut number = vec![0_usize; virtual_root + 1];
     let mut parent = vec![0_usize; virtual_root + 2];
@@ -369,16 +414,11 @@ fn dominators(graph: &Graph, control: &mut Control<'_>) -> Result<DominatorTree,
     let mut stack = vec![(virtual_root, 0_usize)];
     while let Some((node, next)) = stack.last_mut() {
         control.tick()?;
-        let children = if *node == virtual_root {
-            &graph.roots
-        } else {
-            graph.outgoing.neighbors(*node)
-        };
-        if *next == children.len() {
+        if *next == graph.degree(*node, false) {
             stack.pop();
             continue;
         }
-        let child = children[*next];
+        let child = graph.edge(*node, *next, false);
         *next += 1;
         if number[child] == 0 {
             number[child] = vertex.len();
@@ -399,10 +439,11 @@ fn dominators(graph: &Graph, control: &mut Control<'_>) -> Result<DominatorTree,
     for w in (2..length).rev() {
         control.tick()?;
         let dense = vertex[w];
-        if graph.is_root[dense] {
+        if graph.root(dense) {
             semi[w] = 1;
         }
-        for &predecessor in graph.incoming.neighbors(dense) {
+        for position in 0..graph.degree(dense, true) {
+            let predecessor = graph.edge(dense, position, true);
             control.tick()?;
             let predecessor = number[predecessor];
             if predecessor == 0 {
