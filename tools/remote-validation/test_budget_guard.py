@@ -40,6 +40,11 @@ class BudgetGuardTests(unittest.TestCase):
         with self.assertRaises(ValueError):host_guard.budget_allows(200*GIB,80,None,True)
         self.assertTrue(host_guard.budget_allows(160*GIB,160,None,True))
 
+    def test_query_only_requires_explicit_zero_and_floor(self):
+        self.assertTrue(host_guard.budget_allows(80*GIB,80,0,True))
+        self.assertFalse(host_guard.budget_allows(80*GIB-1,80,0,True))
+        with self.assertRaises(ValueError):host_guard.budget_allows(200*GIB,80,1,True)
+
     def test_initial_budget_failure_publishes_stop_without_any_ssh(self):
         with tempfile.TemporaryDirectory()as directory:
             log=Path(directory)/'log.jsonl';received=[]
