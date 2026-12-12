@@ -23,27 +23,29 @@ let histogram = parse_sql("SELECT class_name, count FROM histogram ORDER BY coun
 | Explicit objects | `FROM OBJECTS 0x123, 0xffffffffffffffff` | Not a source form; filter objects by address column |
 | Source aliases | Bare or AS; removed from property paths in IR | Bare or AS; removed; unresolved qualifiers rejected |
 | Direct instance fields | `s.field` or `field` | Logical table columns; no implicit join into instance fields |
-| Heap attributes | `@objectId`, `@objectAddress`, `@usedHeapSize`, `@retainedHeapSize`, `@class.name`, with optional source alias | Quoted column identifiers accepted by SQL syntax; execution uses the store's documented table columns |
-| Comparisons | `=`, `==`, `!=`, `<>`, `<`, `<=`, `>`, `>=`, LIKE | `=`, `!=`, `<>`, `<`, `<=`, `>`, `>=`, LIKE / NOT LIKE (no ESCAPE) |
+| Heap attributes | `@objectAddress`, `@usedHeapSize`, `@retainedHeapSize`, `@class.name`, with optional source alias | Quoted column identifiers accepted by SQL syntax; execution uses the store's documented table columns |
+| Comparisons | `=`, `==`, `!=`, `<>`, `<`, `<=`, `>`, `>=`, regex LIKE / NOT LIKE | `=`, `!=`, `<>`, `<`, `<=`, `>`, `>=`, LIKE / NOT LIKE (no ESCAPE) |
 | Boolean / NULL | AND, OR, NOT; `&&`, `||`, `!`; IS NULL / IS NOT NULL; TRUE/FALSE/NULL | AND, OR, NOT; IS NULL / IS NOT NULL; TRUE/FALSE/NULL |
 | Arithmetic / precedence | `+ - * / %`, unary +/-; parentheses; NOT below comparisons | Same IR operators; mature SQL parser precedence |
-| Functions | count, sum, min, max, avg, toString, classof, shallowSize, retainedSize | Same case-insensitive whitelist |
+| Functions | count, sum, min, max, avg, toString, shallowSize, retainedSize | Same case-insensitive whitelist |
 | Group/order/pagination | GROUP BY, ORDER BY ASC/DESC, LIMIT, OFFSET (tool extensions to MAT OQL) | GROUP BY, ORDER BY ASC/DESC, LIMIT, OFFSET |
 | Literals | Exact decimal integer/decimal/exponent text; hex u64 normalized to decimal text; quoted strings | Exact integer/decimal/exponent text; standard single-quoted strings |
 | Whitespace / comments | Unicode whitespace, `--`, `//`, `/* ... */` | sqlparser GenericDialect whitespace and comments |
 | Strings | Single/double quotes; doubled delimiter; `\\`, `\'`, `\"`, `\n`, `\r`, `\t` escapes | SQL single quotes and doubled quote escaping; double quotes identify columns |
 | Joins, multiple sources, CTE, nested SELECT, UNION/INTERSECT/EXCEPT | Unsupported | Unsupported |
 | Object traversal / array indexing / Java method invocation | Unsupported, except `@class.name` | Unsupported |
-| MAT SELECT OBJECTS, AS RETAINED SET, eval, environment variables, collections | Unsupported | Not supported |
+| MAT SELECT OBJECTS, AS RETAINED SET, eval, environment variables, collections, @objectId, decimal OBJECTS IDs, classof | Unsupported | Not supported |
 | Mutation, DDL, external files, table functions | Unsupported | Unsupported (including SELECT INTO and locks) |
 | HAVING, window functions, DISTINCT ON, aggregate DISTINCT/FILTER/ORDER BY, casts, IN/BETWEEN/CASE, parameters, NULLS FIRST/LAST | Unsupported | Unsupported |
 | Java numeric suffixes, octal, character/unicode escape literals | Unsupported; do not assume Java literal compatibility | Not part of the mapped subset |
 
 Function calls require exactly one argument. `count(*)` is supported; sum/min/max/avg
 require a scalar. A bare source alias denotes the current object, represented by
-`Expr::Wildcard` (also used as the argument in `classof(s)` / `toString(s)`). The
+`Expr::Wildcard` (also used as the argument in `toString(s)`). The
 store must interpret wildcard in this function context as the source object.
-`classof` produces the class name. `toString` requests actual persisted decoded
+`classof` is rejected by both frontends: MAT returns an IClass object, which the
+current backend cannot represent faithfully. Use `@class.name` for an OQL class
+name projection. `toString` requests actual persisted decoded
 display data; it must never silently stringify an object ID as a substitute for a
 Java object display. The store may return an explicit unsupported error or NULL
 when decoded display is unavailable. Parsing a function does not promise that
@@ -61,12 +63,28 @@ not compiled by the frontend. Ordinary OQL strings can use either quote style.
 Keywords/functions are case insensitive; field names and source aliases preserve
 case. Output aliases are retained; references to output aliases are not rewritten.
 
-Addresses in `Source::Objects.ids` are canonical decimal u64 strings. **Decimal
-FROM OBJECTS numbers are this tool's address extension, not MAT dense object IDs.**
-MAT differentiates decimal object IDs from hex object addresses; the frozen IR
-represents addresses only. Use hex for portable intent. Decimal numeric scalar
-literals retain their original text, including values larger than u64; pagination
+OQL `FROM OBJECTS` requires a `0x` hexadecimal address for every item. Decimal
+OBJECTS numbers and `@objectId` are rejected as Unsupported: MAT uses those for
+its dense internal object IDs, whereas persisted IDs here are original HPROF
+addresses. `Source::Objects.ids` stores the accepted addresses as canonical decimal
+u64 strings; this internal representation does not change OQL input semantics.
+SQL table ID filters may still use exact decimal values up to and beyond u64 in
+literal text. Decimal scalar literals retain their original spelling; pagination
 and object source addresses must fit u64. Values never pass through f64.
+
+The [official MAT WHERE syntax](https://help.eclipse.org/latest/topic/org.eclipse.mat.ui.help/reference/oqlsyntaxwhere.html)
+uses regex LIKE/NOT LIKE and permits comparisons to null. OQL LIKE lowers to
+`BinaryOp::RegexMatch`, with NOT LIKE wrapped in `UnaryOp::Not`; SQL LIKE remains
+`BinaryOp::Like` with SQL wildcard semantics. OQL relational operations (including
+LIKE) bind more tightly than equality. OQL `x = null` and `x != null` (also with
+null on the left) lower to `Expr::IsNull` with the appropriate negation. SQL
+`x = NULL` remains a binary equality so the backend preserves SQL UNKNOWN semantics.
+
+The reviewed MAT `Operation.java` uses Java regex compilation and full-string
+matching, with MAT pattern preprocessing. The frontend preserves the pattern and
+marks the operator; it does not substitute SQL wildcards. The store must either
+honor the applicable Java/MAT regex semantics or explicitly reject unsupported
+patterns (for example constructs outside its regex engine), never approximate them.
 
 ## Diagnostics and resource bounds
 
@@ -93,7 +111,7 @@ or Rust upstream implementation code, was copied into these frontends.
 
 | Upstream | Exact reviewed revision / license | Inspected files and assessment |
 | --- | --- | --- |
-| [Eclipse MAT](https://github.com/eclipse-mat/mat) | `61b76295aecbb137dbdd4d635c5b3f8c43db8274`; Eclipse Public License 2.0 (`LICENSE`) | Reused existing ignored checkout at `/root/code/heapdump-rs-worktrees/backend-engine/references/mat`. `plugins/org.eclipse.mat.parser/src/org/eclipse/mat/parser/internal/oql/parser/OQLParser.jj`: SelectStatement/SelectList/SelectItem, FromClause/FromItem/ClassName/ObjectAddress/ObjectId, expression grammar. MAT supports more forms than this implementation, notably retained sets, calls, decimal internal IDs, nested selects and unions. |
+| [Eclipse MAT](https://github.com/eclipse-mat/mat) | `61b76295aecbb137dbdd4d635c5b3f8c43db8274`; Eclipse Public License 2.0 (`LICENSE`) | Reused existing ignored checkout at `/root/code/heapdump-rs-worktrees/backend-engine/references/mat`. `plugins/org.eclipse.mat.parser/src/org/eclipse/mat/parser/internal/oql/parser/OQLParser.jj`: SelectStatement/SelectList/SelectItem, FromClause/FromItem/ClassName/ObjectAddress/ObjectId, expression grammar; compiler `Operation.java` null equality and regex LIKE, and `Function.java` classof object semantics. MAT supports more forms than this implementation, notably retained sets, calls, decimal internal IDs, nested selects and unions. |
 | [hprof-analyzer](https://github.com/parttimenerd/hprof-analyzer) ([docs.rs query module](https://docs.rs/hprof-analyzer/latest/hprof_analyzer/query/index.html)) | `5b6693e986043ce95b646e5974d8155be48702a6`; MIT (`Cargo.toml`, LICENSE) | Cloned independently to `/tmp/query-hprof-reference`; read `src/query/parse.rs`, `ast.rs`, `plan.rs`. Uses logos/chumsky/ariadne, supports a considerably broader MAT-like surface and tool extensions, with planning tied to scan/carry/graph stages. Its AST, diagnostic and execution contracts differ from the frozen independent IR. MIT permits reuse, but adoption would require substantial extraction/adaptation plus extra parser dependencies; no code/dependency adopted. docs.rs describes a partial supported query surface, not full MAT equivalence. |
 | [sqlparser-rs](https://github.com/sqlparser-rs/sqlparser-rs) | crate 0.46.0; upstream git `a86c58b1c93960d50476713ff56e02bf94d41436` from `.cargo_vcs_info.json`; Apache-2.0 | Direct Rust dependency; GenericDialect AST parser with recursion guard. Every query, SELECT, source, expression, function and wildcard modifier field is explicitly accepted or rejected. No backend SQL is emitted. |
 
@@ -113,7 +131,8 @@ not integration with the store or CLI.
 Tests cover equivalent SQL/OQL scalar IR, precedence, exact >2^53 values and u64
 edge addresses, patterns/arrays/heap attributes, Unicode/escaping/comments,
 malformed input and spans, mutation/multi-statement/external-source rejection,
-function arity, all six table sources, nesting/size budgets, and 1,000 deterministic
+function arity, MAT regex/null/internal-ID/class-object compatibility regressions,
+all six table sources, nesting/size budgets, and 1,000 deterministic
 mixed malformed inputs. OQL and SQL equivalence tests substitute the logical
 source deliberately: OQL class sources and SQL table sources have different IR
 source variants by contract.

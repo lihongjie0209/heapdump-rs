@@ -13,7 +13,7 @@ fn languages_produce_equivalent_scalar_ir() {
 
 #[test]
 fn addresses_preserve_all_u64_bits_and_normalize() {
-    let q = parse_oql("SELECT * FROM OBJECTS 0xffffffffffffffff, 0x8000000000000000, 0").unwrap();
+    let q = parse_oql("SELECT * FROM OBJECTS 0xffffffffffffffff, 0x8000000000000000, 0x0").unwrap();
     assert_eq!(
         q.source,
         Source::Objects {
@@ -36,7 +36,7 @@ fn addresses_preserve_all_u64_bits_and_normalize() {
 
 #[test]
 fn class_patterns_arrays_and_special_attributes() {
-    let q = parse_oql(r#"SELECT s.@objectAddress, s.@objectId, s.@usedHeapSize, s.@retainedHeapSize, s.@class.name, toString(s), classof(s) FROM INSTANCEOF "java\\.lang\\..*" s"#).unwrap();
+    let q = parse_oql(r#"SELECT s.@objectAddress, s.@usedHeapSize, s.@retainedHeapSize, s.@class.name, toString(s) FROM INSTANCEOF "java\\.lang\\..*" s"#).unwrap();
     assert_eq!(
         q.source,
         Source::Class {
@@ -209,4 +209,158 @@ fn deterministic_malformed_utf8_corpus_does_not_panic() {
             }
         }
     }
+}
+
+#[test]
+fn mat_like_is_regex_while_sql_like_is_wildcard() {
+    let q = parse_oql(r#"SELECT * FROM C WHERE toString(s) LIKE ".*day""#).unwrap();
+    assert!(matches!(
+        q.filter,
+        Some(Expr::Binary {
+            op: BinaryOp::RegexMatch,
+            ..
+        })
+    ));
+    let q = parse_sql("SELECT * FROM objects WHERE name LIKE '%day'").unwrap();
+    assert!(matches!(
+        q.filter,
+        Some(Expr::Binary {
+            op: BinaryOp::Like,
+            ..
+        })
+    ));
+    let q =
+        parse_oql(r#"SELECT * FROM C s WHERE toString(s) NOT LIKE ".*day" AND size > 1"#).unwrap();
+    let Some(Expr::Binary {
+        left,
+        op: BinaryOp::And,
+        ..
+    }) = q.filter
+    else {
+        panic!()
+    };
+    let Expr::Unary {
+        op: UnaryOp::Not,
+        expression,
+    } = *left
+    else {
+        panic!()
+    };
+    assert!(matches!(
+        *expression,
+        Expr::Binary {
+            op: BinaryOp::RegexMatch,
+            ..
+        }
+    ));
+    let q = parse_sql("SELECT * FROM objects WHERE name NOT LIKE '%day'").unwrap();
+    let Some(Expr::Unary {
+        op: UnaryOp::Not,
+        expression,
+    }) = q.filter
+    else {
+        panic!()
+    };
+    assert!(matches!(
+        *expression,
+        Expr::Binary {
+            op: BinaryOp::Like,
+            ..
+        }
+    ));
+}
+
+#[test]
+fn mat_null_equality_lowers_without_changing_sql_unknown_semantics() {
+    for (comparison, negated) in [
+        ("x = null", false),
+        ("x != null", true),
+        ("null = x", false),
+        ("null != x", true),
+        ("(x) = (null)", false),
+    ] {
+        let q = parse_oql(&format!("SELECT * FROM C WHERE {comparison}")).unwrap();
+        assert_eq!(
+            q.filter,
+            Some(Expr::IsNull {
+                expression: Box::new(Expr::Property {
+                    path: vec!["x".into()]
+                }),
+                negated
+            })
+        );
+        let q = parse_sql(&format!("SELECT * FROM objects WHERE {comparison}")).unwrap();
+        assert!(matches!(
+            q.filter,
+            Some(Expr::Binary {
+                op: BinaryOp::Eq | BinaryOp::NotEq,
+                ..
+            })
+        ));
+    }
+    assert!(matches!(
+        parse_oql("SELECT * FROM C WHERE x = null OR y != null")
+            .unwrap()
+            .filter,
+        Some(Expr::Binary {
+            op: BinaryOp::Or,
+            ..
+        })
+    ));
+}
+
+#[test]
+fn mat_internal_ids_and_class_objects_are_explicitly_unsupported() {
+    for text in [
+        "SELECT @objectId FROM C",
+        "SELECT c.@objectId FROM C c",
+        "SELECT * FROM C WHERE @objectId = 1",
+        "SELECT * FROM OBJECTS 123",
+        "SELECT * FROM OBJECTS 0",
+        "SELECT * FROM OBJECTS 0x123, 456",
+        "SELECT classof(c) FROM C c",
+    ] {
+        assert_eq!(
+            parse_oql(text).unwrap_err().kind,
+            QueryErrorKind::Unsupported,
+            "{text}"
+        );
+    }
+    assert_eq!(
+        parse_sql("SELECT classof(id) FROM objects")
+            .unwrap_err()
+            .kind,
+        QueryErrorKind::Unsupported
+    );
+    let q = parse_sql("SELECT * FROM objects WHERE id = 18446744073709551615").unwrap();
+    let Some(Expr::Binary { right, .. }) = q.filter else {
+        panic!()
+    };
+    assert_eq!(
+        *right,
+        Expr::Literal {
+            value: Literal::Integer(u64::MAX.to_string())
+        }
+    );
+    assert!(parse_oql("SELECT c.@class.name FROM C c").is_ok());
+}
+
+#[test]
+fn mat_relational_like_binds_more_tightly_than_equality() {
+    let q = parse_oql(r#"SELECT * FROM C WHERE name LIKE ".*day" = true"#).unwrap();
+    let Some(Expr::Binary {
+        left,
+        op: BinaryOp::Eq,
+        ..
+    }) = q.filter
+    else {
+        panic!()
+    };
+    assert!(matches!(
+        *left,
+        Expr::Binary {
+            op: BinaryOp::RegexMatch,
+            ..
+        }
+    ));
 }

@@ -40,16 +40,20 @@ pub fn parse_oql(input: &str) -> Result<Query, QueryError> {
                     "expected object address",
                 ));
             }
-            let id = if let Some(hex) = t
+            let Some(hex) = t
                 .text
                 .strip_prefix("0x")
                 .or_else(|| t.text.strip_prefix("0X"))
-            {
-                u64::from_str_radix(hex, 16)
-            } else {
-                t.text.parse::<u64>()
-            }
-            .map_err(|_| QueryError::new(InvalidLiteral, t.span, "object address must fit u64"))?;
+            else {
+                return Err(QueryError::new(
+                    Unsupported,
+                    t.span,
+                    "MAT decimal OBJECTS values are internal IDs; use a 0x HPROF address",
+                ));
+            };
+            let id = u64::from_str_radix(hex, 16).map_err(|_| {
+                QueryError::new(InvalidLiteral, t.span, "object address must fit u64")
+            })?;
             ids.push(id.to_string());
             if !p.eat(",") {
                 break;
@@ -184,7 +188,6 @@ pub(crate) fn function(name: &str) -> Option<Function> {
         "max" => Function::Max,
         "avg" => Function::Avg,
         "tostring" => Function::ToString,
-        "classof" => Function::ClassOf,
         "shallowsize" => Function::ShallowSize,
         "retainedsize" => Function::RetainedSize,
         _ => return None,
@@ -202,10 +205,16 @@ pub(crate) fn resolve(
                 if alias.is_some_and(|a| path.first().is_some_and(|p| p == a)) {
                     path.remove(0);
                 }
+                if oql && path.first().is_some_and(|p| p == "@objectId") {
+                    return Err(QueryError::new(
+                        Unsupported,
+                        0..len,
+                        "@objectId is a MAT internal ID, not an HPROF address; use @objectAddress",
+                    ));
+                }
                 if path.first().is_some_and(|p| {
                     p.starts_with('@')
                         && ![
-                            "@objectId",
                             "@objectAddress",
                             "@usedHeapSize",
                             "@retainedHeapSize",
@@ -223,7 +232,7 @@ pub(crate) fn resolve(
                     return Err(QueryError::new(
                         Unsupported,
                         0..len,
-                        "use @class.name or classof(object)",
+                        "use @class.name; class objects are unsupported",
                     ));
                 }
                 if path.is_empty() {
@@ -491,27 +500,68 @@ impl Parser {
                 "AND" | "&&" => (2, BinaryOp::And),
                 "=" | "==" => (3, BinaryOp::Eq),
                 "!=" | "<>" => (3, BinaryOp::NotEq),
-                "<" => (3, BinaryOp::Less),
-                "<=" => (3, BinaryOp::LessEq),
-                ">" => (3, BinaryOp::Greater),
-                ">=" => (3, BinaryOp::GreaterEq),
-                "LIKE" => (3, BinaryOp::Like),
-                "+" => (4, BinaryOp::Add),
-                "-" => (4, BinaryOp::Subtract),
-                "*" => (5, BinaryOp::Multiply),
-                "/" => (5, BinaryOp::Divide),
-                "%" => (5, BinaryOp::Modulo),
+                "<" => (4, BinaryOp::Less),
+                "<=" => (4, BinaryOp::LessEq),
+                ">" => (4, BinaryOp::Greater),
+                ">=" => (4, BinaryOp::GreaterEq),
+                "LIKE" => (4, BinaryOp::RegexMatch),
+                "NOT"
+                    if self.tokens.get(self.pos + 1).is_some_and(|next| {
+                        next.quote.is_none() && next.text.eq_ignore_ascii_case("LIKE")
+                    }) =>
+                {
+                    (4, BinaryOp::RegexMatch)
+                }
+                "+" => (5, BinaryOp::Add),
+                "-" => (5, BinaryOp::Subtract),
+                "*" => (6, BinaryOp::Multiply),
+                "/" => (6, BinaryOp::Divide),
+                "%" => (6, BinaryOp::Modulo),
                 _ => break,
             };
             if t.quote.is_some() || prec < min {
                 break;
             }
-            self.pos += 1;
-            left = Expr::Binary {
-                left: Box::new(left),
-                op,
-                right: Box::new(self.expr(prec + 1)?),
+            let negated = t.text.eq_ignore_ascii_case("NOT");
+            self.pos += if negated { 2 } else { 1 };
+            let right = self.expr(prec + 1)?;
+            // MAT equality with null is a null test; SQL keeps three-valued equality.
+            left = if matches!(op, BinaryOp::Eq | BinaryOp::NotEq)
+                && matches!(
+                    right,
+                    Expr::Literal {
+                        value: Literal::Null
+                    }
+                ) {
+                Expr::IsNull {
+                    expression: Box::new(left),
+                    negated: op == BinaryOp::NotEq,
+                }
+            } else if matches!(op, BinaryOp::Eq | BinaryOp::NotEq)
+                && matches!(
+                    left,
+                    Expr::Literal {
+                        value: Literal::Null
+                    }
+                )
+            {
+                Expr::IsNull {
+                    expression: Box::new(right),
+                    negated: op == BinaryOp::NotEq,
+                }
+            } else {
+                Expr::Binary {
+                    left: Box::new(left),
+                    op,
+                    right: Box::new(right),
+                }
             };
+            if negated {
+                left = Expr::Unary {
+                    op: UnaryOp::Not,
+                    expression: Box::new(left),
+                };
+            }
         }
         Ok(left)
     }
