@@ -1,0 +1,14 @@
+{
+  "time_peak_RSS_KiB": 15123736,
+  "java_reported_VmHWM_KiB": 15124588,
+  "minimum_global_MemAvailable_bytes_observed": 31145377792,
+  "maximum_global_swap_used_bytes_observed": 120672256,
+  "global_swap_growth_bytes_observed": 3239936,
+  "disk_free_after_bytes_read_only_snapshot": 422766878720,
+  "full_generation_started": true,
+  "full_generation_completed": true,
+  "size_gate_passed": true,
+  "MAT_or_native_full_benchmark_executed_by_this_task": false,
+  "raw_dump_retained_remote": "/root/heapdump-rs-validation/20261212/large-generation/full-2120000/heap.hprof",
+  "notes": "Time RSS and process VmHWM have slightly different kernel accounting readings. MemAvailable/swap are global snapshots, not process-specific swaps. Raw HPROF not copied locally."
+}

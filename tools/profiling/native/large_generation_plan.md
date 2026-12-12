@@ -1,6 +1,6 @@
 # 大 HPROF 生成协议：H2 受控数据库负载
 
-这是**真实 H2 引擎处理确定性生成数据的运行时快照**，不是生产事件 dump，也不是自造 Node/巨型数组 fixture。2026-12-12 已在 home-ubuntu 完成 50k 与 250k pilot；约 10 GB full 仍等待父调度的 native/MAT pilot 语义门禁和单独 CPU 窗口。不能把 pilot 拟合当作性能结论。
+这是**真实 H2 引擎处理确定性生成数据的运行时快照**，不是生产事件 dump，也不是自造 Node/巨型数组 fixture。2026-12-12 已在 home-ubuntu 完成 50k 与 250k pilot；其后在父调度确认 50k 基本 native/MAT 语义门禁并单独授权 CPU 窗口后，已完成约 10 GB full 生成。不能把 pilot 拟合当作性能结论。
 
 ## 固定依赖与源码依据
 
@@ -84,7 +84,7 @@ a7be7684844866b2c4265163ef1b2d0200280bc7c5a3dbb9852e7ced86c2245b  pilot-50000/he
 00de161983ddf462c34e769a2622c77f2af07e3b3ef7f430e50e3c578e94c2d5  pilot-250000/heap.hprof
 ```
 
-两 pilot 连同下载/编译/self-test 共 11.80s，执行完即释放远端 CPU。全量捕获未启动。
+两 pilot 连同下载/编译/self-test 共 11.80s，执行完即释放远端 CPU。当时全量捕获尚未启动；之后一次 full 的实际结果见本文末尾。
 
 ## Full 候选与资源约束
 
@@ -99,4 +99,38 @@ JVM flags 固定：`-Xms512m -Xmx20g -XX:+UseG1GC -XX:+UseCompressedOops -XX:+Us
 
 driver 在启动前要求 disk≥80 GiB、MemAvailable≥26 GiB；运行每 0.5 秒观察，只约束自己进程组，遇 MemAvailable<6 GiB、Java RSS>26 GiB、swap 相比启动增长>2 GiB、disk<80 GiB 或 900s deadline 则终止并保留全部产物。生成时不运行 MAT/native，生成进程退出且资源恢复后再分析。小样本成功不能排除 full OOM/超时。
 
-full.py 只接受本次拟合的 2120000 行，验证原 pilot、相同 Java 源 SHA 和 JAR SHA，不会由 pilots.py 自动启动。成功后还要求**实际 HPROF 在 8–12 十进制 GB 内**；超范围保留而不静默重新生成/改标签。运行入口见 [README](large-generation/README.md)，必须等父调度的 pilot native/MAT 语义门禁通过与新 CPU 窗口；本任务未绕过该 gate。
+full.py 只接受本次拟合的 2120000 行，验证原 pilot、相同 Java 源 SHA 和 JAR SHA，不会由 pilots.py 自动启动。成功后还要求**实际 HPROF 在 8–12 十进制 GB 内**；超范围保留而不静默重新生成/改标签。运行入口见 [README](large-generation/README.md)，执行前父调度已确认 50k 基本语义门禁并单独开放 full CPU 窗口；本任务未绕过该 gate。
+
+
+## Full 实际生成结果（一次，未重试或 resize）
+
+实际源文件：
+
+```text
+/root/heapdump-rs-validation/20261212/large-generation/full-2120000/heap.hprof
+9974245298 bytes（约 9.974 GB / 9.29 GiB）
+SHA-256 b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597
+```
+
+N=2120000、同一 Java 源/JAR/seed、4096 ASCII VARCHAR 与索引，实际大小落在
+8–12 十进制 GB 内。SQL count/id-range、NULL=33125、payload chars=8547840000、
+long extrema、SUM=2247198939998 全部通过。live HPROF header 为 JAVA PROFILE
+1.0.2、8-byte IDs；完整文件 SHA 已计算并记录。仅生成，不与分析器并发。
+
+- load 32.94s、live dump 11.58s；`/usr/bin/time` Java wall 47.86s。
+- time peak RSS 15123736 KiB（约 14.42 GiB）；Java 自报 VmHWM
+  15124588 KiB，二者相差 852 KiB，原因未单独测量，两个读数均原样保留。
+- post-live-GC heap used 9510588656 bytes（约 8.86 GiB），不是 peak RSS。
+- 0.5s monitor 观察到最低 MemAvailable 31145377792 bytes（约 29.0 GiB），
+  全局 swap 最大约 115 MiB，相比启动增长约 3.1 MiB，未达到保护阈值。
+- 结束只读 disk free 快照 422766878720 bytes（约 393.7 GiB）。
+  time 的 process Swaps=0；不能把全局 swap 增量断言为本进程换出。
+
+[完整小型元数据](large-generation/evidence/home-ubuntu-full-20261212/full-2120000/result.json)、
+[time](large-generation/evidence/home-ubuntu-full-20261212/full-2120000/workload.time.txt)、
+[memory.csv](large-generation/evidence/home-ubuntu-full-20261212/full-2120000/memory.csv)、
+[资源汇总](large-generation/evidence/home-ubuntu-full-20261212/verified-resources.json)
+已归档，本地未复制约 10 GB HPROF。所有 pilot 和 full 产物远端保留，CPU 完成后
+立即释放。生成时间不是分析性能，当前工作没有运行 full MAT/native benchmark。
+父调度之前的 50k 语义门禁是基本对象/字段验证，不等于 full 的 4096 字符内容、数组、
+引用、路径和 dominator 已验证；后续由独立分析窗口继续。

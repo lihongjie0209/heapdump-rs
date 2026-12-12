@@ -1,0 +1,100 @@
+{
+  "rows": 2120000,
+  "command": [
+    "/usr/bin/time",
+    "-v",
+    "-o",
+    "/root/heapdump-rs-validation/20261212/large-generation/full-2120000/workload.time.txt",
+    "java",
+    "-Xms512m",
+    "-Xmx20g",
+    "-XX:+UseG1GC",
+    "-XX:+UseCompressedOops",
+    "-XX:+UseCompressedClassPointers",
+    "-XX:+CompactStrings",
+    "-XX:-UseStringDeduplication",
+    "-Xlog:gc*:file=/root/heapdump-rs-validation/20261212/large-generation/full-2120000/gc.log:time,uptime,level,tags",
+    "-cp",
+    "/root/heapdump-rs-validation/20261212/large-generation/full-classes:/root/heapdump-rs-validation/20261212/large-generation/h2-2.3.232.jar",
+    "H2LargeLoad",
+    "2120000",
+    "/root/heapdump-rs-validation/20261212/large-generation/full-2120000"
+  ],
+  "resources_before": {
+    "disk_free_bytes": 432741437440,
+    "available_bytes": 46757703680,
+    "swap_used_bytes": 117432320
+  },
+  "generator_source_sha256": "dc88cf43a7b55ca4555a39212f957128e8a02e6f8a9a293519f50bc0613b1718",
+  "h2_jar_url": "https://repo.maven.apache.org/maven2/com/h2database/h2/2.3.232/h2-2.3.232.jar",
+  "h2_jar_sha256": "8dae62d22db8982c3dcb3826edb9c727c5d302063a67eef7d63d82de401f07d3",
+  "h2_jar_bytes": 2651157,
+  "exit_code": 0,
+  "wall_seconds": 48.06109989597462,
+  "capture": {
+    "label": "controlled mature H2 application workload; generated data; not production",
+    "started_utc": "2026-12-12T10:39:30.507543466Z",
+    "pid": 2621384,
+    "h2_version": "2.3.232 (2024-08-11)",
+    "java_runtime_version": "21.0.13.1+2-1-24.04.1-Ubuntu",
+    "java_vm": "OpenJDK 64-Bit Server VM",
+    "jvm_input_arguments": [
+      "-Xms512m",
+      "-Xmx20g",
+      "-XX:+UseG1GC",
+      "-XX:+UseCompressedOops",
+      "-XX:+UseCompressedClassPointers",
+      "-XX:+CompactStrings",
+      "-XX:-UseStringDeduplication",
+      "-Xlog:gc*:file=/root/heapdump-rs-validation/20261212/large-generation/full-2120000/gc.log:time,uptime,level,tags"
+    ],
+    "rows": 2120000,
+    "payload_characters": 4096,
+    "seed_hex": "5eed20261212",
+    "batch_rows": 512,
+    "jdbc_url": "jdbc:h2:mem:heapbench;DB_CLOSE_DELAY=-1",
+    "schema_sql": "CREATE TABLE BENCH_ORDERS (ID BIGINT PRIMARY KEY, CUSTOMER_ID BIGINT NOT NULL, STATUS VARCHAR(8) NOT NULL, DISPLAY_NAME VARCHAR(64) NOT NULL, AMOUNT BIGINT NOT NULL, CREATED_MILLIS BIGINT NOT NULL, PAYLOAD VARCHAR(4096))",
+    "secondary_index_sql": "CREATE INDEX ORDERS_CUSTOMER_STATUS ON BENCH_ORDERS(CUSTOMER_ID, STATUS)",
+    "load_seconds": 32.938931867,
+    "sql_oracle": {
+      "row_count": 2120000,
+      "min_id": 0,
+      "max_id": 2119999,
+      "null_payload_rows": 33125,
+      "payload_ascii_characters": 8547840000,
+      "min_amount": "-9223372036854775808",
+      "max_amount": "9223372036854775807",
+      "sum_amount": "2247198939998",
+      "verification_sql": "SELECT COUNT(*),MIN(ID),MAX(ID),SUM(CASE WHEN PAYLOAD IS NULL THEN 1 ELSE 0 END),SUM(COALESCE(CHAR_LENGTH(PAYLOAD),0)),MIN(AMOUNT),MAX(AMOUNT),SUM(AMOUNT) FROM BENCH_ORDERS"
+    },
+    "capture_phase": "all batches committed; loader returned; statements closed; SQL oracle passed; connection retained",
+    "phase_ready_utc": "2026-12-12T10:40:05.203889903Z",
+    "before_dump_memory": {
+      "VmHWM_KiB": 14952252,
+      "VmRSS_KiB": 14952252,
+      "heap_used_bytes": 10249694848,
+      "heap_committed_bytes": 15099494400,
+      "heap_max_bytes": 21474836480
+    },
+    "capture_api": "HotSpotDiagnosticMXBean.dumpHeap",
+    "live": true,
+    "dump_seconds": 11.581856945,
+    "dump_bytes": 9974245298,
+    "after_dump_memory": {
+      "VmHWM_KiB": 15124588,
+      "VmRSS_KiB": 15124588,
+      "heap_used_bytes": 9510588656,
+      "heap_committed_bytes": 16005464064,
+      "heap_max_bytes": 21474836480
+    },
+    "completed_utc": "2026-12-12T10:40:16.818583467Z"
+  },
+  "dump_bytes": 9974245298,
+  "dump_sha256": "b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597",
+  "hprof_header_hex": "4a4156412050524f46494c4520312e302e320000000008000001a269d6aa6001",
+  "resources_after": {
+    "available_bytes": 46799822848,
+    "swap_used_bytes": 123322368
+  },
+  "gate": "SQL exact counts/extrema/sum + HPROF prefix/size + SHA; no MAT/native analysis yet"
+}

@@ -36,7 +36,10 @@ python3 -u /root/heapdump-rs-validation/20261212/large-generation/source/pilots.
 This refuses existing `pilot-50000`/`pilot-250000` directories. Use a new run root
 for a deliberate repeat; do not delete the existing evidence.
 
-Full candidate (prepared, **not run** as of the pilot commit): upload current
+Full capture was completed once after parent approval and the pilot semantic gate;
+its actual file is 9,974,245,298 bytes, SHA-256
+`b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597`.
+Do not rerun or overwrite it. For a deliberately authorized reproduction, upload current
 `H2LargeLoad.java`, `pilots.py`, `full.py` into remote `source/`; after both the
 native/MAT pilot semantic gate and the parent's new CPU window:
 
@@ -45,7 +48,7 @@ python3 -u /root/heapdump-rs-validation/20261212/large-generation/source/full.py
   --root /root/heapdump-rs-validation/20261212/large-generation --rows 2120000
 ```
 
-Result path will be `full-2120000/heap.hprof` with the same schema/seed/phase. The
+Result path is `full-2120000/heap.hprof` with the same schema/seed/phase. The
 20 GiB Java heap cap and 15-minute generation deadline apply. Disk guard is
 80 GiB; RAM guards check MemAvailable and process RSS. Actual size must be
 8–12 decimal GB. It never starts MAT or the native analyzer and never claims
@@ -63,3 +66,8 @@ The archived `evidence/home-ubuntu-20261212/source/pilots.py` is the exact versi
 that ran the two pilots. The current driver adds an optional directory name for
 the separate full entry; Java source is unchanged. Local metadata omits the raw
 HPROF/JAR/class files; full originals and their hashes remain on home-ubuntu.
+
+Full generation evidence is in `evidence/home-ubuntu-full-20261212/` (metadata
+only). It records successful SQL/header/SHA/8–12 GB gates and the generator's
+resource high water. MAT/native full-file correctness and benchmark results are
+separate work; generation times are not analyzer timings.
