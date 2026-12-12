@@ -1,0 +1,21 @@
+{
+  "window": "root-h2-q2-query-ab-20261212-06",
+  "baseline": "/root/heapdump-rs-validation/20261212/bin/heapdump-p2-3c88be6",
+  "baseline_sha256": "73b80ab6268f524fd863abad41321c34cd8adc34248f6d9a4b7b23668db32399",
+  "baseline_source": "3c88be6",
+  "candidate": "/root/heapdump-rs-validation/20261212/bin/heapdump-q2-7eafe98",
+  "candidate_sha256": "93732103052fe5b97cfd59bdd29c17c2df7c5a7abdcd8073ad0b72902433dc14",
+  "candidate_source": "7eafe98",
+  "database": "/root/heapdump-rs-validation/20261212/runs/h2-p2-ab-3c88be6-20261212-05/00-b/independent/heap.native",
+  "database_bytes": 16946302855,
+  "database_sha256": "87f71154c750e344ac956894b22e869e390bdd709ea1bbdca56614243e0e6caa",
+  "min_free_gib": 80,
+  "planned_write_gib": 0,
+  "query": "SELECT v.@objectAddress AS address, v.value AS value FROM org.h2.value.ValueBigint v WHERE v.value = 9223372036854775807L",
+  "cpus": [
+    0,
+    1
+  ],
+  "runner_sha256": "12452330607052b13a6de81036968f9324760fe95594a7f0ff5081ae281304b6",
+  "policy": "AB/BA/AB new processes, same immutable existing DB; full DB SHA-warm before EACH timed query; no imports/copies/graph analysis/cache flush/query warmup; no prior-sample pooling"
+}

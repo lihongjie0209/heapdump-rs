@@ -1,0 +1,77 @@
+{
+  "a": {
+    "wall_seconds": {
+      "individual": [
+        5.89,
+        5.88,
+        6.02
+      ],
+      "median": 5.89
+    },
+    "user_seconds": {
+      "individual": [
+        4.85,
+        4.95,
+        4.97
+      ],
+      "median": 4.95
+    },
+    "system_seconds": {
+      "individual": [
+        1.03,
+        0.93,
+        1.01
+      ],
+      "median": 1.01
+    },
+    "peak_rss_kib": {
+      "individual": [
+        10848,
+        10860,
+        10936
+      ],
+      "median": 10860
+    }
+  },
+  "b": {
+    "wall_seconds": {
+      "individual": [
+        5.44,
+        5.43,
+        5.32
+      ],
+      "median": 5.43
+    },
+    "user_seconds": {
+      "individual": [
+        4.38,
+        4.36,
+        4.33
+      ],
+      "median": 4.36
+    },
+    "system_seconds": {
+      "individual": [
+        0.97,
+        1.04,
+        0.98
+      ],
+      "median": 0.98
+    },
+    "peak_rss_kib": {
+      "individual": [
+        11520,
+        11544,
+        11592
+      ],
+      "median": 11544
+    }
+  },
+  "paired_ratios": [
+    1.082720588235294,
+    1.0828729281767957,
+    1.131578947368421
+  ],
+  "median_ratio": 1.0847145488029466,
+  "wall_reduction_percent": 7.809847198641762
+}
