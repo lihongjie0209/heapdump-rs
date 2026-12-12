@@ -1,0 +1,106 @@
+{
+  "large-stages": {
+    "counts": {
+      "heap_objects": 1048099,
+      "heap_classes": 850,
+      "heap_fields": 4075983,
+      "heap_refs": 4120466,
+      "heap_roots": 811,
+      "heap_dominators": 1042436,
+      "array_payloads": 27697
+    },
+    "object_fields_json_characters": 408707574,
+    "empty_json_cells": 0,
+    "indexes": [
+      "array_object",
+      "fields_object",
+      "objects_class",
+      "refs_source",
+      "refs_target"
+    ],
+    "database_size": [
+      [
+        "profile",
+        "584.7 MiB",
+        262144,
+        2339,
+        2339,
+        0,
+        "0 bytes",
+        "81.5 MiB",
+        "488.2 MiB"
+      ]
+    ]
+  },
+  "large-skip-json": {
+    "counts": {
+      "heap_objects": 1048099,
+      "heap_classes": 850,
+      "heap_fields": 4075983,
+      "heap_refs": 4120466,
+      "heap_roots": 811,
+      "heap_dominators": 1042436,
+      "array_payloads": 27697
+    },
+    "object_fields_json_characters": 0,
+    "empty_json_cells": 1048099,
+    "indexes": [
+      "array_object",
+      "fields_object",
+      "objects_class",
+      "refs_source",
+      "refs_target"
+    ],
+    "database_size": [
+      [
+        "profile",
+        "503.2 MiB",
+        262144,
+        2013,
+        2013,
+        0,
+        "0 bytes",
+        "1.7 MiB",
+        "488.2 MiB"
+      ]
+    ]
+  },
+  "large-defer-indexes": {
+    "counts": {
+      "heap_objects": 1048099,
+      "heap_classes": 850,
+      "heap_fields": 4075983,
+      "heap_refs": 4120466,
+      "heap_roots": 811,
+      "heap_dominators": 1042436,
+      "array_payloads": 27697
+    },
+    "object_fields_json_characters": 408707574,
+    "empty_json_cells": 0,
+    "indexes": [
+      "array_object",
+      "fields_object",
+      "objects_class",
+      "refs_source",
+      "refs_target"
+    ],
+    "database_size": [
+      [
+        "profile",
+        "584.7 MiB",
+        262144,
+        2339,
+        2339,
+        0,
+        "0 bytes",
+        "81.5 MiB",
+        "488.2 MiB"
+      ]
+    ]
+  },
+  "baseline_array_payload": {
+    "bytes": 10813970,
+    "elements": 1789235,
+    "chunks": 27697
+  }
+}

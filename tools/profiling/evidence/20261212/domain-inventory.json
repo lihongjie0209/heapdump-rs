@@ -1,0 +1,143 @@
+{
+  "btree_map_estimates": [
+    {
+      "classes": {
+        "assumption": "branching factor 6; 5..11 populated slots per non-root node; node header/pointers estimated, not allocator or RSS measurement",
+        "entries": 850,
+        "estimated_node_storage_lower_bytes": 97344,
+        "estimated_node_storage_upper_bytes": 228480,
+        "occupied_key_value_bytes": 95200
+      },
+      "objects": {
+        "assumption": "branching factor 6; 5..11 populated slots per non-root node; node header/pointers estimated, not allocator or RSS measurement",
+        "entries": 1048099,
+        "estimated_node_storage_lower_bytes": 160836016,
+        "estimated_node_storage_upper_bytes": 373962080,
+        "occupied_key_value_bytes": 159311048
+      },
+      "snapshot": 0
+    }
+  ],
+  "counts": {
+    "classes": 850,
+    "fields_including_class_static_copies": 4078745,
+    "objects": 1048099,
+    "owned_string_values": 21566137,
+    "references": 4120466,
+    "roots": 811,
+    "snapshots": 1
+  },
+  "limits": "live owned buffers observed through len/capacity; excludes allocator headers, padding, parser temporaries, several small metadata maps, and C++ allocations; BTreeMap node estimates are not measured bytes",
+  "size_of_bytes": {
+    "FieldValue": 80,
+    "HeapClass": 104,
+    "HeapObject": 144,
+    "HeapValue": 48,
+    "Reference": 64,
+    "Snapshot": 192,
+    "String": 24
+  },
+  "strings": {
+    "capacity_bytes": 205925484,
+    "categories": {
+      "class.name": {
+        "capacity_bytes": 31171,
+        "count": 850,
+        "len_bytes": 28299
+      },
+      "descriptor.name": {
+        "capacity_bytes": 13443,
+        "count": 1404,
+        "len_bytes": 13443
+      },
+      "descriptor.type_name": {
+        "capacity_bytes": 7639,
+        "count": 1404,
+        "len_bytes": 7639
+      },
+      "field.name": {
+        "capacity_bytes": 23559927,
+        "count": 4078745,
+        "len_bytes": 23559927
+      },
+      "field.value.type_name": {
+        "capacity_bytes": 22403709,
+        "count": 4078745,
+        "len_bytes": 22403709
+      },
+      "field.value.value": {
+        "capacity_bytes": 40719938,
+        "count": 4078745,
+        "len_bytes": 27510481
+      },
+      "frame.method_name": {
+        "capacity_bytes": 161,
+        "count": 23,
+        "len_bytes": 161
+      },
+      "frame.signature": {
+        "capacity_bytes": 318,
+        "count": 23,
+        "len_bytes": 318
+      },
+      "frame.source_file": {
+        "capacity_bytes": 392,
+        "count": 23,
+        "len_bytes": 392
+      },
+      "header.version": {
+        "capacity_bytes": 32,
+        "count": 1,
+        "len_bytes": 18
+      },
+      "object.display": {
+        "capacity_bytes": 244857,
+        "count": 9385,
+        "len_bytes": 229389
+      },
+      "object.kind": {
+        "capacity_bytes": 8580795,
+        "count": 1048099,
+        "len_bytes": 8580795
+      },
+      "object.primitive_type": {
+        "capacity_bytes": 105426,
+        "count": 26939,
+        "len_bytes": 105426
+      },
+      "reference.label": {
+        "capacity_bytes": 85525246,
+        "count": 4120466,
+        "len_bytes": 62667707
+      },
+      "reference.strength": {
+        "capacity_bytes": 24722482,
+        "count": 4120466,
+        "len_bytes": 24722482
+      },
+      "root.kind": {
+        "capacity_bytes": 9590,
+        "count": 811,
+        "len_bytes": 9590
+      },
+      "thread.name": {
+        "capacity_bytes": 80,
+        "count": 6,
+        "len_bytes": 80
+      },
+      "warning": {
+        "capacity_bytes": 278,
+        "count": 2,
+        "len_bytes": 226
+      }
+    },
+    "len_bytes": 169840082
+  },
+  "vec_backing_capacity_bytes": {
+    "class_field_descriptors": 109248,
+    "class_static_fields": 379200,
+    "object_fields": 326078640,
+    "references": 268435456,
+    "roots": 49152
+  }
+}

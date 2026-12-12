@@ -1,0 +1,569 @@
+{
+  "binary": "/root/code/heapdump-rs-worktrees/cli-analyzer/tools/profiling/heap-stage-profile-instrumented",
+  "binary_sha256": "2bf9e5b6a2afe82646d71a231da07ccb29cc00d8ae90f5c1190538a5a9111aec",
+  "experiment": "baseline",
+  "command": [
+    "/root/code/heapdump-rs-worktrees/cli-analyzer/tools/profiling/heap-stage-profile-instrumented",
+    "/tmp/heap-independent-validation-20261212/large.hprof",
+    "/tmp/heap-performance-analysis-20261212/large-stages"
+  ],
+  "timing": {
+    "wall_seconds": 33.77,
+    "user_seconds": 30.57,
+    "system_seconds": 3.48,
+    "peak_rss_kib": 2315416,
+    "exit_code": 0
+  },
+  "probes": [
+    {
+      "stage": "parser_scan_records",
+      "elapsed_seconds": 0.42867393,
+      "VmHWM_kib": 191740,
+      "VmRSS_kib": 191740
+    },
+    {
+      "stage": "parser_decode_instance_fields_and_edges",
+      "elapsed_seconds": 3.258642725,
+      "VmHWM_kib": 1661004,
+      "VmRSS_kib": 1621560
+    },
+    {
+      "stage": "parser_populate_strings",
+      "elapsed_seconds": 0.090104175,
+      "VmHWM_kib": 1661004,
+      "VmRSS_kib": 1626016
+    },
+    {
+      "stage": "parser_materialize_snapshots",
+      "elapsed_seconds": 3.904870704,
+      "VmHWM_kib": 1661004,
+      "VmRSS_kib": 1626016
+    },
+    {
+      "stage": "store_schema",
+      "elapsed_seconds": 0.19062542,
+      "VmHWM_kib": 1661004,
+      "VmRSS_kib": 1653300
+    },
+    {
+      "stage": "store_append_heap_classes",
+      "elapsed_seconds": 0.0090953,
+      "VmHWM_kib": 1661004,
+      "VmRSS_kib": 1658912
+    },
+    {
+      "stage": "store_append_heap_objects",
+      "elapsed_seconds": 5.222406115,
+      "VmHWM_kib": 2066216,
+      "VmRSS_kib": 1987156
+    },
+    {
+      "stage": "store_append_heap_fields",
+      "elapsed_seconds": 5.486027981,
+      "VmHWM_kib": 2066216,
+      "VmRSS_kib": 1933460
+    },
+    {
+      "stage": "store_append_heap_refs",
+      "elapsed_seconds": 4.056374555,
+      "VmHWM_kib": 2066216,
+      "VmRSS_kib": 1890052
+    },
+    {
+      "stage": "store_append_heap_roots",
+      "elapsed_seconds": 0.002971547,
+      "VmHWM_kib": 2066216,
+      "VmRSS_kib": 1890056
+    },
+    {
+      "stage": "store_append_heap_threads",
+      "elapsed_seconds": 0.001253027,
+      "VmHWM_kib": 2066216,
+      "VmRSS_kib": 1890056
+    },
+    {
+      "stage": "store_append_heap_frames",
+      "elapsed_seconds": 0.001207177,
+      "VmHWM_kib": 2066216,
+      "VmRSS_kib": 1890056
+    },
+    {
+      "stage": "store_append_heap_traces",
+      "elapsed_seconds": 0.001712121,
+      "VmHWM_kib": 2066216,
+      "VmRSS_kib": 1890056
+    },
+    {
+      "stage": "store_append_array_payloads",
+      "elapsed_seconds": 0.180445605,
+      "VmHWM_kib": 2066216,
+      "VmRSS_kib": 1891372
+    },
+    {
+      "stage": "store_import_snapshot_includes_append_flush",
+      "elapsed_seconds": 14.964560815,
+      "VmHWM_kib": 2066216,
+      "VmRSS_kib": 1891372
+    },
+    {
+      "stage": "analyzer_histogram",
+      "elapsed_seconds": 0.062801213,
+      "VmHWM_kib": 2066216,
+      "VmRSS_kib": 1891372
+    },
+    {
+      "stage": "analyzer_dense_graph_csr",
+      "elapsed_seconds": 2.164721928,
+      "VmHWM_kib": 2066216,
+      "VmRSS_kib": 1977176
+    },
+    {
+      "stage": "analyzer_dfs",
+      "elapsed_seconds": 0.060566467,
+      "VmHWM_kib": 2066216,
+      "VmRSS_kib": 2019536
+    },
+    {
+      "stage": "analyzer_lt_semi_and_idom",
+      "elapsed_seconds": 0.189614056,
+      "VmHWM_kib": 2066752,
+      "VmRSS_kib": 2066752
+    },
+    {
+      "stage": "analyzer_dominators_total",
+      "elapsed_seconds": 0.253821929,
+      "VmHWM_kib": 2066216,
+      "VmRSS_kib": 2034564
+    },
+    {
+      "stage": "analyzer_retained_accumulate",
+      "elapsed_seconds": 0.236028894,
+      "VmHWM_kib": 2066216,
+      "VmRSS_kib": 2034564
+    },
+    {
+      "stage": "analyzer_result_btree_maps",
+      "elapsed_seconds": 0.307808653,
+      "VmHWM_kib": 2105612,
+      "VmRSS_kib": 2105612
+    },
+    {
+      "stage": "store_internal_analysis",
+      "elapsed_seconds": 3.036268418,
+      "VmHWM_kib": 2104776,
+      "VmRSS_kib": 2016664
+    },
+    {
+      "stage": "store_save_analysis_append_flush",
+      "elapsed_seconds": 1.425431965,
+      "VmHWM_kib": 2104776,
+      "VmRSS_kib": 2022268
+    },
+    {
+      "stage": "store_commit",
+      "elapsed_seconds": 7.572179263,
+      "VmHWM_kib": 2315416,
+      "VmRSS_kib": 2265880
+    },
+    {
+      "stage": "store_checkpoint",
+      "elapsed_seconds": 0.000964437,
+      "VmHWM_kib": 2315416,
+      "VmRSS_kib": 2266132
+    }
+  ],
+  "events": {
+    "analysis_first_is_extra_not_baseline": false,
+    "events": [
+      {
+        "elapsed_seconds": 5.454e-06,
+        "event": "start",
+        "memory": {
+          "glibc_mallinfo2_bytes": {
+            "arena": 135168,
+            "fordblks": 51856,
+            "hblkhd": 0,
+            "keepcost": 51856,
+            "uordblks": 83312
+          },
+          "proc_status_kib": {
+            "RssAnon": 788,
+            "RssFile": 6036,
+            "RssShmem": 0,
+            "VmData": 10572,
+            "VmHWM": 6824,
+            "VmRSS": 6824,
+            "VmSize": 70152
+          },
+          "rust_requested_allocations": null,
+          "smaps_rollup_kib": {
+            "AnonHugePages": 0,
+            "Anonymous": 788,
+            "FilePmdMapped": 0,
+            "KSM": 0,
+            "LazyFree": 0,
+            "Locked": 0,
+            "Private_Clean": 3992,
+            "Private_Dirty": 788,
+            "Private_Hugetlb": 0,
+            "Pss": 4856,
+            "Pss_Anon": 788,
+            "Pss_Dirty": 788,
+            "Pss_File": 4068,
+            "Pss_Shmem": 0,
+            "Referenced": 6824,
+            "Rss": 6824,
+            "Shared_Clean": 2044,
+            "Shared_Dirty": 0,
+            "Shared_Hugetlb": 0,
+            "ShmemPmdMapped": 0,
+            "Swap": 0,
+            "SwapPss": 0
+          }
+        },
+        "stage_seconds": 0.0
+      },
+      {
+        "elapsed_seconds": 0.119281027,
+        "event": "hash",
+        "memory": {
+          "glibc_mallinfo2_bytes": {
+            "arena": 135168,
+            "fordblks": 39376,
+            "hblkhd": 0,
+            "keepcost": 39376,
+            "uordblks": 95792
+          },
+          "proc_status_kib": {
+            "RssAnon": 800,
+            "RssFile": 6164,
+            "RssShmem": 0,
+            "VmData": 10572,
+            "VmHWM": 7760,
+            "VmRSS": 6964,
+            "VmSize": 70152
+          },
+          "rust_requested_allocations": null,
+          "smaps_rollup_kib": {
+            "AnonHugePages": 0,
+            "Anonymous": 804,
+            "FilePmdMapped": 0,
+            "KSM": 0,
+            "LazyFree": 0,
+            "Locked": 0,
+            "Private_Clean": 4120,
+            "Private_Dirty": 804,
+            "Private_Hugetlb": 0,
+            "Pss": 5000,
+            "Pss_Anon": 804,
+            "Pss_Dirty": 804,
+            "Pss_File": 4196,
+            "Pss_Shmem": 0,
+            "Referenced": 6968,
+            "Rss": 6968,
+            "Shared_Clean": 2044,
+            "Shared_Dirty": 0,
+            "Shared_Hugetlb": 0,
+            "ShmemPmdMapped": 0,
+            "Swap": 0,
+            "SwapPss": 0
+          }
+        },
+        "stage_seconds": 0.118876371
+      },
+      {
+        "elapsed_seconds": 4.461384057,
+        "event": "parse",
+        "memory": {
+          "glibc_mallinfo2_bytes": {
+            "arena": 1394380800,
+            "fordblks": 6842192,
+            "hblkhd": 268439552,
+            "keepcost": 91712,
+            "uordblks": 1387538608
+          },
+          "proc_status_kib": {
+            "RssAnon": 1619788,
+            "RssFile": 6228,
+            "RssShmem": 0,
+            "VmData": 1634288,
+            "VmHWM": 1661004,
+            "VmRSS": 1626016,
+            "VmSize": 1693868
+          },
+          "rust_requested_allocations": null,
+          "smaps_rollup_kib": {
+            "AnonHugePages": 0,
+            "Anonymous": 1619788,
+            "FilePmdMapped": 0,
+            "KSM": 0,
+            "LazyFree": 0,
+            "Locked": 0,
+            "Private_Clean": 4184,
+            "Private_Dirty": 1619788,
+            "Private_Hugetlb": 0,
+            "Pss": 1624033,
+            "Pss_Anon": 1619788,
+            "Pss_Dirty": 1619788,
+            "Pss_File": 4245,
+            "Pss_Shmem": 0,
+            "Referenced": 1626016,
+            "Rss": 1626016,
+            "Shared_Clean": 2044,
+            "Shared_Dirty": 0,
+            "Shared_Hugetlb": 0,
+            "ShmemPmdMapped": 0,
+            "Swap": 0,
+            "SwapPss": 0
+          }
+        },
+        "stage_seconds": 4.341583824
+      },
+      {
+        "elapsed_seconds": 5.011729625,
+        "event": "inventory_diagnostic",
+        "memory": {
+          "glibc_mallinfo2_bytes": {
+            "arena": 1394380800,
+            "fordblks": 6836224,
+            "hblkhd": 268439552,
+            "keepcost": 91712,
+            "uordblks": 1387544576
+          },
+          "proc_status_kib": {
+            "RssAnon": 1619788,
+            "RssFile": 6228,
+            "RssShmem": 0,
+            "VmData": 1634288,
+            "VmHWM": 1661004,
+            "VmRSS": 1626016,
+            "VmSize": 1693868
+          },
+          "rust_requested_allocations": null,
+          "smaps_rollup_kib": {
+            "AnonHugePages": 0,
+            "Anonymous": 1619788,
+            "FilePmdMapped": 0,
+            "KSM": 0,
+            "LazyFree": 0,
+            "Locked": 0,
+            "Private_Clean": 4184,
+            "Private_Dirty": 1619788,
+            "Private_Hugetlb": 0,
+            "Pss": 1624033,
+            "Pss_Anon": 1619788,
+            "Pss_Dirty": 1619788,
+            "Pss_File": 4245,
+            "Pss_Shmem": 0,
+            "Referenced": 1626016,
+            "Rss": 1626016,
+            "Shared_Clean": 2044,
+            "Shared_Dirty": 0,
+            "Shared_Hugetlb": 0,
+            "ShmemPmdMapped": 0,
+            "Swap": 0,
+            "SwapPss": 0
+          }
+        },
+        "stage_seconds": 0.531896359
+      },
+      {
+        "elapsed_seconds": 32.323497508,
+        "event": "store_create_includes_one_internal_analyze",
+        "memory": {
+          "glibc_mallinfo2_bytes": {
+            "arena": 1465634816,
+            "fordblks": 67339056,
+            "hblkhd": 268439552,
+            "keepcost": 3264,
+            "uordblks": 1398295760
+          },
+          "proc_status_kib": {
+            "RssAnon": 2231928,
+            "RssFile": 34204,
+            "RssShmem": 0,
+            "VmData": 3098376,
+            "VmHWM": 2315416,
+            "VmRSS": 2266132,
+            "VmSize": 8973224
+          },
+          "rust_requested_allocations": null,
+          "smaps_rollup_kib": {
+            "AnonHugePages": 0,
+            "Anonymous": 2231928,
+            "FilePmdMapped": 0,
+            "KSM": 0,
+            "LazyFree": 0,
+            "Locked": 0,
+            "Private_Clean": 31788,
+            "Private_Dirty": 2231928,
+            "Private_Hugetlb": 0,
+            "Pss": 2263873,
+            "Pss_Anon": 2231928,
+            "Pss_Dirty": 2231928,
+            "Pss_File": 31945,
+            "Pss_Shmem": 0,
+            "Referenced": 2266132,
+            "Rss": 2266132,
+            "Shared_Clean": 2416,
+            "Shared_Dirty": 0,
+            "Shared_Hugetlb": 0,
+            "ShmemPmdMapped": 0,
+            "Swap": 0,
+            "SwapPss": 0
+          }
+        },
+        "stage_seconds": 27.293307116
+      },
+      {
+        "elapsed_seconds": 32.405871075,
+        "event": "drop_database",
+        "memory": {
+          "glibc_mallinfo2_bytes": {
+            "arena": 1465634816,
+            "fordblks": 76279104,
+            "hblkhd": 268439552,
+            "keepcost": 5584,
+            "uordblks": 1389355712
+          },
+          "proc_status_kib": {
+            "RssAnon": 1629156,
+            "RssFile": 34264,
+            "RssShmem": 0,
+            "VmData": 2508552,
+            "VmHWM": 2315416,
+            "VmRSS": 1663420,
+            "VmSize": 8383112
+          },
+          "rust_requested_allocations": null,
+          "smaps_rollup_kib": {
+            "AnonHugePages": 0,
+            "Anonymous": 1629156,
+            "FilePmdMapped": 0,
+            "KSM": 0,
+            "LazyFree": 0,
+            "Locked": 0,
+            "Private_Clean": 31860,
+            "Private_Dirty": 1629156,
+            "Private_Hugetlb": 0,
+            "Pss": 1661168,
+            "Pss_Anon": 1629156,
+            "Pss_Dirty": 1629156,
+            "Pss_File": 32012,
+            "Pss_Shmem": 0,
+            "Referenced": 1663420,
+            "Rss": 1663420,
+            "Shared_Clean": 2404,
+            "Shared_Dirty": 0,
+            "Shared_Hugetlb": 0,
+            "ShmemPmdMapped": 0,
+            "Swap": 0,
+            "SwapPss": 0
+          }
+        },
+        "stage_seconds": 0.055048109
+      },
+      {
+        "elapsed_seconds": 33.67238889,
+        "event": "drop_domain_dump",
+        "memory": {
+          "glibc_mallinfo2_bytes": {
+            "arena": 1465634816,
+            "fordblks": 1463482144,
+            "hblkhd": 0,
+            "keepcost": 5584,
+            "uordblks": 2152672
+          },
+          "proc_status_kib": {
+            "RssAnon": 1371624,
+            "RssFile": 34264,
+            "RssShmem": 0,
+            "VmData": 2246404,
+            "VmHWM": 2315416,
+            "VmRSS": 1405888,
+            "VmSize": 8120964
+          },
+          "rust_requested_allocations": null,
+          "smaps_rollup_kib": {
+            "AnonHugePages": 0,
+            "Anonymous": 1371624,
+            "FilePmdMapped": 0,
+            "KSM": 0,
+            "LazyFree": 0,
+            "Locked": 0,
+            "Private_Clean": 31856,
+            "Private_Dirty": 1371624,
+            "Private_Hugetlb": 0,
+            "Pss": 1403633,
+            "Pss_Anon": 1371624,
+            "Pss_Dirty": 1371624,
+            "Pss_File": 32009,
+            "Pss_Shmem": 0,
+            "Referenced": 1405888,
+            "Rss": 1405888,
+            "Shared_Clean": 2408,
+            "Shared_Dirty": 0,
+            "Shared_Hugetlb": 0,
+            "ShmemPmdMapped": 0,
+            "Swap": 0,
+            "SwapPss": 0
+          }
+        },
+        "stage_seconds": 1.246527455
+      },
+      {
+        "elapsed_seconds": 33.766230991,
+        "event": "malloc_trim_diagnostic_not_product_behavior",
+        "memory": {
+          "glibc_mallinfo2_bytes": {
+            "arena": 1465630720,
+            "fordblks": 1463472832,
+            "hblkhd": 0,
+            "keepcost": 1488,
+            "uordblks": 2157888
+          },
+          "proc_status_kib": {
+            "RssAnon": 12068,
+            "RssFile": 34264,
+            "RssShmem": 0,
+            "VmData": 2246400,
+            "VmHWM": 2315416,
+            "VmRSS": 46332,
+            "VmSize": 8120960
+          },
+          "rust_requested_allocations": null,
+          "smaps_rollup_kib": {
+            "AnonHugePages": 0,
+            "Anonymous": 12068,
+            "FilePmdMapped": 0,
+            "KSM": 0,
+            "LazyFree": 0,
+            "Locked": 0,
+            "Private_Clean": 31852,
+            "Private_Dirty": 12068,
+            "Private_Hugetlb": 0,
+            "Pss": 44066,
+            "Pss_Anon": 12068,
+            "Pss_Dirty": 12068,
+            "Pss_File": 31998,
+            "Pss_Shmem": 0,
+            "Referenced": 46332,
+            "Rss": 46332,
+            "Shared_Clean": 2412,
+            "Shared_Dirty": 0,
+            "Shared_Hugetlb": 0,
+            "ShmemPmdMapped": 0,
+            "Swap": 0,
+            "SwapPss": 0
+          }
+        },
+        "stage_seconds": 0.077477989
+      }
+    ],
+    "source": "/tmp/heap-independent-validation-20261212/large.hprof",
+    "source_bytes": 71374818,
+    "source_sha256": "f33b9f07eae3da2d69d0c637fe7994c41630a138839f9d41c7620517253d7273",
+    "tracked_rust_allocator": false
+  },
+  "database_bytes": 613167104
+}

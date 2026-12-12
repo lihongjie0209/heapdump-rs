@@ -1,0 +1,171 @@
+{
+  "baseline": {
+    "samples": [
+      {
+        "name": "large-stages",
+        "wall_seconds": 33.77,
+        "peak_rss_kib": 2315416,
+        "database_bytes": 613167104,
+        "parse_seconds": 4.341583824,
+        "store_total_seconds": 27.293307116,
+        "internal_analyze_seconds": 3.036268418,
+        "storage_excluding_analysis_seconds": 24.257038698000002,
+        "append_seconds": 14.964560815,
+        "save_analysis_seconds": 1.425431965,
+        "commit_seconds": 7.572179263,
+        "csr_seconds": 2.164721928,
+        "lt_seconds": 0.189614056,
+        "dfs_seconds": 0.060566467
+      },
+      {
+        "name": "large-stages-2",
+        "wall_seconds": 35.56,
+        "peak_rss_kib": 2312332,
+        "database_bytes": 613167104,
+        "parse_seconds": 3.357659149,
+        "store_total_seconds": 29.345922335,
+        "internal_analyze_seconds": 2.493315837,
+        "storage_excluding_analysis_seconds": 26.852606498,
+        "append_seconds": 15.140456076,
+        "save_analysis_seconds": 0.967876469,
+        "commit_seconds": 10.481057138,
+        "csr_seconds": 1.855603272,
+        "lt_seconds": 0.131493651,
+        "dfs_seconds": 0.06318009
+      },
+      {
+        "name": "large-stages-3",
+        "wall_seconds": 31.54,
+        "peak_rss_kib": 2295444,
+        "database_bytes": 613167104,
+        "parse_seconds": 4.671007867,
+        "store_total_seconds": 24.478285998,
+        "internal_analyze_seconds": 2.39699102,
+        "storage_excluding_analysis_seconds": 22.081294978,
+        "append_seconds": 12.258842313,
+        "save_analysis_seconds": 0.963752197,
+        "commit_seconds": 8.600428715,
+        "csr_seconds": 1.822820711,
+        "lt_seconds": 0.107782732,
+        "dfs_seconds": 0.039312744
+      }
+    ],
+    "medians": {
+      "wall_seconds": 33.77,
+      "peak_rss_kib": 2312332,
+      "database_bytes": 613167104,
+      "parse_seconds": 4.341583824,
+      "store_total_seconds": 27.293307116,
+      "internal_analyze_seconds": 2.493315837,
+      "storage_excluding_analysis_seconds": 24.257038698000002,
+      "append_seconds": 14.964560815,
+      "save_analysis_seconds": 0.967876469,
+      "commit_seconds": 8.600428715,
+      "csr_seconds": 1.855603272,
+      "lt_seconds": 0.131493651,
+      "dfs_seconds": 0.060566467
+    }
+  },
+  "skip_json": {
+    "samples": [
+      {
+        "name": "large-skip-json",
+        "wall_seconds": 24.98,
+        "peak_rss_kib": 2225460,
+        "database_bytes": 527708160,
+        "parse_seconds": 2.8002194080000002,
+        "store_total_seconds": 20.146273256,
+        "internal_analyze_seconds": 2.300932485,
+        "storage_excluding_analysis_seconds": 17.845340771,
+        "append_seconds": 9.941281394,
+        "save_analysis_seconds": 1.010781614,
+        "commit_seconds": 6.664354253,
+        "csr_seconds": 1.665836067,
+        "lt_seconds": 0.118721771,
+        "dfs_seconds": 0.064958233
+      },
+      {
+        "name": "large-skip-json-2",
+        "wall_seconds": 34.93,
+        "peak_rss_kib": 2206284,
+        "database_bytes": 527708160,
+        "parse_seconds": 3.532983638,
+        "store_total_seconds": 26.372081628,
+        "internal_analyze_seconds": 2.717882881,
+        "storage_excluding_analysis_seconds": 23.654198747,
+        "append_seconds": 11.967751769,
+        "save_analysis_seconds": 1.10221975,
+        "commit_seconds": 10.279740334,
+        "csr_seconds": 1.99261954,
+        "lt_seconds": 0.156850362,
+        "dfs_seconds": 0.060096806
+      }
+    ],
+    "medians": {
+      "wall_seconds": 29.955,
+      "peak_rss_kib": 2215872.0,
+      "database_bytes": 527708160.0,
+      "parse_seconds": 3.166601523,
+      "store_total_seconds": 23.259177442000002,
+      "internal_analyze_seconds": 2.509407683,
+      "storage_excluding_analysis_seconds": 20.749769759,
+      "append_seconds": 10.9545165815,
+      "save_analysis_seconds": 1.056500682,
+      "commit_seconds": 8.4720472935,
+      "csr_seconds": 1.8292278035,
+      "lt_seconds": 0.1377860665,
+      "dfs_seconds": 0.0625275195
+    }
+  },
+  "defer_indexes": {
+    "samples": [
+      {
+        "name": "large-defer-indexes",
+        "wall_seconds": 23.56,
+        "peak_rss_kib": 2315220,
+        "database_bytes": 613167104,
+        "parse_seconds": 2.775243281,
+        "store_total_seconds": 18.884088694,
+        "internal_analyze_seconds": 2.144793427,
+        "storage_excluding_analysis_seconds": 16.739295267,
+        "append_seconds": 9.78700384,
+        "save_analysis_seconds": 0.897426145,
+        "commit_seconds": 5.878093626,
+        "csr_seconds": 1.580273978,
+        "lt_seconds": 0.117579555,
+        "dfs_seconds": 0.04604658
+      },
+      {
+        "name": "large-defer-indexes-2",
+        "wall_seconds": 25.74,
+        "peak_rss_kib": 2310688,
+        "database_bytes": 613167104,
+        "parse_seconds": 2.557722696,
+        "store_total_seconds": 20.675573913,
+        "internal_analyze_seconds": 2.224066605,
+        "storage_excluding_analysis_seconds": 18.451507308,
+        "append_seconds": 10.103873872,
+        "save_analysis_seconds": 0.884267794,
+        "commit_seconds": 7.287621081,
+        "csr_seconds": 1.687706801,
+        "lt_seconds": 0.098599303,
+        "dfs_seconds": 0.039229466
+      }
+    ],
+    "medians": {
+      "wall_seconds": 24.65,
+      "peak_rss_kib": 2312954.0,
+      "database_bytes": 613167104.0,
+      "parse_seconds": 2.6664829885,
+      "store_total_seconds": 19.7798313035,
+      "internal_analyze_seconds": 2.1844300160000003,
+      "storage_excluding_analysis_seconds": 17.5954012875,
+      "append_seconds": 9.945438855999999,
+      "save_analysis_seconds": 0.8908469695,
+      "commit_seconds": 6.5828573535,
+      "csr_seconds": 1.6339903895,
+      "lt_seconds": 0.108089429,
+      "dfs_seconds": 0.042638023
+    }
+  }
+}

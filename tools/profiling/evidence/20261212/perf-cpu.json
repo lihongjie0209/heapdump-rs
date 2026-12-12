@@ -1,0 +1,241 @@
+{
+  "event": "cpu-clock:u",
+  "frequency_hz": 99,
+  "call_graph": "dwarf,8192",
+  "samples": 4282,
+  "lost_samples": 0,
+  "self_top": [
+    {
+      "self_cpu_percent": 6.28,
+      "symbol": "heap_analyzer::analyze_with_control"
+    },
+    {
+      "self_cpu_percent": 5.42,
+      "symbol": "pthread_mutex_lock"
+    },
+    {
+      "self_cpu_percent": 5.28,
+      "symbol": "pthread_mutex_unlock"
+    },
+    {
+      "self_cpu_percent": 5.0,
+      "symbol": "duckdb::dict_fsst::DictFSSTCompressionState::CompressInternal(duckdb::UnifiedVectorFormat&, duckdb::string_t const&, bool, duckdb::dict_fsst::EncodedInput&, unsigned long, unsigned long, bool)"
+    },
+    {
+      "self_cpu_percent": 3.36,
+      "symbol": "duckdb::appender::Appender::bind_parameter_values"
+    },
+    {
+      "self_cpu_percent": 2.78,
+      "symbol": "malloc"
+    },
+    {
+      "self_cpu_percent": 2.62,
+      "symbol": "<alloc::vec::Vec<T> as alloc::vec::spec_from_iter::SpecFromIter<T,I>>::from_iter"
+    },
+    {
+      "self_cpu_percent": 2.48,
+      "symbol": "duckdb::appender::Appender::prepare_owned_containers"
+    },
+    {
+      "self_cpu_percent": 2.34,
+      "symbol": "libfsst::compressBulk(libfsst::SymbolTable&, unsigned long, unsigned long*, unsigned char**, unsigned long, unsigned char*, unsigned long*, unsigned char**, bool, bool)::{lambda(unsigned char const*, unsigned char const*)#1}::operator()(unsigned char const*, unsigned char const*) const"
+    },
+    {
+      "self_cpu_percent": 1.77,
+      "symbol": "duckdb::SegmentHandle::SegmentHandle(duckdb::FixedSizeBuffer&, unsigned long)"
+    },
+    {
+      "self_cpu_percent": 1.54,
+      "symbol": "duckdb::UncompressedStringStorage::StringScanPartial(duckdb::ColumnSegment&, duckdb::ColumnScanState&, unsigned long, duckdb::Vector&, unsigned long)"
+    },
+    {
+      "self_cpu_percent": 1.52,
+      "symbol": "void duckdb::BaseAppender::AppendValueInternal<unsigned long>(unsigned long)"
+    },
+    {
+      "self_cpu_percent": 1.45,
+      "symbol": "<core::iter::adapters::filter::Filter<I,P> as core::iter::traits::iterator::Iterator>::count"
+    },
+    {
+      "self_cpu_percent": 1.4,
+      "symbol": "duckdb::dict_fsst::DictFSSTCompressionState::TryEncode()"
+    },
+    {
+      "self_cpu_percent": 1.35,
+      "symbol": "_ZN100_$LT$$RF$mut$u20$serde_json..ser..Serializer$LT$W$C$F$GT$$u20$as$u20$serde_core..ser..Serializer$GT$13serialize_str17h00a82918e307babaE.llvm.12962483546191424136"
+    },
+    {
+      "self_cpu_percent": 1.31,
+      "symbol": "bool duckdb::BitpackingAnalyze<unsigned long>(duckdb::AnalyzeState&, duckdb::Vector const&)"
+    },
+    {
+      "self_cpu_percent": 1.17,
+      "symbol": "realloc"
+    },
+    {
+      "self_cpu_percent": 1.14,
+      "symbol": "heap_parser::finish_snapshot"
+    },
+    {
+      "self_cpu_percent": 1.0,
+      "symbol": "duckdb::ARTOperator::Insert(duckdb::ArenaAllocator&, duckdb::ART&, duckdb::NodePtr&, duckdb::ARTKey const&, unsigned long, duckdb::ARTKey const&, duckdb::GateStatus, duckdb::DeleteIndexInfo, duckdb::IndexAppendMode)"
+    },
+    {
+      "self_cpu_percent": 0.93,
+      "symbol": "cfree"
+    },
+    {
+      "self_cpu_percent": 0.93,
+      "symbol": "duckdb::Utf8Proc::Analyze(char const*, unsigned long, duckdb::UnicodeInvalidReason*, unsigned long*)"
+    },
+    {
+      "self_cpu_percent": 0.91,
+      "symbol": "duckdb::StatsWriter<duckdb::string_t>::Update(duckdb::string_t const&)"
+    },
+    {
+      "self_cpu_percent": 0.84,
+      "symbol": "duckdb_append_varchar_length"
+    },
+    {
+      "self_cpu_percent": 0.77,
+      "symbol": "void duckdb::GenerateKeysInternal<false>(duckdb::ArenaAllocator&, duckdb::DataChunk&, duckdb::vector<duckdb::ARTKey, false, std::allocator<duckdb::ARTKey> >&)"
+    },
+    {
+      "self_cpu_percent": 0.72,
+      "symbol": "duckdb::UncompressedStringStorage::StringAppendBase(duckdb::BufferHandle&, duckdb::ColumnSegment&, duckdb::BaseStatistics&, duckdb::UnifiedVectorFormat&, unsigned long, unsigned long)"
+    },
+    {
+      "self_cpu_percent": 0.72,
+      "symbol": "0x0000000000188a59"
+    },
+    {
+      "self_cpu_percent": 0.72,
+      "symbol": "0x00000000001894ca"
+    },
+    {
+      "self_cpu_percent": 0.7,
+      "symbol": "duckdb::Prefix::Prefix(duckdb::ART const&, duckdb::NodePtr, bool, bool)"
+    },
+    {
+      "self_cpu_percent": 0.7,
+      "symbol": "0x00000000000a98d3"
+    },
+    {
+      "self_cpu_percent": 0.68,
+      "symbol": "<u64 as duckdb::types::to_sql::ToSql>::to_sql"
+    },
+    {
+      "self_cpu_percent": 0.68,
+      "symbol": "_ZN4core3ptr48drop_in_place$LT$duckdb..types..value..Value$GT$17h14d16a740e680ab1E.llvm.14346847001781373914"
+    },
+    {
+      "self_cpu_percent": 0.68,
+      "symbol": "duckdb::dict_fsst::DictFSSTCompressionState::Flush(bool)"
+    },
+    {
+      "self_cpu_percent": 0.65,
+      "symbol": "duckdb::appender::Appender::append_parameter_row"
+    },
+    {
+      "self_cpu_percent": 0.63,
+      "symbol": "<alloc::collections::btree::map::Iter<K,V> as core::iter::traits::iterator::Iterator>::next"
+    },
+    {
+      "self_cpu_percent": 0.63,
+      "symbol": "duckdb::FixedSizeBuffer::AllocateSegment(unsigned long, unsigned long)"
+    },
+    {
+      "self_cpu_percent": 0.63,
+      "symbol": "void duckdb::BaseAppender::AppendValueInternal<duckdb::string_t>(duckdb::string_t)"
+    },
+    {
+      "self_cpu_percent": 0.61,
+      "symbol": "_ZN113_$LT$duckdb..types..value_ref..ValueRef$u20$as$u20$core..convert..From$LT$$RF$duckdb..types..value..Value$GT$$GT$4from17h9a3b4f9f7ac72046E.llvm.5479035770719183037"
+    },
+    {
+      "self_cpu_percent": 0.61,
+      "symbol": "duckdb::DistinctStatistics::UpdateSample(duckdb::Vector const&, unsigned long, duckdb::Vector&)"
+    },
+    {
+      "self_cpu_percent": 0.61,
+      "symbol": "duckdb::optional_ptr<duckdb::NodePtr, false> duckdb::GetChildInternal<duckdb::NodePtr const>(duckdb::ART&, duckdb::NodePtr const&, unsigned char, bool)"
+    },
+    {
+      "self_cpu_percent": 0.56,
+      "symbol": "duckdb::BitpackingCompressionState<unsigned long, true, long>::Append(duckdb::Vector const&)"
+    }
+  ],
+  "inclusive_selected": [
+    {
+      "inclusive_cpu_percent": 61.47,
+      "self_cpu_percent": 0.3,
+      "symbol": "heap_store::Database::import"
+    },
+    {
+      "inclusive_cpu_percent": 46.94,
+      "self_cpu_percent": 0.0,
+      "symbol": "heap_store::Database::create"
+    },
+    {
+      "inclusive_cpu_percent": 22.82,
+      "self_cpu_percent": 0.0,
+      "symbol": "duckdb::LocalTableStorage::AppendToIndexes(duckdb::DuckTransaction&, duckdb::RowGroupCollection&, duckdb::TableIndexList&, duckdb::vector<duckdb::LogicalType, true, std::allocator<duckdb::LogicalType> > const&, long&)"
+    },
+    {
+      "inclusive_cpu_percent": 22.44,
+      "self_cpu_percent": 0.0,
+      "symbol": "duckdb::TableIndexList::Append(duckdb::optional_ptr<duckdb::TableIndexList, true>, duckdb::DataChunk&, long, duckdb::IndexAppendMode, duckdb::optional_idx)"
+    },
+    {
+      "inclusive_cpu_percent": 20.39,
+      "self_cpu_percent": 0.0,
+      "symbol": "duckdb::LocalTableStorage::AppendToIndexes(duckdb::DuckTransaction&, duckdb::TableAppendState&)"
+    },
+    {
+      "inclusive_cpu_percent": 10.44,
+      "self_cpu_percent": 0.0,
+      "symbol": "heap_parser::parse_file_with_control"
+    },
+    {
+      "inclusive_cpu_percent": 9.57,
+      "self_cpu_percent": 1.14,
+      "symbol": "heap_parser::finish_snapshot"
+    },
+    {
+      "inclusive_cpu_percent": 7.71,
+      "self_cpu_percent": 6.28,
+      "symbol": "heap_analyzer::analyze_with_control"
+    },
+    {
+      "inclusive_cpu_percent": 7.33,
+      "self_cpu_percent": 5.0,
+      "symbol": "duckdb::dict_fsst::DictFSSTCompressionState::CompressInternal(duckdb::UnifiedVectorFormat&, duckdb::string_t const&, bool, duckdb::dict_fsst::EncodedInput&, unsigned long, unsigned long, bool)"
+    },
+    {
+      "inclusive_cpu_percent": 2.24,
+      "self_cpu_percent": 0.26,
+      "symbol": "heap_store::Database::save_analysis"
+    },
+    {
+      "inclusive_cpu_percent": 1.63,
+      "self_cpu_percent": 0.09,
+      "symbol": "heap_parser::read_value"
+    },
+    {
+      "inclusive_cpu_percent": 0.77,
+      "self_cpu_percent": 0.07,
+      "symbol": "heap_parser::parse_heap"
+    },
+    {
+      "inclusive_cpu_percent": 0.65,
+      "self_cpu_percent": 0.23,
+      "symbol": "heap_parser::reference"
+    },
+    {
+      "inclusive_cpu_percent": 0.54,
+      "self_cpu_percent": 0.09,
+      "symbol": "heap_analyzer::identities"
+    }
+  ]
+}
