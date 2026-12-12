@@ -1,0 +1,18 @@
+{
+  "scenario": "expired",
+  "pid": 14965,
+  "pgid": 14965,
+  "exit_code": -15,
+  "elapsed_seconds": 30.025679317000026,
+  "state": {
+    "window": "guard-dummy-20261212-01-expired",
+    "status": "ok",
+    "drive": "D",
+    "free_bytes": 171798691841,
+    "threshold": 171798691840,
+    "observed_utc": "2026-12-12T11:28:47Z",
+    "received_monotonic": 572.347696506,
+    "boot_id": "c31028fd-0d37-436a-9381-a954d232263e"
+  },
+  "pass_test": true
+}

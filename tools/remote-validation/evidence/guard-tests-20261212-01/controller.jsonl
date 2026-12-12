@@ -1,0 +1,1 @@
+{"payload": {"window": "guard-controller-20261212-01", "status": "stop", "drive": "D", "free_bytes": 0, "threshold": 171798691840, "observed_utc": "2026-12-12T11:28:54Z"}, "error": "UnicodeDecodeError", "delivery": {"window": "guard-controller-20261212-01", "status": "stop", "received_monotonic": 582.019968908}, "controller_monotonic": 243868.646484596}

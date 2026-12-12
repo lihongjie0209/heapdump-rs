@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "/usr/bin/python3",
+    "tools/remote-validation/host_guard.py",
+    "--window",
+    "guard-controller-20261212-02",
+    "--log",
+    "tools/remote-validation/evidence/guard-tests-20261212-01/controller-fixed.jsonl",
+    "--done-file",
+    "tools/remote-validation/evidence/guard-tests-20261212-01/done-fixed"
+  ],
+  "exit": 0,
+  "stdout": "",
+  "stderr": ""
+}

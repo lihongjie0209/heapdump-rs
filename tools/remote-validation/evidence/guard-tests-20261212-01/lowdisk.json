@@ -1,0 +1,18 @@
+{
+  "scenario": "lowdisk",
+  "pid": 15593,
+  "pgid": 15593,
+  "exit_code": -15,
+  "elapsed_seconds": 0.04071050099992135,
+  "state": {
+    "window": "guard-dummy-20261212-01-lowdisk",
+    "status": "stop",
+    "drive": "D",
+    "free_bytes": 171798691839,
+    "threshold": 171798691840,
+    "observed_utc": "2026-12-12T11:29:17Z",
+    "received_monotonic": 602.453307579,
+    "boot_id": "c31028fd-0d37-436a-9381-a954d232263e"
+  },
+  "pass_test": true
+}
