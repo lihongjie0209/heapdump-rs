@@ -628,6 +628,7 @@ fn finish_snapshot(
         }
     }
     let mut field_cache: BTreeMap<u64, Vec<(u64, u64, u8)>> = BTreeMap::new();
+    let mut size_cache = BTreeMap::new();
     for (index, instance) in raw.instances.into_iter().enumerate() {
         if index.is_multiple_of(1024) {
             check_cancel(cancelled)?;
@@ -642,6 +643,10 @@ fn finish_snapshot(
             field_cache.entry(instance.class_id)
         {
             let layout = instance_layout(&raw.classes, instance.class_id, instance.offset)?;
+            size_cache.insert(
+                instance.class_id,
+                estimated_instance_size(&layout, instance.offset)?,
+            );
             entry.insert(layout);
         }
         let layout = &field_cache[&instance.class_id];
@@ -698,8 +703,7 @@ fn finish_snapshot(
             "<class>",
             "strong",
         );
-        let shallow_size =
-            estimated_instance_size(&raw.classes, instance.class_id, instance.offset)?;
+        let shallow_size = size_cache[&instance.class_id];
         result.objects.insert(
             instance.id,
             HeapObject {
@@ -824,6 +828,32 @@ fn finish_snapshot(
         }
     }
     populate_strings(input, header, &mut result, cancelled)?;
+    // Modern HotSpot dumps often omit START_THREAD records. Root thread objects
+    // can still expose their name through the actual java.lang.Thread field.
+    for thread in result.threads.values_mut() {
+        if !thread.name.starts_with("thread-") {
+            continue;
+        }
+        let name = result
+            .objects
+            .get(&thread.object_id)
+            .and_then(|object| {
+                object.fields.iter().find(|field| {
+                    field.name == "name"
+                        && field.value.type_name == "object"
+                        && result
+                            .classes
+                            .get(&field.declaring_class_id)
+                            .is_some_and(|class| class.name == "java.lang.Thread")
+                })
+            })
+            .and_then(|field| field.value.value.parse::<u64>().ok())
+            .and_then(|id| result.objects.get(&id))
+            .and_then(|object| object.display.clone());
+        if let Some(name) = name {
+            thread.name = name;
+        }
+    }
     Ok(result)
 }
 
@@ -848,12 +878,7 @@ fn instance_layout(
     Ok(result)
 }
 
-fn estimated_instance_size(
-    classes: &BTreeMap<u64, RawClass>,
-    class_id: u64,
-    offset: u64,
-) -> Result<u64, ParseError> {
-    let layout = instance_layout(classes, class_id, offset)?;
+fn estimated_instance_size(layout: &[(u64, u64, u8)], offset: u64) -> Result<u64, ParseError> {
     let fields = layout.iter().try_fold(12u64, |n, (_, _, tag)| {
         n.checked_add(if *tag == 2 { 4 } else { type_width(*tag, 8)? })
             .ok_or_else(|| invalid(offset, "instance size overflow"))

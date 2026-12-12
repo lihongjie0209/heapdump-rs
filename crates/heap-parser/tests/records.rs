@@ -462,3 +462,148 @@ fn newer_hprof_header_variants_and_unknown_framed_records_are_safe() {
         );
     }
 }
+
+#[test]
+fn empty_arrays_and_oversized_payload_counts_are_checked_without_allocating_payloads() {
+    let mut f = Fixture::new(8);
+    let mut heap = f.class(10, "java/lang/Object", 0, &[], &[]);
+    heap.extend(f.class(40, "[Ljava/lang/Object;", 10, &[], &[]));
+    heap.extend(f.object_array(1000, 40, &[]));
+    heap.extend(f.primitive_array(1001, 8, 0, &[]));
+    f.record(0xc, &heap);
+    let file = f.write();
+    let dump = parse_file(file.path()).unwrap();
+    for id in [1000, 1001] {
+        assert!(
+            read_array_elements(
+                file.path(),
+                &dump.header,
+                &dump.snapshots[0].objects[&id],
+                0,
+                usize::MAX
+            )
+            .unwrap()
+            .is_empty()
+        );
+    }
+    let mut bad = Fixture::new(8);
+    bad.record(0xc, &bad.primitive_array(99, 11, u32::MAX, &[]));
+    assert!(parse_file(bad.write().path()).is_err());
+}
+
+#[test]
+fn constant_pool_signers_protection_loader_and_reserved_class_references_are_retained() {
+    let mut f = Fixture::new(8);
+    let mut class = f.class(10, "example/Node", 0, &[], &[]);
+    // Class header IDs: class ID, superclass, loader, signers, domain, reserved1, reserved2.
+    for index in 1..6 {
+        let offset = 1 + 8 + 4 + index * 8;
+        class[offset..offset + 8].copy_from_slice(&99u64.to_be_bytes());
+    }
+    let cp_count_offset = 1 + 7 * 8 + 8;
+    class[cp_count_offset..cp_count_offset + 2].copy_from_slice(&1u16.to_be_bytes());
+    let mut constant = 7u16.to_be_bytes().to_vec();
+    constant.push(2);
+    constant.extend(f.id(99));
+    class.splice(cp_count_offset + 2..cp_count_offset + 2, constant);
+    class.extend(f.instance(99, 10, &[]));
+    f.record(0xc, &class);
+    let dump = parse_file(f.write().path()).unwrap();
+    let labels: Vec<_> = dump.snapshots[0]
+        .references
+        .iter()
+        .filter(|r| r.source == 10 && r.target == 99)
+        .map(|r| r.label.as_str())
+        .collect();
+    for label in [
+        "<class_loader>",
+        "<signers>",
+        "<protectionDomain>",
+        "<reserved1>",
+        "<reserved2>",
+        "<constant_pool[7]>",
+    ] {
+        assert!(labels.contains(&label), "missing {label}: {labels:?}");
+    }
+}
+
+#[test]
+fn string_previews_handle_legacy_char_latin1_and_utf16_only_with_known_byte_order() {
+    for mode in ["char", "latin1", "utf16-known", "utf16-unknown"] {
+        let mut f = Fixture::new(8);
+        for (id, name) in [
+            (101, "value"),
+            (102, "coder"),
+            (103, "offset"),
+            (104, "count"),
+            (105, "HI_BYTE_SHIFT"),
+        ] {
+            f.string(id, name);
+        }
+        let mut heap = f.class(10, "java/lang/Object", 0, &[], &[]);
+        let mut fields = vec![(101, 2)];
+        if mode == "char" {
+            fields.extend([(103, 10), (104, 10)]);
+        } else {
+            fields.push((102, 8));
+        }
+        heap.extend(f.class(20, "java/lang/String", 10, &fields, &[]));
+        if mode == "utf16-known" {
+            heap.extend(f.class(
+                30,
+                "java/lang/StringUTF16",
+                10,
+                &[],
+                &[(105, 10, 0i32.to_be_bytes().to_vec())],
+            ));
+        }
+        let mut payload = f.id(1001);
+        if mode == "char" {
+            payload.extend(1i32.to_be_bytes());
+            payload.extend(2i32.to_be_bytes());
+            let chars: Vec<_> = "x中文y".encode_utf16().flat_map(u16::to_be_bytes).collect();
+            heap.extend(f.primitive_array(1001, 5, 4, &chars));
+        } else if mode == "latin1" {
+            payload.push(0);
+            heap.extend(f.primitive_array(1001, 8, 2, &[65, 233]));
+        } else {
+            payload.push(1);
+            let bytes: Vec<_> = "中文🦀".encode_utf16().flat_map(u16::to_le_bytes).collect();
+            heap.extend(f.primitive_array(1001, 8, bytes.len() as u32, &bytes));
+        }
+        heap.extend(f.instance(1000, 20, &payload));
+        f.record(0xc, &heap);
+        let dump = parse_file(f.write().path()).unwrap();
+        let expected = match mode {
+            "char" => Some("中文"),
+            "latin1" => Some("Aé"),
+            "utf16-known" => Some("中文🦀"),
+            _ => None,
+        };
+        assert_eq!(
+            dump.snapshots[0].objects[&1000].display.as_deref(),
+            expected,
+            "mode {mode}"
+        );
+    }
+}
+
+#[test]
+fn thread_names_are_resolved_from_thread_fields_when_start_thread_record_is_absent() {
+    let mut f = Fixture::new(8);
+    f.string(101, "value");
+    f.string(102, "coder");
+    f.string(103, "name");
+    let mut heap = f.class(10, "java/lang/Object", 0, &[], &[]);
+    heap.extend(f.class(20, "java/lang/String", 10, &[(101, 2), (102, 8)], &[]));
+    heap.extend(f.class(30, "java/lang/Thread", 10, &[(103, 2)], &[]));
+    heap.extend(f.primitive_array(1001, 8, 6, b"worker"));
+    let mut string = f.id(1001);
+    string.push(0);
+    heap.extend(f.instance(1000, 20, &string));
+    heap.extend(f.instance(1002, 30, &f.id(1000)));
+    heap.extend(f.root(8, 1002));
+    f.record(0xc, &heap);
+    let dump = parse_file(f.write().path()).unwrap();
+    assert_eq!(dump.snapshots[0].threads[&7].name, "worker");
+}

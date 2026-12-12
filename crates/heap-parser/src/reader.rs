@@ -41,7 +41,13 @@ impl Reader {
         if position > self.boundary {
             return Err(invalid(self.position, "seek exceeds record boundary"));
         }
-        self.source.seek(SeekFrom::Start(position))?;
+        // Relative seeks can consume the existing BufReader window; absolute seeks
+        // would discard it for every small instance/array payload.
+        if let Ok(delta) = i64::try_from(i128::from(position) - i128::from(self.position)) {
+            self.source.seek_relative(delta)?;
+        } else {
+            self.source.seek(SeekFrom::Start(position))?;
+        }
         self.position = position;
         Ok(())
     }
