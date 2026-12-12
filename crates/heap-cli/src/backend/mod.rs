@@ -53,7 +53,8 @@ impl Database {
         sha: &str,
         cancelled: &dyn Fn() -> bool,
     ) -> Result<Self> {
-        let dump = heap_parser::compact::scan_file_with_control(source, cancelled)?;
+        let dump =
+            heap_parser::compact::scan_file_for_native_storage_with_control(source, cancelled)?;
         Ok(Self(SnapshotFile::create(
             path, source, sha, dump, cancelled,
         )?))
