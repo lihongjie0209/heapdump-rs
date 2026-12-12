@@ -112,9 +112,13 @@ impl SnapshotFile {
         };
         for snapshot in dump.snapshots {
             check(cancel)?;
-            directory
-                .snapshots
-                .push(write_snapshot(&mut output, snapshot, source_size, cancel)?);
+            directory.snapshots.push(write_snapshot(
+                &mut output,
+                &temp,
+                snapshot,
+                source_size,
+                cancel,
+            )?);
         }
         check(cancel)?;
         let toc = serde_json::to_vec(&directory)?;
@@ -236,6 +240,7 @@ const UNKNOWN: u32 = u32::MAX;
 const BUILD_STEP: usize = 4096;
 fn write_snapshot(
     file: &mut BufWriter<File>,
+    temporary: &Path,
     snapshot: CompactSnapshot,
     source_size: u64,
     cancel: &dyn Fn() -> bool,
@@ -258,11 +263,6 @@ fn write_snapshot(
     check(cancel)?;
     objects.sort_unstable_by_key(|o| o.address);
     check(cancel)?;
-    let mut graph = DenseGraph {
-        addresses: Vec::with_capacity(n),
-        shallow_sizes: Vec::with_capacity(n),
-        ..DenseGraph::default()
-    };
     let mut histogram = BTreeMap::<(Option<u64>, Option<u8>, u8), (u64, u64)>::new();
     let mut unknown_count = 0u64;
     let mut previous = None;
@@ -287,8 +287,6 @@ fn write_snapshot(
             return Err(invalid("object payload lies outside source"));
         }
         file.write_all(&encode_object(&object.to_fact()))?;
-        graph.addresses.push(object.address);
-        graph.shallow_sizes.push(object.shallow_size);
         let unknown = object.class_address().is_none();
         if unknown {
             unknown_count += 1;
@@ -360,9 +358,16 @@ fn write_snapshot(
     drop(class_ids);
     drop(class_cursors);
     drop(class_lookup);
-    // Release parser facts before allocating the address map. Only dense scalar
-    // columns and class-level metadata survive this phase.
+    // Do not overlap the two graph columns with object facts/class staging.
+    // Flush before opening a separate file description: try_clone shares the
+    // OS cursor on Unix and seeking it would invalidate BufWriter's position.
     drop(objects);
+    check(cancel)?;
+    file.flush()?;
+    check(cancel)?;
+    let mut readback = File::open(temporary)?;
+    let mut graph = read_graph_columns(&mut readback, &object_section, cancel)?;
+    drop(readback);
     let ids = AddressIndex::new(&graph.addresses, cancel)?;
     let edge_section = section(file, edges.len() as u64, EDGE_SIZE)?;
     let mut mapped = Vec::with_capacity(edges.len());
@@ -604,6 +609,60 @@ fn write_snapshot(
         histogram,
     })
 }
+
+// Read only the fixed-width object section, in bounded blocks. This deliberately
+// trades one sequential 64*N-byte pass for avoiding 16*N bytes alongside facts.
+fn read_graph_columns<R: Read + Seek>(
+    source: &mut R,
+    objects: &Section,
+    cancel: &dyn Fn() -> bool,
+) -> Result<DenseGraph> {
+    check(cancel)?;
+    if objects.width != OBJECT_SIZE
+        || objects.count >= u64::from(u32::MAX)
+        || objects.offset < HEADER_SIZE
+    {
+        return Err(invalid("invalid object section for graph-column readback"));
+    }
+    let end = objects.end()?;
+    if end > source.seek(SeekFrom::End(0))? {
+        return Err(invalid("object section readback exceeds file length"));
+    }
+    let count = usize::try_from(objects.count)
+        .map_err(|_| invalid("object readback count exceeds platform capacity"))?;
+    let mut graph = DenseGraph {
+        addresses: Vec::with_capacity(count),
+        shallow_sizes: Vec::with_capacity(count),
+        ..DenseGraph::default()
+    };
+    if count == 0 {
+        return Ok(graph);
+    }
+    source.seek(SeekFrom::Start(objects.offset))?;
+    const BLOCK_OBJECTS: usize = 4096;
+    let mut buffer = vec![0u8; count.min(BLOCK_OBJECTS) * OBJECT_SIZE as usize];
+    let mut remaining = count;
+    let mut previous = None;
+    while remaining != 0 {
+        check(cancel)?;
+        let take = remaining.min(BLOCK_OBJECTS);
+        let bytes = &mut buffer[..take * OBJECT_SIZE as usize];
+        source.read_exact(bytes)?;
+        for object in bytes.chunks_exact(OBJECT_SIZE as usize) {
+            // These are the persisted little-endian columns, not Rust layout.
+            let address = u64_at(object, 0);
+            if address == 0 || previous.is_some_and(|previous| previous >= address) {
+                return Err(invalid("invalid object address order in graph readback"));
+            }
+            previous = Some(address);
+            graph.addresses.push(address);
+            graph.shallow_sizes.push(u64_at(object, 48));
+        }
+        remaining -= take;
+    }
+    check(cancel)?;
+    Ok(graph)
+}
 fn section(file: &mut BufWriter<File>, count: u64, width: u64) -> Result<Section> {
     let section = Section {
         offset: file.stream_position()?,
@@ -823,5 +882,286 @@ mod address_index_tests {
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod graph_column_readback_tests {
+    use super::*;
+    use std::{cell::Cell, io::Cursor};
+
+    struct Source {
+        inner: Cursor<Vec<u8>>,
+        largest_read: usize,
+        reads: usize,
+        fail_after: Option<usize>,
+    }
+    impl Read for Source {
+        fn read(&mut self, bytes: &mut [u8]) -> std::io::Result<usize> {
+            self.largest_read = self.largest_read.max(bytes.len());
+            if self.fail_after == Some(self.reads) {
+                return Err(std::io::Error::other("injected readback failure"));
+            }
+            self.reads += 1;
+            self.inner.read(bytes)
+        }
+    }
+    impl Seek for Source {
+        fn seek(&mut self, from: SeekFrom) -> std::io::Result<u64> {
+            self.inner.seek(from)
+        }
+    }
+    fn encoded(count: usize) -> (Source, Section) {
+        let mut bytes = vec![0u8; HEADER_SIZE as usize];
+        for index in 0..count {
+            bytes.extend_from_slice(&encode_object(&ObjectFact {
+                address: u64::MAX - (count - index - 1) as u64 * 16,
+                class_address: None,
+                record_offset: u64::MAX,
+                payload_offset: u64::MAX - 1,
+                payload_len: 0,
+                array_len: None,
+                kind: ObjectKind::Instance,
+                primitive_type: None,
+                shallow_size: u64::MAX - index as u64,
+            }));
+        }
+        // Bytes after the object section must never enter graph-column decoding.
+        bytes.extend_from_slice(b"not another object record");
+        (
+            Source {
+                inner: Cursor::new(bytes),
+                largest_read: 0,
+                reads: 0,
+                fail_after: None,
+            },
+            Section {
+                offset: HEADER_SIZE,
+                count: count as u64,
+                width: OBJECT_SIZE,
+            },
+        )
+    }
+    #[test]
+    fn bounded_readback_preserves_little_endian_columns_across_blocks_and_u64_extremes() {
+        let count = 4096 + 17;
+        let (mut source, section) = encoded(count);
+        let graph = read_graph_columns(&mut source, &section, &|| false).unwrap();
+        assert_eq!(source.largest_read, 256 * 1024);
+        assert_eq!(source.reads, 2);
+        assert_eq!(source.inner.position(), section.end().unwrap());
+        assert_eq!(graph.addresses.len(), count);
+        for index in 0..count {
+            assert_eq!(
+                graph.addresses[index],
+                u64::MAX - (count - index - 1) as u64 * 16
+            );
+            assert_eq!(graph.shallow_sizes[index], u64::MAX - index as u64);
+        }
+        assert!(
+            graph.roots.is_empty() && graph.out_offsets.is_empty() && graph.in_offsets.is_empty()
+        );
+    }
+    #[test]
+    fn malformed_sections_truncation_and_read_errors_are_typed_failures() {
+        let (source, section) = encoded(2);
+        for bad in [
+            Section {
+                width: 63,
+                ..section.clone()
+            },
+            Section {
+                count: u64::from(u32::MAX),
+                ..section.clone()
+            },
+            Section {
+                offset: u64::MAX - 63,
+                ..section.clone()
+            },
+            Section {
+                offset: 0,
+                ..section.clone()
+            },
+        ] {
+            let mut cursor = Cursor::new(source.inner.get_ref().clone());
+            assert!(matches!(
+                read_graph_columns(&mut cursor, &bad, &|| false),
+                Err(crate::SnapshotError::Invalid(_))
+            ));
+        }
+        let mut truncated =
+            Cursor::new(source.inner.get_ref()[..section.end().unwrap() as usize - 1].to_vec());
+        assert!(matches!(
+            read_graph_columns(&mut truncated, &section, &|| false),
+            Err(crate::SnapshotError::Invalid(_))
+        ));
+        let (mut source, section) = encoded(4097);
+        source.fail_after = Some(1);
+        assert!(matches!(
+            read_graph_columns(&mut source, &section, &|| false),
+            Err(crate::SnapshotError::Io(_))
+        ));
+    }
+    #[test]
+    fn empty_and_cancellation_paths_do_not_read_past_their_boundary() {
+        let (mut empty, section) = encoded(0);
+        let graph = read_graph_columns(&mut empty, &section, &|| false).unwrap();
+        assert!(graph.addresses.is_empty() && graph.shallow_sizes.is_empty());
+        assert_eq!(empty.reads, 0);
+        assert!(matches!(
+            read_graph_columns(&mut empty, &section, &|| true),
+            Err(crate::SnapshotError::Cancelled)
+        ));
+        let (mut source, section) = encoded(4097);
+        let calls = Cell::new(0usize);
+        assert!(matches!(
+            read_graph_columns(&mut source, &section, &|| {
+                let previous = calls.get();
+                calls.set(previous + 1);
+                previous >= 2
+            }),
+            Err(crate::SnapshotError::Cancelled)
+        ));
+        assert_eq!(source.reads, 1);
+    }
+    #[test]
+    fn invalid_address_order_is_rejected_before_address_index_construction() {
+        for address in [0, u64::MAX - 16] {
+            let (mut source, section) = encoded(2);
+            let second = (section.offset + OBJECT_SIZE) as usize;
+            source.inner.get_mut()[second..second + 8].copy_from_slice(&address.to_le_bytes());
+            assert!(matches!(
+                read_graph_columns(&mut source, &section, &|| false),
+                Err(crate::SnapshotError::Invalid(_))
+            ));
+        }
+    }
+    #[test]
+    fn independent_file_description_does_not_move_buffered_writer_cursor() {
+        let path = std::env::temp_dir().join(format!(
+            "heap-graph-columns-{}-{}",
+            std::process::id(),
+            NEXT_TEMP.fetch_add(1, Ordering::Relaxed)
+        ));
+        let _cleanup = Cleanup(Some(path.clone()));
+        let (source, section) = encoded(3);
+        let bytes = source.inner.into_inner();
+        let mut output = BufWriter::with_capacity(
+            31,
+            OpenOptions::new()
+                .read(true)
+                .write(true)
+                .create_new(true)
+                .open(&path)
+                .unwrap(),
+        );
+        output.write_all(&bytes).unwrap();
+        output.flush().unwrap();
+        let writer_position = output.stream_position().unwrap();
+        let mut independent = File::open(&path).unwrap();
+        let graph = read_graph_columns(&mut independent, &section, &|| false).unwrap();
+        assert_eq!(graph.addresses.last(), Some(&u64::MAX));
+        assert_eq!(output.stream_position().unwrap(), writer_position);
+        output.write_all(b"tail").unwrap();
+        output.flush().unwrap();
+        let mut expected = bytes;
+        expected.extend_from_slice(b"tail");
+        assert_eq!(fs::read(&path).unwrap(), expected);
+    }
+    #[test]
+    fn readback_failure_cleans_unpublished_temporary_and_preserves_existing_results() {
+        struct TestDirectory(PathBuf);
+        impl Drop for TestDirectory {
+            fn drop(&mut self) {
+                let _ = fs::remove_dir_all(&self.0);
+            }
+        }
+        let directory = TestDirectory(std::env::temp_dir().join(format!(
+            "heap-readback-failure-{}-{}",
+            std::process::id(),
+            NEXT_TEMP.fetch_add(1, Ordering::Relaxed)
+        )));
+        fs::create_dir(&directory.0).unwrap();
+        let source = directory.0.join("heap.hprof");
+        let destination = directory.0.join("new.heap");
+        let old = directory.0.join("old.heap");
+        fs::write(&old, b"old result is immutable").unwrap();
+        let mut heap = vec![0x23];
+        heap.extend_from_slice(&1u64.to_be_bytes());
+        heap.extend_from_slice(&0u32.to_be_bytes());
+        heap.extend_from_slice(&1u32.to_be_bytes());
+        heap.push(8);
+        heap.push(7);
+        let mut bytes = b"JAVA PROFILE 1.0.2\0".to_vec();
+        bytes.extend_from_slice(&8u32.to_be_bytes());
+        bytes.extend_from_slice(&0u64.to_be_bytes());
+        bytes.push(0x0c);
+        bytes.extend_from_slice(&0u32.to_be_bytes());
+        bytes.extend_from_slice(&(heap.len() as u32).to_be_bytes());
+        let record = bytes.len() as u64;
+        bytes.extend_from_slice(&heap);
+        fs::write(&source, &bytes).unwrap();
+        let object_end = HEADER_SIZE + bytes.len() as u64 + OBJECT_SIZE;
+        let dump = CompactDump {
+            header: heap_model::Header {
+                version: "JAVA PROFILE 1.0.2".into(),
+                id_size: 8,
+                timestamp_ms: 0,
+            },
+            snapshots: vec![CompactSnapshot {
+                objects: vec![
+                    ObjectFact {
+                        address: 1,
+                        class_address: None,
+                        record_offset: record,
+                        payload_offset: bytes.len() as u64 - 1,
+                        payload_len: 1,
+                        array_len: Some(1),
+                        kind: ObjectKind::PrimitiveArray,
+                        primitive_type: Some(8),
+                        shallow_size: 24,
+                    }
+                    .into(),
+                ],
+                ..CompactSnapshot::default()
+            }],
+        };
+        let injected = Cell::new(false);
+        let result = SnapshotFile::create(
+            &destination,
+            &source,
+            &format!("{:x}", Sha256::digest(&bytes)),
+            dump,
+            &|| {
+                if !injected.get() {
+                    for entry in fs::read_dir(&directory.0).unwrap() {
+                        let path = entry.unwrap().path();
+                        if path
+                            .extension()
+                            .is_some_and(|extension| extension == "partial")
+                            && fs::metadata(&path).unwrap().len() == object_end
+                        {
+                            // This checkpoint is after flush, before graph-column reading.
+                            File::options()
+                                .write(true)
+                                .open(path)
+                                .unwrap()
+                                .set_len(object_end - 1)
+                                .unwrap();
+                            injected.set(true);
+                        }
+                    }
+                }
+                false
+            },
+        );
+        assert!(injected.get());
+        assert!(
+            matches!(result, Err(crate::SnapshotError::Invalid(message)) if message.contains("readback exceeds file length"))
+        );
+        assert!(!destination.exists());
+        assert_eq!(fs::read(&old).unwrap(), b"old result is immutable");
+        assert_eq!(fs::read_dir(&directory.0).unwrap().count(), 2);
     }
 }

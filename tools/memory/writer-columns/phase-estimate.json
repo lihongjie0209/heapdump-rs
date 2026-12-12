@@ -1,0 +1,27 @@
+{
+  "scope": "theoretical live vector-length byte volumes, not allocation capacity, RSS or a measured peak",
+  "objects": 32336395,
+  "edges": 77838532,
+  "known_class_members_upper_bound": 32336395,
+  "object_fact_bytes": 64,
+  "edge_fact_bytes": 24,
+  "graph_column_bytes_per_object": 16,
+  "class_member_bytes": 4,
+  "maximum_readback_buffer_bytes": 262144,
+  "before_object_and_class_stage_bytes_upper_bound": 4584381948,
+  "after_object_and_class_stage_bytes_upper_bound": 4066999628,
+  "after_graph_readback_stage_bytes_excluding_metadata": 2385769232,
+  "removed_graph_column_overlap_bytes": 517382320,
+  "removed_graph_column_overlap_gib": 0.4818498343229294,
+  "additional_logical_sequential_read_bytes": 2069529280,
+  "additional_logical_sequential_read_gib": 1.9273993372917175,
+  "additional_explicit_flush_calls_per_snapshot": 1,
+  "excluded": [
+    "Vec spare capacity",
+    "allocator retained pages",
+    "metadata/histogram/cursor O(classes)",
+    "later raw/strong CSR",
+    "dominator analysis",
+    "filesystem page cache"
+  ]
+}
