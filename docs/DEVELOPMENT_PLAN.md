@@ -31,7 +31,8 @@ heapdump histogram / object / refs / path / dominators / query ...
 ```text
 heap-cli → heap-parser → heap-model
         → heap-analyzer (可独立测试/复用)
-        → heap-store (静态嵌入 DuckDB，持久化所有查询所需数据)
+        → heap-query (OQL/SQL → 逻辑 IR，无存储依赖)
+        → heap-store (IR 编译执行，静态嵌入 DuckDB，持久化所有查询所需数据)
         → 本地 catalog.json (发现、选择、注册已有 DB)
 ```
 
@@ -48,6 +49,7 @@ crates/heap-cli 是入口及目录/进程/输出；heap-parser 只解码格式�
 | P-01 | parser Agent | crates/heap-parser、tools/parser、docs/PARSER_SUPPORT.md、docs/REFERENCES.md | 标准 HPROF、损坏输入、真实 dump、Java 参考来源 | 待派发 |
 | A-01 | analyzer Agent | crates/heap-analyzer、tools/analyzer、docs/ANALYZER.md | idom/retained/path、删除可达性独立 oracle、大链不栈溢出 | 待派发 |
 | S-01 | store Agent | crates/heap-store、tools/store、docs/STORAGE.md | 真 DuckDB、静态链接、结构化索引、payload、重开/无源查询 | 待派发 |
+| L-01 | 独立 query Agent（下一空闲槽） | crates/heap-query 前端、docs/QUERY.md | MAT 源码/现有 Rust 评估；OQL/SQL→共享IR；无 Java/存储依赖 | 等待调度 |
 | C-01 | 协调者 | heap-cli、heap-model、Cargo/lock、catalog、docs/CLI.md、CI | import/list/query 闭环、幂等/原子/退出码/JSON | 实施中 |
 | Q-01 | 协调者，后续可委派 | 集成、真实 Java/MAT 对照、基准与发布 | 通过测试再合并；性能不达标明确记录 | 待执行 |
 

@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/heap-model", "crates/heap-parser", "crates/heap-analyzer", "crates/heap-store", "crates/heap-cli"]
+members = ["crates/heap-model", "crates/heap-parser", "crates/heap-analyzer", "crates/heap-query", "crates/heap-store", "crates/heap-cli"]
 resolver = "2"
 
 [workspace.package]
@@ -15,6 +15,7 @@ heap-model = { path = "crates/heap-model" }
 heap-parser = { path = "crates/heap-parser" }
 heap-analyzer = { path = "crates/heap-analyzer" }
 heap-store = { path = "crates/heap-store" }
+heap-query = { path = "crates/heap-query" }
 
 [workspace.lints.clippy]
 unwrap_used = "warn"

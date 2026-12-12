@@ -19,6 +19,7 @@ heapdump roots prod-20261212
 heapdump threads prod-20261212
 heapdump report prod-20261212 --format json
 heapdump query prod-20261212 --sql 'SELECT * FROM histogram LIMIT 10'
+heapdump query prod-20261212 --oql 'SELECT * FROM java.lang.String s'
 heapdump register ./app.duckdb --name restored
 heapdump remove restored
 ```
@@ -85,4 +86,12 @@ impl Database {
 
 query name 为 summary/histogram/classes/instances/object/fields/array/refs/roots/threads/thread/dominators/path/report/sql。params 字段 snapshot_index(usize,默认0)、include_weak(bool默认false)、limit(usize默认50)、offset(u64默认0)、object_id(十进制字符串)、class_id(十进制字符串)、search、direction(in/out)、start(u64)、parent_id(字符串/省略虚拟根)、max_depth(默认256)、max_visited(默认100000)、thread_serial(u32)、sql。Store 校验参数和未知 name；返回 JSON 已处理所有大整数精度。page items,next_offset,truncated；array 也包含 total 字符串；summary 含 object_count/class_count/root_count/reachable_count/unreachable_count/shallow_size/warnings；path 含 status,truncated,reason,nodes,edges,root,visited_count。
 
-默认策略的 dominators/retained 在 import 时计算并持久化；更换策略可从 DB 重算并缓存，不读源文件。SQL 只读、单语句，不能修改分析 DB；公开稳定视图 histogram、objects、classes、refs、roots、dominators，内部 schema 细节在 STORAGE.md 明确。遇到存储版本不兼容明确报错，不能自动清空重建。
+默认策略的 dominators/retained 在 import 时计算并持久化；更换策略可从 DB 重算并缓存，不读源文件。SQL/OQL 都必须通过 heap-query 解析/语义校验 → Query IR → Store 执行器，不能把原始 SQL 直接传 DuckDB。首版 SQL 只读、单语句；公开稳定视图 histogram、objects、classes、refs、roots、dominators，内部 schema 在 STORAGE.md 明确。遇到存储版本不兼容明确报错，不能自动清空重建。
+
+## 独立查询层
+
+heap-query 的 ir.rs 定义 Query/Source/Expr 等逻辑表示，不依赖 DuckDB、HPROF 或 Java。查询 Agent 拥有前端 lexer/parser/验证及测试，Store 拥有 IR 的物理编译执行。公共函数 `parse_oql(&str)->Result<Query,QueryError>`、`parse_sql(&str)->Result<Query,QueryError>`；错误给出明确种类、位置和原因。不支持的语法/函数/节点不能静默降级。查询文本和 IR 均不嵌入 snapshot 隔离键，该值由执行上下文绑定。
+
+Store 增加 `Database::execute_ir(&heap_query::Query, &serde_json::Value) -> Result<serde_json::Value, StoreError>`，第二参数为 snapshot_index/include_weak/limit/offset 等执行上下文；分页/上下文限制必须实际应用。保留 query 门面供内置分析命令，但原始 SQL name 不得绕过 IR。
+
+OQL 初期：SELECT、DISTINCT、类名/类正则/INSTANCEOF、FROM OBJECTS 地址、别名、字段/特殊属性、WHERE比较和布尔/NULL、白名单函数。完整 MAT OQL 兼容是支持矩阵，不是初期承诺；任意 Java 方法、复杂子查询、集合展开暂不实现。SQL 可复用 Rust sqlparser 解析 AST，但只映射明确支持的只读单查询到相同 IR。
