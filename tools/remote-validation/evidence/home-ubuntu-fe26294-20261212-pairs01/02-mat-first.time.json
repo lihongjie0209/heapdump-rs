@@ -1,0 +1,28 @@
+{
+  "wall_seconds": 4.73,
+  "user_seconds": 7.33,
+  "system_seconds": 0.85,
+  "peak_rss_kib": 930996,
+  "exit_code": 0,
+  "command": [
+    "/root/heapdump-rs-validation/20261212/mat/mat-1.17.0/mat/ParseHeapDump.sh",
+    "-data",
+    "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/02-mat/eclipse-workspace",
+    "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/02-mat/fixture.hprof",
+    "-keep_unreachable_objects",
+    "-command=histogram ScaleFixture.*",
+    "-format=txt",
+    "-unzip",
+    "-limit=100000",
+    "org.eclipse.mat.api:query",
+    "-vmargs",
+    "-Xmx2g",
+    "-XX:ActiveProcessorCount=2",
+    "-Djava.awt.headless=true",
+    "-Duser.language=en",
+    "-Duser.country=US"
+  ],
+  "observed_wall_seconds": 4.757246390916407,
+  "stdout": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/02-mat-first.stdout.log",
+  "stderr": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/02-mat-first.stderr.log"
+}

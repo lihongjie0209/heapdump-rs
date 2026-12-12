@@ -1,0 +1,700 @@
+{
+  "workflows": [
+    {
+      "pair": 0,
+      "engine": "native",
+      "metrics": {
+        "wall_seconds": 1.48,
+        "observed_wall_seconds": 1.5261352310189977,
+        "user_seconds": 0.79,
+        "system_seconds": 0.57,
+        "peak_rss_kib": 270336
+      },
+      "import_metrics": {
+        "wall_seconds": 1.48,
+        "user_seconds": 0.79,
+        "system_seconds": 0.57,
+        "peak_rss_kib": 270336,
+        "exit_code": 0,
+        "command": [
+          "/root/heapdump-rs-validation/20261212/bin/heapdump-fe26294",
+          "--catalog-dir",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/00-native/catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "import",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/00-native/fixture.hprof",
+          "--output",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/00-native/heap.heap",
+          "--name",
+          "fresh-mat-pair"
+        ],
+        "observed_wall_seconds": 1.5184681030223146,
+        "stdout": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/00-native-import.stdout.log",
+        "stderr": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/00-native-import.stderr.log"
+      },
+      "histogram_metrics": {
+        "wall_seconds": 0.0,
+        "user_seconds": 0.0,
+        "system_seconds": 0.0,
+        "peak_rss_kib": 7052,
+        "exit_code": 0,
+        "command": [
+          "/root/heapdump-rs-validation/20261212/bin/heapdump-fe26294",
+          "--catalog-dir",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/00-native/catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "histogram",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/00-native/heap.heap",
+          "--search",
+          "ScaleFixture",
+          "--limit",
+          "1000"
+        ],
+        "observed_wall_seconds": 0.007667127996683121,
+        "stdout": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/00-native-histogram.stdout.log",
+        "stderr": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/00-native-histogram.stderr.log"
+      },
+      "snapshot_bytes": 370559647,
+      "counts": {
+        "ScaleFixture$Node": "1000000",
+        "ScaleFixture$Node[]": "1"
+      },
+      "correctness": "pass; private source deleted, unique file moved, exact core; empty cwd/catalog/PATH"
+    },
+    {
+      "pair": 0,
+      "engine": "mat",
+      "metrics": {
+        "wall_seconds": 5.35,
+        "user_seconds": 8.95,
+        "system_seconds": 0.82,
+        "peak_rss_kib": 895216,
+        "exit_code": 0,
+        "command": [
+          "/root/heapdump-rs-validation/20261212/mat/mat-1.17.0/mat/ParseHeapDump.sh",
+          "-data",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/00-mat/eclipse-workspace",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/00-mat/fixture.hprof",
+          "-keep_unreachable_objects",
+          "-command=histogram ScaleFixture.*",
+          "-format=txt",
+          "-unzip",
+          "-limit=100000",
+          "org.eclipse.mat.api:query",
+          "-vmargs",
+          "-Xmx2g",
+          "-XX:ActiveProcessorCount=2",
+          "-Djava.awt.headless=true",
+          "-Duser.language=en",
+          "-Duser.country=US"
+        ],
+        "observed_wall_seconds": 5.366071533062495,
+        "stdout": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/00-mat-first.stdout.log",
+        "stderr": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/00-mat-first.stderr.log"
+      },
+      "source_bytes": 71374818,
+      "index_bytes": 65053084,
+      "source_plus_index_bytes": 136427902,
+      "index_inventory": {
+        "fixture.o2c.index": 2620286,
+        "fixture.index": 600427,
+        "fixture.idx.index": 7991809,
+        "fixture.a2s.index": 2465224,
+        "fixture.o2hprof.index": 7667284,
+        "fixture.domOut.index": 7991859,
+        "fixture.inbound.index": 13180690,
+        "fixture.log.index": 1054,
+        "fixture.i2sv2.index": 10200,
+        "fixture.threads": 3141,
+        "fixture.o2ret.index": 6720134,
+        "fixture.outbound.index": 13180690,
+        "fixture.domIn.index": 2620286
+      },
+      "counts": {
+        "ScaleFixture$Node": "1000000",
+        "ScaleFixture$Node[]": "1"
+      },
+      "correctness": "pass; fresh full analysis and exact application counts"
+    },
+    {
+      "pair": 1,
+      "engine": "mat",
+      "metrics": {
+        "wall_seconds": 5.05,
+        "user_seconds": 8.22,
+        "system_seconds": 0.73,
+        "peak_rss_kib": 908584,
+        "exit_code": 0,
+        "command": [
+          "/root/heapdump-rs-validation/20261212/mat/mat-1.17.0/mat/ParseHeapDump.sh",
+          "-data",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/01-mat/eclipse-workspace",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/01-mat/fixture.hprof",
+          "-keep_unreachable_objects",
+          "-command=histogram ScaleFixture.*",
+          "-format=txt",
+          "-unzip",
+          "-limit=100000",
+          "org.eclipse.mat.api:query",
+          "-vmargs",
+          "-Xmx2g",
+          "-XX:ActiveProcessorCount=2",
+          "-Djava.awt.headless=true",
+          "-Duser.language=en",
+          "-Duser.country=US"
+        ],
+        "observed_wall_seconds": 5.104397472925484,
+        "stdout": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/01-mat-first.stdout.log",
+        "stderr": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/01-mat-first.stderr.log"
+      },
+      "source_bytes": 71374818,
+      "index_bytes": 65053083,
+      "source_plus_index_bytes": 136427901,
+      "index_inventory": {
+        "fixture.o2c.index": 2620286,
+        "fixture.index": 600427,
+        "fixture.idx.index": 7991809,
+        "fixture.a2s.index": 2465224,
+        "fixture.o2hprof.index": 7667284,
+        "fixture.domOut.index": 7991859,
+        "fixture.inbound.index": 13180690,
+        "fixture.log.index": 1053,
+        "fixture.i2sv2.index": 10200,
+        "fixture.threads": 3141,
+        "fixture.o2ret.index": 6720134,
+        "fixture.outbound.index": 13180690,
+        "fixture.domIn.index": 2620286
+      },
+      "counts": {
+        "ScaleFixture$Node": "1000000",
+        "ScaleFixture$Node[]": "1"
+      },
+      "correctness": "pass; fresh full analysis and exact application counts"
+    },
+    {
+      "pair": 1,
+      "engine": "native",
+      "metrics": {
+        "wall_seconds": 1.56,
+        "observed_wall_seconds": 1.5925087049836293,
+        "user_seconds": 0.86,
+        "system_seconds": 0.53,
+        "peak_rss_kib": 270188
+      },
+      "import_metrics": {
+        "wall_seconds": 1.56,
+        "user_seconds": 0.86,
+        "system_seconds": 0.53,
+        "peak_rss_kib": 270188,
+        "exit_code": 0,
+        "command": [
+          "/root/heapdump-rs-validation/20261212/bin/heapdump-fe26294",
+          "--catalog-dir",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/01-native/catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "import",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/01-native/fixture.hprof",
+          "--output",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/01-native/heap.heap",
+          "--name",
+          "fresh-mat-pair"
+        ],
+        "observed_wall_seconds": 1.5845993650145829,
+        "stdout": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/01-native-import.stdout.log",
+        "stderr": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/01-native-import.stderr.log"
+      },
+      "histogram_metrics": {
+        "wall_seconds": 0.0,
+        "user_seconds": 0.0,
+        "system_seconds": 0.0,
+        "peak_rss_kib": 6972,
+        "exit_code": 0,
+        "command": [
+          "/root/heapdump-rs-validation/20261212/bin/heapdump-fe26294",
+          "--catalog-dir",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/01-native/catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "histogram",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/01-native/heap.heap",
+          "--search",
+          "ScaleFixture",
+          "--limit",
+          "1000"
+        ],
+        "observed_wall_seconds": 0.007909339969046414,
+        "stdout": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/01-native-histogram.stdout.log",
+        "stderr": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/01-native-histogram.stderr.log"
+      },
+      "snapshot_bytes": 370559647,
+      "counts": {
+        "ScaleFixture$Node": "1000000",
+        "ScaleFixture$Node[]": "1"
+      },
+      "correctness": "pass; private source deleted, unique file moved, exact core; empty cwd/catalog/PATH"
+    },
+    {
+      "pair": 2,
+      "engine": "native",
+      "metrics": {
+        "wall_seconds": 1.65,
+        "observed_wall_seconds": 1.6926986001199111,
+        "user_seconds": 0.9,
+        "system_seconds": 0.54,
+        "peak_rss_kib": 270316
+      },
+      "import_metrics": {
+        "wall_seconds": 1.65,
+        "user_seconds": 0.9,
+        "system_seconds": 0.54,
+        "peak_rss_kib": 270316,
+        "exit_code": 0,
+        "command": [
+          "/root/heapdump-rs-validation/20261212/bin/heapdump-fe26294",
+          "--catalog-dir",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/02-native/catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "import",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/02-native/fixture.hprof",
+          "--output",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/02-native/heap.heap",
+          "--name",
+          "fresh-mat-pair"
+        ],
+        "observed_wall_seconds": 1.684993209084496,
+        "stdout": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/02-native-import.stdout.log",
+        "stderr": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/02-native-import.stderr.log"
+      },
+      "histogram_metrics": {
+        "wall_seconds": 0.0,
+        "user_seconds": 0.0,
+        "system_seconds": 0.0,
+        "peak_rss_kib": 7032,
+        "exit_code": 0,
+        "command": [
+          "/root/heapdump-rs-validation/20261212/bin/heapdump-fe26294",
+          "--catalog-dir",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/02-native/catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "histogram",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/02-native/heap.heap",
+          "--search",
+          "ScaleFixture",
+          "--limit",
+          "1000"
+        ],
+        "observed_wall_seconds": 0.007705391035415232,
+        "stdout": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/02-native-histogram.stdout.log",
+        "stderr": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/02-native-histogram.stderr.log"
+      },
+      "snapshot_bytes": 370559647,
+      "counts": {
+        "ScaleFixture$Node": "1000000",
+        "ScaleFixture$Node[]": "1"
+      },
+      "correctness": "pass; private source deleted, unique file moved, exact core; empty cwd/catalog/PATH"
+    },
+    {
+      "pair": 2,
+      "engine": "mat",
+      "metrics": {
+        "wall_seconds": 4.73,
+        "user_seconds": 7.33,
+        "system_seconds": 0.85,
+        "peak_rss_kib": 930996,
+        "exit_code": 0,
+        "command": [
+          "/root/heapdump-rs-validation/20261212/mat/mat-1.17.0/mat/ParseHeapDump.sh",
+          "-data",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/02-mat/eclipse-workspace",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/02-mat/fixture.hprof",
+          "-keep_unreachable_objects",
+          "-command=histogram ScaleFixture.*",
+          "-format=txt",
+          "-unzip",
+          "-limit=100000",
+          "org.eclipse.mat.api:query",
+          "-vmargs",
+          "-Xmx2g",
+          "-XX:ActiveProcessorCount=2",
+          "-Djava.awt.headless=true",
+          "-Duser.language=en",
+          "-Duser.country=US"
+        ],
+        "observed_wall_seconds": 4.757246390916407,
+        "stdout": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/02-mat-first.stdout.log",
+        "stderr": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/02-mat-first.stderr.log"
+      },
+      "source_bytes": 71374818,
+      "index_bytes": 65053084,
+      "source_plus_index_bytes": 136427902,
+      "index_inventory": {
+        "fixture.o2c.index": 2620286,
+        "fixture.index": 600427,
+        "fixture.idx.index": 7991809,
+        "fixture.a2s.index": 2465224,
+        "fixture.o2hprof.index": 7667284,
+        "fixture.domOut.index": 7991859,
+        "fixture.inbound.index": 13180690,
+        "fixture.log.index": 1054,
+        "fixture.i2sv2.index": 10200,
+        "fixture.threads": 3141,
+        "fixture.o2ret.index": 6720134,
+        "fixture.outbound.index": 13180690,
+        "fixture.domIn.index": 2620286
+      },
+      "counts": {
+        "ScaleFixture$Node": "1000000",
+        "ScaleFixture$Node[]": "1"
+      },
+      "correctness": "pass; fresh full analysis and exact application counts"
+    }
+  ],
+  "queries": [
+    {
+      "pair": 0,
+      "engine": "native",
+      "metrics": {
+        "wall_seconds": 0.93,
+        "user_seconds": 0.91,
+        "system_seconds": 0.01,
+        "peak_rss_kib": 7736,
+        "exit_code": 0,
+        "command": [
+          "/root/heapdump-rs-validation/20261212/bin/heapdump-fe26294",
+          "--catalog-dir",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/00-native/independent/empty-catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "query",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/00-native/independent/heap.heap",
+          "--oql",
+          "SELECT n.number AS value FROM ScaleFixture$Node n WHERE n.number = 9223372036854775807"
+        ],
+        "observed_wall_seconds": 0.9706703529227525,
+        "stdout": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/00-native-long-max.stdout.log",
+        "stderr": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/00-native-long-max.stderr.log"
+      },
+      "query": "SELECT n.number AS value FROM ScaleFixture$Node n WHERE n.number = 9223372036854775807",
+      "exact_value": "9223372036854775807"
+    },
+    {
+      "pair": 0,
+      "engine": "mat",
+      "metrics": {
+        "wall_seconds": 2.6,
+        "user_seconds": 4.1,
+        "system_seconds": 0.45,
+        "peak_rss_kib": 557652,
+        "exit_code": 0,
+        "command": [
+          "/root/heapdump-rs-validation/20261212/mat/mat-1.17.0/mat/ParseHeapDump.sh",
+          "-data",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/00-mat/eclipse-workspace",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/00-mat/fixture.hprof",
+          "-keep_unreachable_objects",
+          "-command=oql \"SELECT n.number FROM ScaleFixture$Node n WHERE n.number = 9223372036854775807L\"",
+          "-format=txt",
+          "-unzip",
+          "-limit=100000",
+          "org.eclipse.mat.api:query",
+          "-vmargs",
+          "-Xmx2g",
+          "-XX:ActiveProcessorCount=2",
+          "-Djava.awt.headless=true",
+          "-Duser.language=en",
+          "-Duser.country=US"
+        ],
+        "observed_wall_seconds": 2.630020727054216,
+        "stdout": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/00-mat-long-max.stdout.log",
+        "stderr": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/00-mat-long-max.stderr.log"
+      },
+      "query": "SELECT n.number FROM ScaleFixture$Node n WHERE n.number = 9223372036854775807L",
+      "exact_value": "9223372036854775807"
+    },
+    {
+      "pair": 1,
+      "engine": "mat",
+      "metrics": {
+        "wall_seconds": 2.5,
+        "user_seconds": 3.77,
+        "system_seconds": 0.43,
+        "peak_rss_kib": 546336,
+        "exit_code": 0,
+        "command": [
+          "/root/heapdump-rs-validation/20261212/mat/mat-1.17.0/mat/ParseHeapDump.sh",
+          "-data",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/01-mat/eclipse-workspace",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/01-mat/fixture.hprof",
+          "-keep_unreachable_objects",
+          "-command=oql \"SELECT n.number FROM ScaleFixture$Node n WHERE n.number = 9223372036854775807L\"",
+          "-format=txt",
+          "-unzip",
+          "-limit=100000",
+          "org.eclipse.mat.api:query",
+          "-vmargs",
+          "-Xmx2g",
+          "-XX:ActiveProcessorCount=2",
+          "-Djava.awt.headless=true",
+          "-Duser.language=en",
+          "-Duser.country=US"
+        ],
+        "observed_wall_seconds": 2.5350818450096995,
+        "stdout": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/01-mat-long-max.stdout.log",
+        "stderr": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/01-mat-long-max.stderr.log"
+      },
+      "query": "SELECT n.number FROM ScaleFixture$Node n WHERE n.number = 9223372036854775807L",
+      "exact_value": "9223372036854775807"
+    },
+    {
+      "pair": 1,
+      "engine": "native",
+      "metrics": {
+        "wall_seconds": 0.93,
+        "user_seconds": 0.91,
+        "system_seconds": 0.01,
+        "peak_rss_kib": 7628,
+        "exit_code": 0,
+        "command": [
+          "/root/heapdump-rs-validation/20261212/bin/heapdump-fe26294",
+          "--catalog-dir",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/01-native/independent/empty-catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "query",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/01-native/independent/heap.heap",
+          "--oql",
+          "SELECT n.number AS value FROM ScaleFixture$Node n WHERE n.number = 9223372036854775807"
+        ],
+        "observed_wall_seconds": 0.9681996180443093,
+        "stdout": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/01-native-long-max.stdout.log",
+        "stderr": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/01-native-long-max.stderr.log"
+      },
+      "query": "SELECT n.number AS value FROM ScaleFixture$Node n WHERE n.number = 9223372036854775807",
+      "exact_value": "9223372036854775807"
+    },
+    {
+      "pair": 2,
+      "engine": "native",
+      "metrics": {
+        "wall_seconds": 0.97,
+        "user_seconds": 0.96,
+        "system_seconds": 0.0,
+        "peak_rss_kib": 7636,
+        "exit_code": 0,
+        "command": [
+          "/root/heapdump-rs-validation/20261212/bin/heapdump-fe26294",
+          "--catalog-dir",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/02-native/independent/empty-catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "query",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/02-native/independent/heap.heap",
+          "--oql",
+          "SELECT n.number AS value FROM ScaleFixture$Node n WHERE n.number = 9223372036854775807"
+        ],
+        "observed_wall_seconds": 1.017691845074296,
+        "stdout": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/02-native-long-max.stdout.log",
+        "stderr": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/02-native-long-max.stderr.log"
+      },
+      "query": "SELECT n.number AS value FROM ScaleFixture$Node n WHERE n.number = 9223372036854775807",
+      "exact_value": "9223372036854775807"
+    },
+    {
+      "pair": 2,
+      "engine": "mat",
+      "metrics": {
+        "wall_seconds": 2.45,
+        "user_seconds": 3.7,
+        "system_seconds": 0.45,
+        "peak_rss_kib": 548792,
+        "exit_code": 0,
+        "command": [
+          "/root/heapdump-rs-validation/20261212/mat/mat-1.17.0/mat/ParseHeapDump.sh",
+          "-data",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/02-mat/eclipse-workspace",
+          "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/02-mat/fixture.hprof",
+          "-keep_unreachable_objects",
+          "-command=oql \"SELECT n.number FROM ScaleFixture$Node n WHERE n.number = 9223372036854775807L\"",
+          "-format=txt",
+          "-unzip",
+          "-limit=100000",
+          "org.eclipse.mat.api:query",
+          "-vmargs",
+          "-Xmx2g",
+          "-XX:ActiveProcessorCount=2",
+          "-Djava.awt.headless=true",
+          "-Duser.language=en",
+          "-Duser.country=US"
+        ],
+        "observed_wall_seconds": 2.484741743071936,
+        "stdout": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/02-mat-long-max.stdout.log",
+        "stderr": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/02-mat-long-max.stderr.log"
+      },
+      "query": "SELECT n.number FROM ScaleFixture$Node n WHERE n.number = 9223372036854775807L",
+      "exact_value": "9223372036854775807"
+    }
+  ],
+  "distributions": {
+    "workflow": {
+      "native": {
+        "wall_seconds": {
+          "n": 3,
+          "median": 1.56,
+          "minimum": 1.48,
+          "maximum": 1.65
+        },
+        "observed_wall_seconds": {
+          "n": 3,
+          "median": 1.5925087049836293,
+          "minimum": 1.5261352310189977,
+          "maximum": 1.6926986001199111
+        },
+        "user_seconds": {
+          "n": 3,
+          "median": 0.86,
+          "minimum": 0.79,
+          "maximum": 0.9
+        },
+        "system_seconds": {
+          "n": 3,
+          "median": 0.54,
+          "minimum": 0.53,
+          "maximum": 0.57
+        },
+        "peak_rss_kib": {
+          "n": 3,
+          "median": 270316,
+          "minimum": 270188,
+          "maximum": 270336
+        }
+      },
+      "mat": {
+        "wall_seconds": {
+          "n": 3,
+          "median": 5.05,
+          "minimum": 4.73,
+          "maximum": 5.35
+        },
+        "observed_wall_seconds": {
+          "n": 3,
+          "median": 5.104397472925484,
+          "minimum": 4.757246390916407,
+          "maximum": 5.366071533062495
+        },
+        "user_seconds": {
+          "n": 3,
+          "median": 8.22,
+          "minimum": 7.33,
+          "maximum": 8.95
+        },
+        "system_seconds": {
+          "n": 3,
+          "median": 0.82,
+          "minimum": 0.73,
+          "maximum": 0.85
+        },
+        "peak_rss_kib": {
+          "n": 3,
+          "median": 908584,
+          "minimum": 895216,
+          "maximum": 930996
+        }
+      }
+    },
+    "query": {
+      "native": {
+        "wall_seconds": {
+          "n": 3,
+          "median": 0.93,
+          "minimum": 0.93,
+          "maximum": 0.97
+        },
+        "observed_wall_seconds": {
+          "n": 3,
+          "median": 0.9706703529227525,
+          "minimum": 0.9681996180443093,
+          "maximum": 1.017691845074296
+        },
+        "user_seconds": {
+          "n": 3,
+          "median": 0.91,
+          "minimum": 0.91,
+          "maximum": 0.96
+        },
+        "system_seconds": {
+          "n": 3,
+          "median": 0.01,
+          "minimum": 0.0,
+          "maximum": 0.01
+        },
+        "peak_rss_kib": {
+          "n": 3,
+          "median": 7636,
+          "minimum": 7628,
+          "maximum": 7736
+        }
+      },
+      "mat": {
+        "wall_seconds": {
+          "n": 3,
+          "median": 2.5,
+          "minimum": 2.45,
+          "maximum": 2.6
+        },
+        "observed_wall_seconds": {
+          "n": 3,
+          "median": 2.5350818450096995,
+          "minimum": 2.484741743071936,
+          "maximum": 2.630020727054216
+        },
+        "user_seconds": {
+          "n": 3,
+          "median": 3.77,
+          "minimum": 3.7,
+          "maximum": 4.1
+        },
+        "system_seconds": {
+          "n": 3,
+          "median": 0.45,
+          "minimum": 0.43,
+          "maximum": 0.45
+        },
+        "peak_rss_kib": {
+          "n": 3,
+          "median": 548792,
+          "minimum": 546336,
+          "maximum": 557652
+        }
+      }
+    }
+  },
+  "paired_mat_over_native_wall": {
+    "workflow": [
+      3.6148648648648645,
+      3.237179487179487,
+      2.866666666666667
+    ],
+    "query": [
+      2.7956989247311825,
+      2.6881720430107525,
+      2.525773195876289
+    ]
+  },
+  "final_native_sha256": "5b1d2d2905f1e38cdcd46e28bda90f6a35fa77672478c20eed1d05cb6468da7a",
+  "scope": "Fresh CLI workflows and one full-class long-max query only; root/layout/unreachable/JSON-vs-TXT/JVM startup differ; no pure-algorithm or universal query claim"
+}

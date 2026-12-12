@@ -1,0 +1,24 @@
+{
+  "native": "/root/heapdump-rs-validation/20261212/bin/heapdump-fe26294",
+  "native_sha256": "5b1d2d2905f1e38cdcd46e28bda90f6a35fa77672478c20eed1d05cb6468da7a",
+  "native_source": "fe262941c83b7c7ddc2764d321804d9950d40312",
+  "mat_home": "/root/heapdump-rs-validation/20261212/mat/mat-1.17.0/mat",
+  "mat_archive_sha256": "e1ea80a7984d411e4c4d7dfbab092da9255f7b772d681a256a61049bcc883767",
+  "mat_api_plugin_sha256": "931ee74426b71efa24d66c53a5a117add7294e72b0f62d9f2250e7c0809a71e9",
+  "java": "openjdk version \"21.0.13.1\" 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-24.04.1-Ubuntu)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-24.04.1-Ubuntu, mixed mode, sharing)\n",
+  "source": "/root/heapdump-rs-validation/20261212/datasets/large.hprof",
+  "source_sha256": "f33b9f07eae3da2d69d0c637fe7994c41630a138839f9d41c7620517253d7273",
+  "source_bytes": 71374818,
+  "cpus": [
+    0,
+    1
+  ],
+  "order": "native/MAT;MAT/native;native/MAT, separately for workflow and query",
+  "mat_flags": "keep_unreachable_objects;histogram ScaleFixture.*;format=txt;unzip;limit100000;Xmx2g;ActiveProcessorCount2;headless;en_US",
+  "cache": "SHA-warmed source before every fresh workflow; no cache drop; query reopens newly built indexes/snapshots, no query warmup",
+  "runner_sha256": "6bd1055cefca793dcfd2f2b790c392219321079192536209468d7788993b156b",
+  "helper_sha256": "1a0ed5de1b92ac4602abef110402dc6ffda89b9a3217abc2215204e8c09e7dcf",
+  "meminfo": "MemTotal:       49329780 kB\nMemFree:         4230356 kB\nMemAvailable:   45589976 kB\nBuffers:         5326980 kB\nCached:         33219600 kB\nSwapCached:         9336 kB\nActive:         28765304 kB\nInactive:       11795352 kB\nActive(anon):     337020 kB\nInactive(anon):  1913096 kB\nActive(file):   28428284 kB\nInactive(file):  9882256 kB\nUnevictable:          64 kB\nMlocked:              64 kB\nSwapTotal:      12582912 kB\nSwapFree:       12468252 kB\nDirty:              1292 kB\nWriteback:             0 kB\nAnonPages:       2012752 kB\nMapped:           827620 kB\nShmem:            236072 kB\nKReclaimable:    3558840 kB\nSlab:            4076732 kB\nSReclaimable:    3558840 kB\nSUnreclaim:       517892 kB\nKernelStack:       18496 kB\nPageTables:        34060 kB\nSecPageTables:         0 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:    37247800 kB\nCommitted_AS:   11354992 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:       58264 kB\nVmallocChunk:          0 kB\nPercpu:            20416 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:         0 kB\nShmemHugePages:        0 kB\nShmemPmdMapped:        0 kB\nFileHugePages:   1708032 kB\nFilePmdMapped:         0 kB\nUnaccepted:            0 kB\nBalloon:               0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\nDirectMap4k:       93184 kB\nDirectMap2M:    13537280 kB\nDirectMap1G:    46137344 kB\n",
+  "loadavg": "0.34 0.28 0.26 1/1141 2606320\n",
+  "storage": "HOME-UBUNTU owned /root/heapdump-rs-validation/20261212 paths on remote root ext4; all source/index/database artifacts retained remotely; no local-host or historical sample pooling"
+}

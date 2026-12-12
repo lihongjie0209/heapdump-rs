@@ -1,0 +1,22 @@
+{
+  "wall_seconds": 0.97,
+  "user_seconds": 0.96,
+  "system_seconds": 0.0,
+  "peak_rss_kib": 7636,
+  "exit_code": 0,
+  "command": [
+    "/root/heapdump-rs-validation/20261212/bin/heapdump-fe26294",
+    "--catalog-dir",
+    "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/02-native/independent/empty-catalog",
+    "--format",
+    "json",
+    "--quiet",
+    "query",
+    "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/02-native/independent/heap.heap",
+    "--oql",
+    "SELECT n.number AS value FROM ScaleFixture$Node n WHERE n.number = 9223372036854775807"
+  ],
+  "observed_wall_seconds": 1.017691845074296,
+  "stdout": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/02-native-long-max.stdout.log",
+  "stderr": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/02-native-long-max.stderr.log"
+}

@@ -1,0 +1,9 @@
+{
+  "meminfo": "MemTotal:       49329780 kB\nMemFree:         2405740 kB\nMemAvailable:   45274408 kB\nBuffers:         5327016 kB\nCached:         34727960 kB\nSwapCached:         9336 kB\nActive:         29900340 kB\nInactive:       12143568 kB\nActive(anon):     337080 kB\nInactive(anon):  1887932 kB\nActive(file):   29563260 kB\nInactive(file): 10255636 kB\nUnevictable:          64 kB\nMlocked:              64 kB\nSwapTotal:      12582912 kB\nSwapFree:       12468252 kB\nDirty:            134676 kB\nWriteback:             0 kB\nAnonPages:       1987564 kB\nMapped:           809888 kB\nShmem:            236108 kB\nKReclaimable:    3559532 kB\nSlab:            4077812 kB\nSReclaimable:    3559532 kB\nSUnreclaim:       518280 kB\nKernelStack:       18304 kB\nPageTables:        33204 kB\nSecPageTables:         0 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:    37247800 kB\nCommitted_AS:   10531292 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:       57944 kB\nVmallocChunk:          0 kB\nPercpu:            20416 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:         0 kB\nShmemHugePages:        0 kB\nShmemPmdMapped:        0 kB\nFileHugePages:   1794048 kB\nFilePmdMapped:         0 kB\nUnaccepted:            0 kB\nBalloon:               0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\nDirectMap4k:       93184 kB\nDirectMap2M:    13537280 kB\nDirectMap1G:    46137344 kB\n",
+  "loadavg": "0.91 0.44 0.32 1/1134 2607642\n",
+  "disk": {
+    "total": 1081101176832,
+    "used": 590644527104,
+    "free": 435464294400
+  }
+}

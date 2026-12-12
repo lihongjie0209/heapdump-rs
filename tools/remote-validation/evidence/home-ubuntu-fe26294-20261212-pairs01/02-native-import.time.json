@@ -1,0 +1,24 @@
+{
+  "wall_seconds": 1.65,
+  "user_seconds": 0.9,
+  "system_seconds": 0.54,
+  "peak_rss_kib": 270316,
+  "exit_code": 0,
+  "command": [
+    "/root/heapdump-rs-validation/20261212/bin/heapdump-fe26294",
+    "--catalog-dir",
+    "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/02-native/catalog",
+    "--format",
+    "json",
+    "--quiet",
+    "import",
+    "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/02-native/fixture.hprof",
+    "--output",
+    "/root/heapdump-rs-validation/20261212/runs/home-ubuntu-fe26294-20261212-pairs01/02-native/heap.heap",
+    "--name",
+    "fresh-mat-pair"
+  ],
+  "observed_wall_seconds": 1.684993209084496,
+  "stdout": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/02-native-import.stdout.log",
+  "stderr": "/root/heapdump-rs-validation/20261212/evidence/home-ubuntu-fe26294-20261212-pairs01/02-native-import.stderr.log"
+}
