@@ -1,0 +1,3378 @@
+[
+  {
+    "class_address": 2161902008,
+    "count": 1000000,
+    "sampled_dense_ids": [
+      1,
+      501333,
+      1013096
+    ]
+  },
+  {
+    "class_address": 2161902120,
+    "count": 1,
+    "sampled_dense_ids": [
+      0
+    ]
+  },
+  {
+    "class_address": 2161902232,
+    "count": 1,
+    "sampled_dense_ids": [
+      310220
+    ]
+  },
+  {
+    "class_address": 2161902344,
+    "count": 1,
+    "sampled_dense_ids": [
+      310419
+    ]
+  },
+  {
+    "class_address": 2161902648,
+    "count": 3,
+    "sampled_dense_ids": [
+      301324,
+      310206,
+      1019613
+    ]
+  },
+  {
+    "class_address": 2161902760,
+    "count": 1,
+    "sampled_dense_ids": [
+      301325
+    ]
+  },
+  {
+    "class_address": 2161902872,
+    "count": 1,
+    "sampled_dense_ids": [
+      301326
+    ]
+  },
+  {
+    "class_address": 2406720688,
+    "count": 1,
+    "sampled_dense_ids": [
+      1018287
+    ]
+  },
+  {
+    "class_address": 2406754888,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019024
+    ]
+  },
+  {
+    "class_address": 2406755144,
+    "count": 2,
+    "sampled_dense_ids": [
+      1019027,
+      1019616
+    ]
+  },
+  {
+    "class_address": 2406755776,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019049
+    ]
+  },
+  {
+    "class_address": 2406758560,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019133
+    ]
+  },
+  {
+    "class_address": 2406789840,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019695
+    ]
+  },
+  {
+    "class_address": 2406792008,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019913
+    ]
+  },
+  {
+    "class_address": 2406800032,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019844
+    ]
+  },
+  {
+    "class_address": 2406803544,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019921
+    ]
+  },
+  {
+    "class_address": 2406823176,
+    "count": 2,
+    "sampled_dense_ids": [
+      1020343,
+      1020386
+    ]
+  },
+  {
+    "class_address": 2406848600,
+    "count": 1,
+    "sampled_dense_ids": [
+      1020988
+    ]
+  },
+  {
+    "class_address": 2406849376,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021008
+    ]
+  },
+  {
+    "class_address": 2406850288,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021031
+    ]
+  },
+  {
+    "class_address": 2406851216,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021091
+    ]
+  },
+  {
+    "class_address": 2406852872,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021090
+    ]
+  },
+  {
+    "class_address": 2406853536,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021096
+    ]
+  },
+  {
+    "class_address": 2406854232,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021114
+    ]
+  },
+  {
+    "class_address": 2406854400,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021119
+    ]
+  },
+  {
+    "class_address": 2406854720,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021127
+    ]
+  },
+  {
+    "class_address": 2406854984,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021134
+    ]
+  },
+  {
+    "class_address": 2406855248,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021141
+    ]
+  },
+  {
+    "class_address": 2406855864,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021157
+    ]
+  },
+  {
+    "class_address": 2406856104,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021162
+    ]
+  },
+  {
+    "class_address": 2406856368,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021169
+    ]
+  },
+  {
+    "class_address": 2406856632,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021176
+    ]
+  },
+  {
+    "class_address": 2406857144,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021188
+    ]
+  },
+  {
+    "class_address": 2406857376,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021196
+    ]
+  },
+  {
+    "class_address": 2406857648,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021203
+    ]
+  },
+  {
+    "class_address": 2406857936,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021210
+    ]
+  },
+  {
+    "class_address": 2406858648,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021225
+    ]
+  },
+  {
+    "class_address": 2406858800,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021229
+    ]
+  },
+  {
+    "class_address": 2406873472,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021609
+    ]
+  },
+  {
+    "class_address": 2406891008,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021864
+    ]
+  },
+  {
+    "class_address": 2406891928,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021867
+    ]
+  },
+  {
+    "class_address": 2406892080,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021870
+    ]
+  },
+  {
+    "class_address": 2406892400,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021882
+    ]
+  },
+  {
+    "class_address": 2406892776,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021888
+    ]
+  },
+  {
+    "class_address": 2406915640,
+    "count": 1,
+    "sampled_dense_ids": [
+      1022266
+    ]
+  },
+  {
+    "class_address": 2406924184,
+    "count": 1,
+    "sampled_dense_ids": [
+      1022414
+    ]
+  },
+  {
+    "class_address": 2406931584,
+    "count": 1,
+    "sampled_dense_ids": [
+      1022553
+    ]
+  },
+  {
+    "class_address": 2406940720,
+    "count": 1,
+    "sampled_dense_ids": [
+      1022730
+    ]
+  },
+  {
+    "class_address": 2406951000,
+    "count": 1,
+    "sampled_dense_ids": [
+      1022934
+    ]
+  },
+  {
+    "class_address": 2406961632,
+    "count": 1,
+    "sampled_dense_ids": [
+      1023143
+    ]
+  },
+  {
+    "class_address": 4293393112,
+    "count": 2,
+    "sampled_dense_ids": [
+      1017132,
+      1017232
+    ]
+  },
+  {
+    "class_address": 4293393224,
+    "count": 10,
+    "sampled_dense_ids": [
+      310341,
+      625636,
+      1019238
+    ]
+  },
+  {
+    "class_address": 4293393336,
+    "count": 2,
+    "sampled_dense_ids": [
+      1017133,
+      1017257
+    ]
+  },
+  {
+    "class_address": 4293393448,
+    "count": 2,
+    "sampled_dense_ids": [
+      1017134,
+      1017261
+    ]
+  },
+  {
+    "class_address": 4293393560,
+    "count": 8934,
+    "sampled_dense_ids": [
+      299718,
+      1030010,
+      1045400
+    ]
+  },
+  {
+    "class_address": 4293393672,
+    "count": 7,
+    "sampled_dense_ids": [
+      301261,
+      301279,
+      1021970
+    ]
+  },
+  {
+    "class_address": 4293393784,
+    "count": 2349,
+    "sampled_dense_ids": [
+      256,
+      1039905,
+      1045315
+    ]
+  },
+  {
+    "class_address": 4293393896,
+    "count": 15633,
+    "sampled_dense_ids": [
+      301258,
+      989616,
+      1044632
+    ]
+  },
+  {
+    "class_address": 4293394400,
+    "count": 73,
+    "sampled_dense_ids": [
+      299716,
+      1018527,
+      1047256
+    ]
+  },
+  {
+    "class_address": 4293394560,
+    "count": 859,
+    "sampled_dense_ids": [
+      301297,
+      1039489,
+      1041387
+    ]
+  },
+  {
+    "class_address": 4293395176,
+    "count": 68,
+    "sampled_dense_ids": [
+      301311,
+      1045880,
+      1048096
+    ]
+  },
+  {
+    "class_address": 4293395544,
+    "count": 8535,
+    "sampled_dense_ids": [
+      299717,
+      1030277,
+      1045399
+    ]
+  },
+  {
+    "class_address": 4293396184,
+    "count": 7,
+    "sampled_dense_ids": [
+      301329,
+      301332,
+      301335
+    ]
+  },
+  {
+    "class_address": 4293396424,
+    "count": 10,
+    "sampled_dense_ids": [
+      299715,
+      301228,
+      301248
+    ]
+  },
+  {
+    "class_address": 4293396712,
+    "count": 3,
+    "sampled_dense_ids": [
+      301327,
+      301328,
+      310210
+    ]
+  },
+  {
+    "class_address": 4293398768,
+    "count": 2,
+    "sampled_dense_ids": [
+      309513,
+      625631
+    ]
+  },
+  {
+    "class_address": 4293398944,
+    "count": 128,
+    "sampled_dense_ids": [
+      1042456,
+      1042520,
+      1042583
+    ]
+  },
+  {
+    "class_address": 4293399376,
+    "count": 1,
+    "sampled_dense_ids": [
+      625634
+    ]
+  },
+  {
+    "class_address": 4293399528,
+    "count": 1,
+    "sampled_dense_ids": [
+      1017273
+    ]
+  },
+  {
+    "class_address": 4293399752,
+    "count": 1,
+    "sampled_dense_ids": [
+      1017272
+    ]
+  },
+  {
+    "class_address": 4293400024,
+    "count": 285,
+    "sampled_dense_ids": [
+      1017220,
+      1042055,
+      1042197
+    ]
+  },
+  {
+    "class_address": 4293400368,
+    "count": 256,
+    "sampled_dense_ids": [
+      1042199,
+      1042327,
+      1042454
+    ]
+  },
+  {
+    "class_address": 4293400712,
+    "count": 262,
+    "sampled_dense_ids": [
+      1018447,
+      1041553,
+      1041683
+    ]
+  },
+  {
+    "class_address": 4293401136,
+    "count": 256,
+    "sampled_dense_ids": [
+      1041685,
+      1041813,
+      1041940
+    ]
+  },
+  {
+    "class_address": 4293402976,
+    "count": 28,
+    "sampled_dense_ids": [
+      299726,
+      1019644,
+      1022156
+    ]
+  },
+  {
+    "class_address": 4293403112,
+    "count": 1,
+    "sampled_dense_ids": [
+      301254
+    ]
+  },
+  {
+    "class_address": 4293403912,
+    "count": 10,
+    "sampled_dense_ids": [
+      299729,
+      1019975,
+      1020353
+    ]
+  },
+  {
+    "class_address": 4293404088,
+    "count": 4,
+    "sampled_dense_ids": [
+      1019665,
+      1019714,
+      1019715
+    ]
+  },
+  {
+    "class_address": 4293405040,
+    "count": 112,
+    "sampled_dense_ids": [
+      310476,
+      1021433,
+      1023101
+    ]
+  },
+  {
+    "class_address": 4293405824,
+    "count": 12,
+    "sampled_dense_ids": [
+      299719,
+      301237,
+      1019615
+    ]
+  },
+  {
+    "class_address": 4293406216,
+    "count": 4,
+    "sampled_dense_ids": [
+      310362,
+      1045364,
+      1045406
+    ]
+  },
+  {
+    "class_address": 4293406424,
+    "count": 5,
+    "sampled_dense_ids": [
+      310207,
+      1045324,
+      1045405
+    ]
+  },
+  {
+    "class_address": 4293406768,
+    "count": 2,
+    "sampled_dense_ids": [
+      310363,
+      310423
+    ]
+  },
+  {
+    "class_address": 4293407392,
+    "count": 5,
+    "sampled_dense_ids": [
+      310420,
+      1019065,
+      1019858
+    ]
+  },
+  {
+    "class_address": 4293407664,
+    "count": 2,
+    "sampled_dense_ids": [
+      310278,
+      1019231
+    ]
+  },
+  {
+    "class_address": 4293408720,
+    "count": 3,
+    "sampled_dense_ids": [
+      625563,
+      1019221,
+      1019503
+    ]
+  },
+  {
+    "class_address": 4293409104,
+    "count": 3,
+    "sampled_dense_ids": [
+      309523,
+      309531,
+      309558
+    ]
+  },
+  {
+    "class_address": 4293409304,
+    "count": 3,
+    "sampled_dense_ids": [
+      309526,
+      309528,
+      309530
+    ]
+  },
+  {
+    "class_address": 4293410816,
+    "count": 4,
+    "sampled_dense_ids": [
+      309757,
+      1045368,
+      1045410
+    ]
+  },
+  {
+    "class_address": 4293411240,
+    "count": 1,
+    "sampled_dense_ids": [
+      1045397
+    ]
+  },
+  {
+    "class_address": 4293411392,
+    "count": 1,
+    "sampled_dense_ids": [
+      1045356
+    ]
+  },
+  {
+    "class_address": 4293411936,
+    "count": 1,
+    "sampled_dense_ids": [
+      309446
+    ]
+  },
+  {
+    "class_address": 4293413328,
+    "count": 1,
+    "sampled_dense_ids": [
+      301303
+    ]
+  },
+  {
+    "class_address": 4293414280,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021968
+    ]
+  },
+  {
+    "class_address": 4293414416,
+    "count": 12,
+    "sampled_dense_ids": [
+      299744,
+      301274,
+      301294
+    ]
+  },
+  {
+    "class_address": 4293414552,
+    "count": 1,
+    "sampled_dense_ids": [
+      301323
+    ]
+  },
+  {
+    "class_address": 4293417000,
+    "count": 1,
+    "sampled_dense_ids": [
+      309448
+    ]
+  },
+  {
+    "class_address": 4293417272,
+    "count": 1,
+    "sampled_dense_ids": [
+      309502
+    ]
+  },
+  {
+    "class_address": 4293418880,
+    "count": 2,
+    "sampled_dense_ids": [
+      1019997,
+      1020356
+    ]
+  },
+  {
+    "class_address": 4293419384,
+    "count": 15,
+    "sampled_dense_ids": [
+      1018288,
+      1021586,
+      1023141
+    ]
+  },
+  {
+    "class_address": 4293419520,
+    "count": 19,
+    "sampled_dense_ids": [
+      1017549,
+      1020292,
+      1022998
+    ]
+  },
+  {
+    "class_address": 4293420528,
+    "count": 234,
+    "sampled_dense_ids": [
+      1017195,
+      1020469,
+      1023137
+    ]
+  },
+  {
+    "class_address": 4293420800,
+    "count": 288,
+    "sampled_dense_ids": [
+      1017179,
+      1020272,
+      1023139
+    ]
+  },
+  {
+    "class_address": 4293421160,
+    "count": 98,
+    "sampled_dense_ids": [
+      1017180,
+      1019196,
+      1023128
+    ]
+  },
+  {
+    "class_address": 4293421592,
+    "count": 25,
+    "sampled_dense_ids": [
+      1017518,
+      1018736,
+      1021958
+    ]
+  },
+  {
+    "class_address": 4293423448,
+    "count": 3,
+    "sampled_dense_ids": [
+      1018462,
+      1018463,
+      1041427
+    ]
+  },
+  {
+    "class_address": 4293423560,
+    "count": 1,
+    "sampled_dense_ids": [
+      1041684
+    ]
+  },
+  {
+    "class_address": 4293423672,
+    "count": 1,
+    "sampled_dense_ids": [
+      1042455
+    ]
+  },
+  {
+    "class_address": 4293423784,
+    "count": 1,
+    "sampled_dense_ids": [
+      1042198
+    ]
+  },
+  {
+    "class_address": 4293423896,
+    "count": 1,
+    "sampled_dense_ids": [
+      1041941
+    ]
+  },
+  {
+    "class_address": 4293424008,
+    "count": 1,
+    "sampled_dense_ids": [
+      301252
+    ]
+  },
+  {
+    "class_address": 4293424120,
+    "count": 314,
+    "sampled_dense_ids": [
+      299730,
+      1019211,
+      1023132
+    ]
+  },
+  {
+    "class_address": 4293424232,
+    "count": 1541,
+    "sampled_dense_ids": [
+      301257,
+      1039190,
+      1048098
+    ]
+  },
+  {
+    "class_address": 4293424344,
+    "count": 49,
+    "sampled_dense_ids": [
+      301296,
+      1019126,
+      1023061
+    ]
+  },
+  {
+    "class_address": 4293424456,
+    "count": 1,
+    "sampled_dense_ids": [
+      301253
+    ]
+  },
+  {
+    "class_address": 4293424568,
+    "count": 2,
+    "sampled_dense_ids": [
+      625620,
+      625626
+    ]
+  },
+  {
+    "class_address": 4293426656,
+    "count": 43,
+    "sampled_dense_ids": [
+      309510,
+      1045330,
+      1047261
+    ]
+  },
+  {
+    "class_address": 4293426984,
+    "count": 26,
+    "sampled_dense_ids": [
+      310413,
+      1019660,
+      1045404
+    ]
+  },
+  {
+    "class_address": 4293427528,
+    "count": 1,
+    "sampled_dense_ids": [
+      309792
+    ]
+  },
+  {
+    "class_address": 4293427688,
+    "count": 1,
+    "sampled_dense_ids": [
+      309790
+    ]
+  },
+  {
+    "class_address": 4293427848,
+    "count": 1,
+    "sampled_dense_ids": [
+      301336
+    ]
+  },
+  {
+    "class_address": 4293428008,
+    "count": 3,
+    "sampled_dense_ids": [
+      309787,
+      309788,
+      309789
+    ]
+  },
+  {
+    "class_address": 4293428784,
+    "count": 10,
+    "sampled_dense_ids": [
+      309774,
+      309780,
+      309784
+    ]
+  },
+  {
+    "class_address": 4293433656,
+    "count": 3,
+    "sampled_dense_ids": [
+      1021190,
+      1021191,
+      1021877
+    ]
+  },
+  {
+    "class_address": 4293433824,
+    "count": 15,
+    "sampled_dense_ids": [
+      309457,
+      309554,
+      310486
+    ]
+  },
+  {
+    "class_address": 4293433976,
+    "count": 7,
+    "sampled_dense_ids": [
+      309456,
+      310483,
+      1017194
+    ]
+  },
+  {
+    "class_address": 4293434088,
+    "count": 1,
+    "sampled_dense_ids": [
+      625619
+    ]
+  },
+  {
+    "class_address": 4293435384,
+    "count": 41,
+    "sampled_dense_ids": [
+      309764,
+      1020902,
+      1023007
+    ]
+  },
+  {
+    "class_address": 4293437560,
+    "count": 1,
+    "sampled_dense_ids": [
+      309756
+    ]
+  },
+  {
+    "class_address": 4293437824,
+    "count": 5,
+    "sampled_dense_ids": [
+      299727,
+      1019703,
+      1020346
+    ]
+  },
+  {
+    "class_address": 4293438936,
+    "count": 62,
+    "sampled_dense_ids": [
+      1042638,
+      1043386,
+      1044408
+    ]
+  },
+  {
+    "class_address": 4293439296,
+    "count": 211,
+    "sampled_dense_ids": [
+      310266,
+      1046171,
+      1047077
+    ]
+  },
+  {
+    "class_address": 4293439952,
+    "count": 2,
+    "sampled_dense_ids": [
+      1019664,
+      1019713
+    ]
+  },
+  {
+    "class_address": 4293440064,
+    "count": 5,
+    "sampled_dense_ids": [
+      299728,
+      1019706,
+      1020348
+    ]
+  },
+  {
+    "class_address": 4293440176,
+    "count": 2,
+    "sampled_dense_ids": [
+      1019976,
+      1020352
+    ]
+  },
+  {
+    "class_address": 4293440432,
+    "count": 2,
+    "sampled_dense_ids": [
+      1019979,
+      1020354
+    ]
+  },
+  {
+    "class_address": 4293440560,
+    "count": 275,
+    "sampled_dense_ids": [
+      309483,
+      1046117,
+      1047078
+    ]
+  },
+  {
+    "class_address": 4293441832,
+    "count": 10,
+    "sampled_dense_ids": [
+      1017231,
+      1017252,
+      1017268
+    ]
+  },
+  {
+    "class_address": 4293443232,
+    "count": 2,
+    "sampled_dense_ids": [
+      1019999,
+      1020000
+    ]
+  },
+  {
+    "class_address": 4293443472,
+    "count": 1,
+    "sampled_dense_ids": [
+      310383
+    ]
+  },
+  {
+    "class_address": 4293443624,
+    "count": 1,
+    "sampled_dense_ids": [
+      310387
+    ]
+  },
+  {
+    "class_address": 4293445824,
+    "count": 1,
+    "sampled_dense_ids": [
+      310379
+    ]
+  },
+  {
+    "class_address": 4293445960,
+    "count": 2,
+    "sampled_dense_ids": [
+      310450,
+      625537
+    ]
+  },
+  {
+    "class_address": 4293447360,
+    "count": 1,
+    "sampled_dense_ids": [
+      310280
+    ]
+  },
+  {
+    "class_address": 4293447528,
+    "count": 2,
+    "sampled_dense_ids": [
+      310451,
+      625538
+    ]
+  },
+  {
+    "class_address": 4293447688,
+    "count": 4,
+    "sampled_dense_ids": [
+      310271,
+      310277,
+      1019233
+    ]
+  },
+  {
+    "class_address": 4293447856,
+    "count": 2,
+    "sampled_dense_ids": [
+      310272,
+      310275
+    ]
+  },
+  {
+    "class_address": 4293448016,
+    "count": 1,
+    "sampled_dense_ids": [
+      625533
+    ]
+  },
+  {
+    "class_address": 4293449600,
+    "count": 1,
+    "sampled_dense_ids": [
+      301302
+    ]
+  },
+  {
+    "class_address": 4293449880,
+    "count": 1,
+    "sampled_dense_ids": [
+      625627
+    ]
+  },
+  {
+    "class_address": 4293449992,
+    "count": 9,
+    "sampled_dense_ids": [
+      310453,
+      625534,
+      625554
+    ]
+  },
+  {
+    "class_address": 4293450344,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019134
+    ]
+  },
+  {
+    "class_address": 4293451144,
+    "count": 2,
+    "sampled_dense_ids": [
+      1044629,
+      1045446
+    ]
+  },
+  {
+    "class_address": 4293451400,
+    "count": 4,
+    "sampled_dense_ids": [
+      1042825,
+      1043520,
+      1044237
+    ]
+  },
+  {
+    "class_address": 4293451552,
+    "count": 367,
+    "sampled_dense_ids": [
+      1042659,
+      1043677,
+      1044413
+    ]
+  },
+  {
+    "class_address": 4293451704,
+    "count": 5,
+    "sampled_dense_ids": [
+      310209,
+      1045327,
+      1045408
+    ]
+  },
+  {
+    "class_address": 4293452000,
+    "count": 1,
+    "sampled_dense_ids": [
+      310371
+    ]
+  },
+  {
+    "class_address": 4293452312,
+    "count": 5,
+    "sampled_dense_ids": [
+      310208,
+      1045326,
+      1045407
+    ]
+  },
+  {
+    "class_address": 4293452792,
+    "count": 1,
+    "sampled_dense_ids": [
+      309565
+    ]
+  },
+  {
+    "class_address": 4293453768,
+    "count": 1,
+    "sampled_dense_ids": [
+      310361
+    ]
+  },
+  {
+    "class_address": 4293454240,
+    "count": 3,
+    "sampled_dense_ids": [
+      309452,
+      309736,
+      310228
+    ]
+  },
+  {
+    "class_address": 4293454544,
+    "count": 1,
+    "sampled_dense_ids": [
+      309445
+    ]
+  },
+  {
+    "class_address": 4293454672,
+    "count": 1,
+    "sampled_dense_ids": [
+      309572
+    ]
+  },
+  {
+    "class_address": 4293454928,
+    "count": 1,
+    "sampled_dense_ids": [
+      301299
+    ]
+  },
+  {
+    "class_address": 4293455080,
+    "count": 2,
+    "sampled_dense_ids": [
+      301301,
+      1017189
+    ]
+  },
+  {
+    "class_address": 4293455400,
+    "count": 7,
+    "sampled_dense_ids": [
+      309450,
+      310223,
+      310226
+    ]
+  },
+  {
+    "class_address": 4293456584,
+    "count": 6,
+    "sampled_dense_ids": [
+      310214,
+      310217,
+      310219
+    ]
+  },
+  {
+    "class_address": 4293458344,
+    "count": 1,
+    "sampled_dense_ids": [
+      309447
+    ]
+  },
+  {
+    "class_address": 4293458824,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019237
+    ]
+  },
+  {
+    "class_address": 4293458952,
+    "count": 3,
+    "sampled_dense_ids": [
+      309514,
+      310200,
+      310307
+    ]
+  },
+  {
+    "class_address": 4293459256,
+    "count": 2,
+    "sampled_dense_ids": [
+      310461,
+      625548
+    ]
+  },
+  {
+    "class_address": 4293459416,
+    "count": 2,
+    "sampled_dense_ids": [
+      310465,
+      625552
+    ]
+  },
+  {
+    "class_address": 4293460432,
+    "count": 1,
+    "sampled_dense_ids": [
+      309511
+    ]
+  },
+  {
+    "class_address": 4293460696,
+    "count": 7,
+    "sampled_dense_ids": [
+      309525,
+      309533,
+      309560
+    ]
+  },
+  {
+    "class_address": 4293460848,
+    "count": 3,
+    "sampled_dense_ids": [
+      309524,
+      309532,
+      309559
+    ]
+  },
+  {
+    "class_address": 4293461752,
+    "count": 5,
+    "sampled_dense_ids": [
+      1042584,
+      1044429,
+      1044580
+    ]
+  },
+  {
+    "class_address": 4293462192,
+    "count": 1,
+    "sampled_dense_ids": [
+      1042639
+    ]
+  },
+  {
+    "class_address": 4293462832,
+    "count": 2,
+    "sampled_dense_ids": [
+      1044424,
+      1044426
+    ]
+  },
+  {
+    "class_address": 4293463064,
+    "count": 62,
+    "sampled_dense_ids": [
+      1044433,
+      1044489,
+      1044576
+    ]
+  },
+  {
+    "class_address": 4293463456,
+    "count": 62,
+    "sampled_dense_ids": [
+      1042672,
+      1043397,
+      1044415
+    ]
+  },
+  {
+    "class_address": 4293463992,
+    "count": 3,
+    "sampled_dense_ids": [
+      1045437,
+      1047205,
+      1047259
+    ]
+  },
+  {
+    "class_address": 4293464128,
+    "count": 1,
+    "sampled_dense_ids": [
+      1048095
+    ]
+  },
+  {
+    "class_address": 4293464600,
+    "count": 1,
+    "sampled_dense_ids": [
+      309571
+    ]
+  },
+  {
+    "class_address": 4293466360,
+    "count": 24,
+    "sampled_dense_ids": [
+      1017204,
+      1018006,
+      1021551
+    ]
+  },
+  {
+    "class_address": 4293466656,
+    "count": 1,
+    "sampled_dense_ids": [
+      309762
+    ]
+  },
+  {
+    "class_address": 4293466792,
+    "count": 2,
+    "sampled_dense_ids": [
+      1020659,
+      1022601
+    ]
+  },
+  {
+    "class_address": 4293466952,
+    "count": 1,
+    "sampled_dense_ids": [
+      1018684
+    ]
+  },
+  {
+    "class_address": 4293467088,
+    "count": 36,
+    "sampled_dense_ids": [
+      1018210,
+      1020941,
+      1023142
+    ]
+  },
+  {
+    "class_address": 4293467472,
+    "count": 68,
+    "sampled_dense_ids": [
+      1017311,
+      1017345,
+      1017378
+    ]
+  },
+  {
+    "class_address": 4293468816,
+    "count": 106,
+    "sampled_dense_ids": [
+      1017430,
+      1017623,
+      1021954
+    ]
+  },
+  {
+    "class_address": 4293469040,
+    "count": 35,
+    "sampled_dense_ids": [
+      1017509,
+      1018653,
+      1021955
+    ]
+  },
+  {
+    "class_address": 4293469408,
+    "count": 3,
+    "sampled_dense_ids": [
+      1017832,
+      1018235,
+      1020255
+    ]
+  },
+  {
+    "class_address": 4293469688,
+    "count": 3,
+    "sampled_dense_ids": [
+      1017276,
+      1017481,
+      1017482
+    ]
+  },
+  {
+    "class_address": 4293469936,
+    "count": 16,
+    "sampled_dense_ids": [
+      1017271,
+      1018091,
+      1018616
+    ]
+  },
+  {
+    "class_address": 4293470048,
+    "count": 7,
+    "sampled_dense_ids": [
+      1017279,
+      1017757,
+      1018686
+    ]
+  },
+  {
+    "class_address": 4293470160,
+    "count": 3,
+    "sampled_dense_ids": [
+      1018785,
+      1020068,
+      1021974
+    ]
+  },
+  {
+    "class_address": 4293470760,
+    "count": 61,
+    "sampled_dense_ids": [
+      1017424,
+      1018735,
+      1021957
+    ]
+  },
+  {
+    "class_address": 4293471064,
+    "count": 12,
+    "sampled_dense_ids": [
+      1018761,
+      1020733,
+      1022941
+    ]
+  },
+  {
+    "class_address": 4293471216,
+    "count": 11,
+    "sampled_dense_ids": [
+      1017525,
+      1017530,
+      1017535
+    ]
+  },
+  {
+    "class_address": 4293471624,
+    "count": 31,
+    "sampled_dense_ids": [
+      1017717,
+      1017739,
+      1017754
+    ]
+  },
+  {
+    "class_address": 4293472168,
+    "count": 5,
+    "sampled_dense_ids": [
+      1017719,
+      1017721,
+      1017723
+    ]
+  },
+  {
+    "class_address": 4293472496,
+    "count": 4,
+    "sampled_dense_ids": [
+      1017192,
+      1018458,
+      1018459
+    ]
+  },
+  {
+    "class_address": 4293472736,
+    "count": 29,
+    "sampled_dense_ids": [
+      309760,
+      310258,
+      1020256
+    ]
+  },
+  {
+    "class_address": 4293474488,
+    "count": 6,
+    "sampled_dense_ids": [
+      1017412,
+      1017415,
+      1017417
+    ]
+  },
+  {
+    "class_address": 4293474720,
+    "count": 1,
+    "sampled_dense_ids": [
+      1017423
+    ]
+  },
+  {
+    "class_address": 4293474832,
+    "count": 13,
+    "sampled_dense_ids": [
+      1018717,
+      1020515,
+      1022940
+    ]
+  },
+  {
+    "class_address": 4293475008,
+    "count": 4,
+    "sampled_dense_ids": [
+      1017418,
+      1017421,
+      1017543
+    ]
+  },
+  {
+    "class_address": 4293475120,
+    "count": 1,
+    "sampled_dense_ids": [
+      1017185
+    ]
+  },
+  {
+    "class_address": 4293475552,
+    "count": 1,
+    "sampled_dense_ids": [
+      1017183
+    ]
+  },
+  {
+    "class_address": 4293475952,
+    "count": 1,
+    "sampled_dense_ids": [
+      310349
+    ]
+  },
+  {
+    "class_address": 4293476376,
+    "count": 4,
+    "sampled_dense_ids": [
+      309767,
+      310312,
+      1017916
+    ]
+  },
+  {
+    "class_address": 4293478600,
+    "count": 1,
+    "sampled_dense_ids": [
+      310431
+    ]
+  },
+  {
+    "class_address": 4293479168,
+    "count": 1,
+    "sampled_dense_ids": [
+      309562
+    ]
+  },
+  {
+    "class_address": 4293479344,
+    "count": 1,
+    "sampled_dense_ids": [
+      309567
+    ]
+  },
+  {
+    "class_address": 4293480168,
+    "count": 1,
+    "sampled_dense_ids": [
+      310412
+    ]
+  },
+  {
+    "class_address": 4293480400,
+    "count": 61,
+    "sampled_dense_ids": [
+      1047264,
+      1047402,
+      1048084
+    ]
+  },
+  {
+    "class_address": 4293481216,
+    "count": 27,
+    "sampled_dense_ids": [
+      1042586,
+      1042599,
+      1042612
+    ]
+  },
+  {
+    "class_address": 4293481552,
+    "count": 1,
+    "sampled_dense_ids": [
+      310370
+    ]
+  },
+  {
+    "class_address": 4293481848,
+    "count": 1,
+    "sampled_dense_ids": [
+      1045316
+    ]
+  },
+  {
+    "class_address": 4293481984,
+    "count": 1,
+    "sampled_dense_ids": [
+      310268
+    ]
+  },
+  {
+    "class_address": 4293482536,
+    "count": 1,
+    "sampled_dense_ids": [
+      1045317
+    ]
+  },
+  {
+    "class_address": 4293482848,
+    "count": 1182,
+    "sampled_dense_ids": [
+      310310,
+      1047481,
+      1048093
+    ]
+  },
+  {
+    "class_address": 4293483128,
+    "count": 31,
+    "sampled_dense_ids": [
+      310309,
+      1018999,
+      1047262
+    ]
+  },
+  {
+    "class_address": 4293483368,
+    "count": 8,
+    "sampled_dense_ids": [
+      1018467,
+      1019084,
+      1019882
+    ]
+  },
+  {
+    "class_address": 4293483496,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019104
+    ]
+  },
+  {
+    "class_address": 4293483632,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019509
+    ]
+  },
+  {
+    "class_address": 4293484384,
+    "count": 5,
+    "sampled_dense_ids": [
+      1019109,
+      1021084,
+      1023148
+    ]
+  },
+  {
+    "class_address": 4293484944,
+    "count": 4,
+    "sampled_dense_ids": [
+      1019306,
+      1019493,
+      1019507
+    ]
+  },
+  {
+    "class_address": 4293485736,
+    "count": 48,
+    "sampled_dense_ids": [
+      1019513,
+      1019561,
+      1019607
+    ]
+  },
+  {
+    "class_address": 4293485864,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019511
+    ]
+  },
+  {
+    "class_address": 4293486376,
+    "count": 6,
+    "sampled_dense_ids": [
+      1018874,
+      1021240,
+      1022101
+    ]
+  },
+  {
+    "class_address": 4293487336,
+    "count": 57,
+    "sampled_dense_ids": [
+      1018520,
+      1043352,
+      1045447
+    ]
+  },
+  {
+    "class_address": 4293487688,
+    "count": 18,
+    "sampled_dense_ids": [
+      1018415,
+      1044008,
+      1044627
+    ]
+  },
+  {
+    "class_address": 4293488120,
+    "count": 1,
+    "sampled_dense_ids": [
+      309538
+    ]
+  },
+  {
+    "class_address": 4293488248,
+    "count": 1,
+    "sampled_dense_ids": [
+      309566
+    ]
+  },
+  {
+    "class_address": 4293490200,
+    "count": 2,
+    "sampled_dense_ids": [
+      301318,
+      301321
+    ]
+  },
+  {
+    "class_address": 4293491288,
+    "count": 253,
+    "sampled_dense_ids": [
+      309482,
+      1043571,
+      1048097
+    ]
+  },
+  {
+    "class_address": 4293491440,
+    "count": 146,
+    "sampled_dense_ids": [
+      310305,
+      1043614,
+      1044578
+    ]
+  },
+  {
+    "class_address": 4293491720,
+    "count": 10,
+    "sampled_dense_ids": [
+      1018135,
+      1022389,
+      1023118
+    ]
+  },
+  {
+    "class_address": 4293492232,
+    "count": 3,
+    "sampled_dense_ids": [
+      1018926,
+      1020222,
+      1022149
+    ]
+  },
+  {
+    "class_address": 4293492360,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019629
+    ]
+  },
+  {
+    "class_address": 4293495976,
+    "count": 2,
+    "sampled_dense_ids": [
+      309755,
+      1019671
+    ]
+  },
+  {
+    "class_address": 4293496160,
+    "count": 2,
+    "sampled_dense_ids": [
+      301300,
+      1017190
+    ]
+  },
+  {
+    "class_address": 4293496416,
+    "count": 12,
+    "sampled_dense_ids": [
+      299712,
+      310468,
+      625555
+    ]
+  },
+  {
+    "class_address": 4293496584,
+    "count": 2,
+    "sampled_dense_ids": [
+      310232,
+      310233
+    ]
+  },
+  {
+    "class_address": 4293497472,
+    "count": 1,
+    "sampled_dense_ids": [
+      309798
+    ]
+  },
+  {
+    "class_address": 4293499008,
+    "count": 1,
+    "sampled_dense_ids": [
+      309799
+    ]
+  },
+  {
+    "class_address": 4293500672,
+    "count": 1,
+    "sampled_dense_ids": [
+      310131
+    ]
+  },
+  {
+    "class_address": 4293501248,
+    "count": 4,
+    "sampled_dense_ids": [
+      309517,
+      309521,
+      309537
+    ]
+  },
+  {
+    "class_address": 4293501376,
+    "count": 1,
+    "sampled_dense_ids": [
+      309522
+    ]
+  },
+  {
+    "class_address": 4293501504,
+    "count": 1,
+    "sampled_dense_ids": [
+      309520
+    ]
+  },
+  {
+    "class_address": 4293501632,
+    "count": 1,
+    "sampled_dense_ids": [
+      309518
+    ]
+  },
+  {
+    "class_address": 4293503152,
+    "count": 1,
+    "sampled_dense_ids": [
+      310137
+    ]
+  },
+  {
+    "class_address": 4293503304,
+    "count": 1,
+    "sampled_dense_ids": [
+      310197
+    ]
+  },
+  {
+    "class_address": 4293503456,
+    "count": 1,
+    "sampled_dense_ids": [
+      310150
+    ]
+  },
+  {
+    "class_address": 4293503736,
+    "count": 2,
+    "sampled_dense_ids": [
+      310470,
+      625557
+    ]
+  },
+  {
+    "class_address": 4293503872,
+    "count": 273,
+    "sampled_dense_ids": [
+      309484,
+      1046125,
+      1047079
+    ]
+  },
+  {
+    "class_address": 4293503984,
+    "count": 1069,
+    "sampled_dense_ids": [
+      309485,
+      1046151,
+      1047082
+    ]
+  },
+  {
+    "class_address": 4293504400,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021288
+    ]
+  },
+  {
+    "class_address": 4293504528,
+    "count": 2,
+    "sampled_dense_ids": [
+      309726,
+      1019983
+    ]
+  },
+  {
+    "class_address": 4293504656,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021291
+    ]
+  },
+  {
+    "class_address": 4293505040,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019984
+    ]
+  },
+  {
+    "class_address": 4293506288,
+    "count": 15,
+    "sampled_dense_ids": [
+      299713,
+      625536,
+      1019879
+    ]
+  },
+  {
+    "class_address": 4293506608,
+    "count": 3,
+    "sampled_dense_ids": [
+      309449,
+      309739,
+      310231
+    ]
+  },
+  {
+    "class_address": 4293507472,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019235
+    ]
+  },
+  {
+    "class_address": 4293507632,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019502
+    ]
+  },
+  {
+    "class_address": 4293507912,
+    "count": 1,
+    "sampled_dense_ids": [
+      309569
+    ]
+  },
+  {
+    "class_address": 4293508296,
+    "count": 1,
+    "sampled_dense_ids": [
+      299714
+    ]
+  },
+  {
+    "class_address": 4293508424,
+    "count": 1,
+    "sampled_dense_ids": [
+      309451
+    ]
+  },
+  {
+    "class_address": 4293509072,
+    "count": 1,
+    "sampled_dense_ids": [
+      309570
+    ]
+  },
+  {
+    "class_address": 4293509200,
+    "count": 2,
+    "sampled_dense_ids": [
+      310466,
+      625553
+    ]
+  },
+  {
+    "class_address": 4293509368,
+    "count": 2,
+    "sampled_dense_ids": [
+      310472,
+      625559
+    ]
+  },
+  {
+    "class_address": 4293509656,
+    "count": 2,
+    "sampled_dense_ids": [
+      309773,
+      309778
+    ]
+  },
+  {
+    "class_address": 4293509768,
+    "count": 2,
+    "sampled_dense_ids": [
+      310316,
+      310317
+    ]
+  },
+  {
+    "class_address": 4293510104,
+    "count": 2,
+    "sampled_dense_ids": [
+      310473,
+      625560
+    ]
+  },
+  {
+    "class_address": 4293510608,
+    "count": 1,
+    "sampled_dense_ids": [
+      309534
+    ]
+  },
+  {
+    "class_address": 4293510872,
+    "count": 2,
+    "sampled_dense_ids": [
+      310314,
+      310315
+    ]
+  },
+  {
+    "class_address": 4293511032,
+    "count": 1,
+    "sampled_dense_ids": [
+      310213
+    ]
+  },
+  {
+    "class_address": 4293511496,
+    "count": 9,
+    "sampled_dense_ids": [
+      1020391,
+      1020399,
+      1021153
+    ]
+  },
+  {
+    "class_address": 4293512376,
+    "count": 2,
+    "sampled_dense_ids": [
+      1021103,
+      1021214
+    ]
+  },
+  {
+    "class_address": 4293512512,
+    "count": 1,
+    "sampled_dense_ids": [
+      1043775
+    ]
+  },
+  {
+    "class_address": 4293513456,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021111
+    ]
+  },
+  {
+    "class_address": 4293513592,
+    "count": 14,
+    "sampled_dense_ids": [
+      1021035,
+      1021172,
+      1021885
+    ]
+  },
+  {
+    "class_address": 4293513728,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021231
+    ]
+  },
+  {
+    "class_address": 4293513856,
+    "count": 1,
+    "sampled_dense_ids": [
+      1021884
+    ]
+  },
+  {
+    "class_address": 4293514328,
+    "count": 1,
+    "sampled_dense_ids": [
+      309731
+    ]
+  },
+  {
+    "class_address": 4293514664,
+    "count": 1,
+    "sampled_dense_ids": [
+      309730
+    ]
+  },
+  {
+    "class_address": 4293514800,
+    "count": 1,
+    "sampled_dense_ids": [
+      309729
+    ]
+  },
+  {
+    "class_address": 4293514960,
+    "count": 1,
+    "sampled_dense_ids": [
+      309728
+    ]
+  },
+  {
+    "class_address": 4293515096,
+    "count": 2,
+    "sampled_dense_ids": [
+      1021239,
+      1021258
+    ]
+  },
+  {
+    "class_address": 4293515224,
+    "count": 3,
+    "sampled_dense_ids": [
+      309766,
+      310311,
+      1017915
+    ]
+  },
+  {
+    "class_address": 4293515400,
+    "count": 22,
+    "sampled_dense_ids": [
+      310283,
+      310294,
+      310304
+    ]
+  },
+  {
+    "class_address": 4293515736,
+    "count": 1,
+    "sampled_dense_ids": [
+      310282
+    ]
+  },
+  {
+    "class_address": 4293516040,
+    "count": 1,
+    "sampled_dense_ids": [
+      1048094
+    ]
+  },
+  {
+    "class_address": 4293516176,
+    "count": 1,
+    "sampled_dense_ids": [
+      1042633
+    ]
+  },
+  {
+    "class_address": 4293518280,
+    "count": 1,
+    "sampled_dense_ids": [
+      309573
+    ]
+  },
+  {
+    "class_address": 4293518408,
+    "count": 62,
+    "sampled_dense_ids": [
+      1042668,
+      1043547,
+      1044287
+    ]
+  },
+  {
+    "class_address": 4293518560,
+    "count": 137,
+    "sampled_dense_ids": [
+      1042649,
+      1043367,
+      1044411
+    ]
+  },
+  {
+    "class_address": 4293518720,
+    "count": 4,
+    "sampled_dense_ids": [
+      1042651,
+      1042653,
+      1042654
+    ]
+  },
+  {
+    "class_address": 4293519536,
+    "count": 2,
+    "sampled_dense_ids": [
+      310244,
+      310254
+    ]
+  },
+  {
+    "class_address": 4293519648,
+    "count": 13,
+    "sampled_dense_ids": [
+      1018137,
+      1022150,
+      1023119
+    ]
+  },
+  {
+    "class_address": 4293519784,
+    "count": 13,
+    "sampled_dense_ids": [
+      1018133,
+      1022148,
+      1023117
+    ]
+  },
+  {
+    "class_address": 4293519968,
+    "count": 2,
+    "sampled_dense_ids": [
+      1018128,
+      1018129
+    ]
+  },
+  {
+    "class_address": 4293520136,
+    "count": 15,
+    "sampled_dense_ids": [
+      1017988,
+      1021379,
+      1023009
+    ]
+  },
+  {
+    "class_address": 4293520296,
+    "count": 1,
+    "sampled_dense_ids": [
+      1018130
+    ]
+  },
+  {
+    "class_address": 4293520576,
+    "count": 2,
+    "sampled_dense_ids": [
+      310498,
+      310499
+    ]
+  },
+  {
+    "class_address": 4293521160,
+    "count": 1,
+    "sampled_dense_ids": [
+      309545
+    ]
+  },
+  {
+    "class_address": 4293521600,
+    "count": 62,
+    "sampled_dense_ids": [
+      1042637,
+      1043385,
+      1044407
+    ]
+  },
+  {
+    "class_address": 4293522144,
+    "count": 1,
+    "sampled_dense_ids": [
+      1043773
+    ]
+  },
+  {
+    "class_address": 4293522272,
+    "count": 1,
+    "sampled_dense_ids": [
+      1043774
+    ]
+  },
+  {
+    "class_address": 4293523152,
+    "count": 1,
+    "sampled_dense_ids": [
+      1042634
+    ]
+  },
+  {
+    "class_address": 4293523624,
+    "count": 62,
+    "sampled_dense_ids": [
+      1042677,
+      1043402,
+      1044420
+    ]
+  },
+  {
+    "class_address": 4293523752,
+    "count": 60,
+    "sampled_dense_ids": [
+      1042678,
+      1043383,
+      1044421
+    ]
+  },
+  {
+    "class_address": 4293525112,
+    "count": 1,
+    "sampled_dense_ids": [
+      309568
+    ]
+  },
+  {
+    "class_address": 4293537784,
+    "count": 1,
+    "sampled_dense_ids": [
+      1042655
+    ]
+  },
+  {
+    "class_address": 4293538392,
+    "count": 3,
+    "sampled_dense_ids": [
+      1018981,
+      1019077,
+      1019870
+    ]
+  },
+  {
+    "class_address": 4293538656,
+    "count": 3,
+    "sampled_dense_ids": [
+      1019008,
+      1019094,
+      1019887
+    ]
+  },
+  {
+    "class_address": 4293539096,
+    "count": 3,
+    "sampled_dense_ids": [
+      1018988,
+      1019083,
+      1019876
+    ]
+  },
+  {
+    "class_address": 4293539224,
+    "count": 3,
+    "sampled_dense_ids": [
+      1018992,
+      1019085,
+      1019878
+    ]
+  },
+  {
+    "class_address": 4293539376,
+    "count": 3,
+    "sampled_dense_ids": [
+      1019018,
+      1019100,
+      1019893
+    ]
+  },
+  {
+    "class_address": 4293539504,
+    "count": 10,
+    "sampled_dense_ids": [
+      1018998,
+      1019095,
+      1019890
+    ]
+  },
+  {
+    "class_address": 4293539632,
+    "count": 1,
+    "sampled_dense_ids": [
+      1045436
+    ]
+  },
+  {
+    "class_address": 4293539744,
+    "count": 1,
+    "sampled_dense_ids": [
+      309732
+    ]
+  },
+  {
+    "class_address": 4293539920,
+    "count": 5,
+    "sampled_dense_ids": [
+      309735,
+      309741,
+      309743
+    ]
+  },
+  {
+    "class_address": 4293540072,
+    "count": 1,
+    "sampled_dense_ids": [
+      309734
+    ]
+  },
+  {
+    "class_address": 4293540184,
+    "count": 1,
+    "sampled_dense_ids": [
+      309733
+    ]
+  },
+  {
+    "class_address": 4293540552,
+    "count": 4,
+    "sampled_dense_ids": [
+      310415,
+      1019090,
+      1019883
+    ]
+  },
+  {
+    "class_address": 4293541696,
+    "count": 1,
+    "sampled_dense_ids": [
+      309561
+    ]
+  },
+  {
+    "class_address": 4293541864,
+    "count": 1,
+    "sampled_dense_ids": [
+      310497
+    ]
+  },
+  {
+    "class_address": 4293542632,
+    "count": 3,
+    "sampled_dense_ids": [
+      1019005,
+      1019093,
+      1019886
+    ]
+  },
+  {
+    "class_address": 4293542952,
+    "count": 30,
+    "sampled_dense_ids": [
+      310436,
+      1047159,
+      1047255
+    ]
+  },
+  {
+    "class_address": 4293543160,
+    "count": 62,
+    "sampled_dense_ids": [
+      1045444,
+      1047181,
+      1047258
+    ]
+  },
+  {
+    "class_address": 4293543288,
+    "count": 2,
+    "sampled_dense_ids": [
+      310239,
+      310357
+    ]
+  },
+  {
+    "class_address": 4293544608,
+    "count": 1,
+    "sampled_dense_ids": [
+      1044582
+    ]
+  },
+  {
+    "class_address": 4293544904,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019639
+    ]
+  },
+  {
+    "class_address": 4293546152,
+    "count": 1,
+    "sampled_dense_ids": [
+      309453
+    ]
+  },
+  {
+    "class_address": 4293547400,
+    "count": 1,
+    "sampled_dense_ids": [
+      310375
+    ]
+  },
+  {
+    "class_address": 4293548304,
+    "count": 16,
+    "sampled_dense_ids": [
+      1018783,
+      1020384,
+      1022945
+    ]
+  },
+  {
+    "class_address": 4293548480,
+    "count": 2,
+    "sampled_dense_ids": [
+      1018470,
+      1018529
+    ]
+  },
+  {
+    "class_address": 4293548640,
+    "count": 1,
+    "sampled_dense_ids": [
+      1018416
+    ]
+  },
+  {
+    "class_address": 4293548848,
+    "count": 1,
+    "sampled_dense_ids": [
+      1018431
+    ]
+  },
+  {
+    "class_address": 4293549624,
+    "count": 1,
+    "sampled_dense_ids": [
+      1018293
+    ]
+  },
+  {
+    "class_address": 4293549928,
+    "count": 18,
+    "sampled_dense_ids": [
+      1018023,
+      1021420,
+      1023042
+    ]
+  },
+  {
+    "class_address": 4293550464,
+    "count": 2,
+    "sampled_dense_ids": [
+      1018473,
+      1018535
+    ]
+  },
+  {
+    "class_address": 4293553512,
+    "count": 13,
+    "sampled_dense_ids": [
+      1018731,
+      1020514,
+      1022939
+    ]
+  },
+  {
+    "class_address": 4293553664,
+    "count": 15,
+    "sampled_dense_ids": [
+      1017985,
+      1021378,
+      1023008
+    ]
+  },
+  {
+    "class_address": 4293554176,
+    "count": 10,
+    "sampled_dense_ids": [
+      1018098,
+      1022378,
+      1023091
+    ]
+  },
+  {
+    "class_address": 4293554552,
+    "count": 18,
+    "sampled_dense_ids": [
+      1017899,
+      1018867,
+      1022117
+    ]
+  },
+  {
+    "class_address": 4293554976,
+    "count": 1,
+    "sampled_dense_ids": [
+      1017939
+    ]
+  },
+  {
+    "class_address": 4293555136,
+    "count": 1,
+    "sampled_dense_ids": [
+      1017977
+    ]
+  },
+  {
+    "class_address": 4293555288,
+    "count": 1,
+    "sampled_dense_ids": [
+      1018077
+    ]
+  },
+  {
+    "class_address": 4293555400,
+    "count": 3,
+    "sampled_dense_ids": [
+      1018841,
+      1020123,
+      1022034
+    ]
+  },
+  {
+    "class_address": 4293555696,
+    "count": 33,
+    "sampled_dense_ids": [
+      1018059,
+      1021769,
+      1023090
+    ]
+  },
+  {
+    "class_address": 4293556208,
+    "count": 2,
+    "sampled_dense_ids": [
+      1017379,
+      1017539
+    ]
+  },
+  {
+    "class_address": 4293556320,
+    "count": 2,
+    "sampled_dense_ids": [
+      1018767,
+      1020049
+    ]
+  },
+  {
+    "class_address": 4293556496,
+    "count": 2,
+    "sampled_dense_ids": [
+      1018782,
+      1020065
+    ]
+  },
+  {
+    "class_address": 4293556768,
+    "count": 12,
+    "sampled_dense_ids": [
+      1018765,
+      1020736,
+      1022944
+    ]
+  },
+  {
+    "class_address": 4293557512,
+    "count": 1,
+    "sampled_dense_ids": [
+      1017894
+    ]
+  },
+  {
+    "class_address": 4293558336,
+    "count": 2,
+    "sampled_dense_ids": [
+      1017536,
+      1017537
+    ]
+  },
+  {
+    "class_address": 4293558448,
+    "count": 44,
+    "sampled_dense_ids": [
+      1017205,
+      1017928,
+      1021553
+    ]
+  },
+  {
+    "class_address": 4293558560,
+    "count": 2,
+    "sampled_dense_ids": [
+      1017755,
+      1017756
+    ]
+  },
+  {
+    "class_address": 4293558672,
+    "count": 1,
+    "sampled_dense_ids": [
+      1017724
+    ]
+  },
+  {
+    "class_address": 4293560008,
+    "count": 1,
+    "sampled_dense_ids": [
+      299710
+    ]
+  },
+  {
+    "class_address": 4293560160,
+    "count": 1,
+    "sampled_dense_ids": [
+      310488
+    ]
+  },
+  {
+    "class_address": 4293561392,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019621
+    ]
+  },
+  {
+    "class_address": 4293565240,
+    "count": 10,
+    "sampled_dense_ids": [
+      1019037,
+      1019042,
+      1019046
+    ]
+  },
+  {
+    "class_address": 4293568128,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019611
+    ]
+  },
+  {
+    "class_address": 4293591416,
+    "count": 6,
+    "sampled_dense_ids": [
+      1019968,
+      1020317,
+      1020327
+    ]
+  },
+  {
+    "class_address": 4293591584,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019967
+    ]
+  },
+  {
+    "class_address": 4293591736,
+    "count": 5,
+    "sampled_dense_ids": [
+      1020388,
+      1020394,
+      1020398
+    ]
+  },
+  {
+    "class_address": 4293595288,
+    "count": 19,
+    "sampled_dense_ids": [
+      1042614,
+      1042623,
+      1042632
+    ]
+  },
+  {
+    "class_address": 4293595592,
+    "count": 1,
+    "sampled_dense_ids": [
+      1042613
+    ]
+  },
+  {
+    "class_address": 4293597968,
+    "count": 2,
+    "sampled_dense_ids": [
+      1019662,
+      1019711
+    ]
+  },
+  {
+    "class_address": 4293598096,
+    "count": 2,
+    "sampled_dense_ids": [
+      1019669,
+      1019716
+    ]
+  },
+  {
+    "class_address": 4293598256,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019625
+    ]
+  },
+  {
+    "class_address": 4293598432,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019631
+    ]
+  },
+  {
+    "class_address": 4293598616,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019635
+    ]
+  },
+  {
+    "class_address": 4293598744,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019637
+    ]
+  },
+  {
+    "class_address": 4293599480,
+    "count": 4,
+    "sampled_dense_ids": [
+      1019947,
+      1021016,
+      1021143
+    ]
+  },
+  {
+    "class_address": 4293599872,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019935
+    ]
+  },
+  {
+    "class_address": 4293600000,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019939
+    ]
+  },
+  {
+    "class_address": 4293600128,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019942
+    ]
+  },
+  {
+    "class_address": 4293600256,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019945
+    ]
+  },
+  {
+    "class_address": 4293618464,
+    "count": 6,
+    "sampled_dense_ids": [
+      1019955,
+      1020315,
+      1020325
+    ]
+  },
+  {
+    "class_address": 4293619912,
+    "count": 3,
+    "sampled_dense_ids": [
+      1020339,
+      1020340,
+      1020341
+    ]
+  },
+  {
+    "class_address": 4293620088,
+    "count": 5,
+    "sampled_dense_ids": [
+      1020402,
+      1021018,
+      1022417
+    ]
+  },
+  {
+    "class_address": 4293621912,
+    "count": 4,
+    "sampled_dense_ids": [
+      1020965,
+      1020967,
+      1020968
+    ]
+  },
+  {
+    "class_address": 4293624744,
+    "count": 5,
+    "sampled_dense_ids": [
+      1020963,
+      1021019,
+      1022946
+    ]
+  },
+  {
+    "class_address": 4293625408,
+    "count": 5,
+    "sampled_dense_ids": [
+      1020976,
+      1021020,
+      1022947
+    ]
+  },
+  {
+    "class_address": 4293625712,
+    "count": 2,
+    "sampled_dense_ids": [
+      1021612,
+      1022267
+    ]
+  },
+  {
+    "class_address": 4293625840,
+    "count": 1,
+    "sampled_dense_ids": [
+      1022416
+    ]
+  },
+  {
+    "class_address": 4293626232,
+    "count": 6,
+    "sampled_dense_ids": [
+      1019953,
+      1021144,
+      1021889
+    ]
+  },
+  {
+    "class_address": 4293626488,
+    "count": 1,
+    "sampled_dense_ids": [
+      1022949
+    ]
+  },
+  {
+    "class_address": 4293626616,
+    "count": 2,
+    "sampled_dense_ids": [
+      1021873,
+      1022950
+    ]
+  },
+  {
+    "class_address": 4293627000,
+    "count": 7,
+    "sampled_dense_ids": [
+      1020330,
+      1020333,
+      1020336
+    ]
+  },
+  {
+    "class_address": 4293627112,
+    "count": 6,
+    "sampled_dense_ids": [
+      1019964,
+      1020316,
+      1020326
+    ]
+  },
+  {
+    "class_address": 4293627240,
+    "count": 5,
+    "sampled_dense_ids": [
+      1019957,
+      1019959,
+      1019961
+    ]
+  },
+  {
+    "class_address": 4293627432,
+    "count": 8,
+    "sampled_dense_ids": [
+      1019962,
+      1020314,
+      1020329
+    ]
+  },
+  {
+    "class_address": 4293627544,
+    "count": 1,
+    "sampled_dense_ids": [
+      1020969
+    ]
+  },
+  {
+    "class_address": 4293632400,
+    "count": 341,
+    "sampled_dense_ids": [
+      1044634,
+      1044974,
+      1045314
+    ]
+  },
+  {
+    "class_address": 4293632608,
+    "count": 1,
+    "sampled_dense_ids": [
+      1044633
+    ]
+  },
+  {
+    "class_address": 4293633760,
+    "count": 9,
+    "sampled_dense_ids": [
+      1018827,
+      1020113,
+      1022029
+    ]
+  },
+  {
+    "class_address": 4293633928,
+    "count": 66,
+    "sampled_dense_ids": [
+      1018030,
+      1021764,
+      1023114
+    ]
+  },
+  {
+    "class_address": 4293634080,
+    "count": 18,
+    "sampled_dense_ids": [
+      1018025,
+      1021421,
+      1023043
+    ]
+  },
+  {
+    "class_address": 4293634784,
+    "count": 26,
+    "sampled_dense_ids": [
+      1018053,
+      1022105,
+      1023085
+    ]
+  },
+  {
+    "class_address": 4293635024,
+    "count": 8,
+    "sampled_dense_ids": [
+      1018877,
+      1022102,
+      1023070
+    ]
+  },
+  {
+    "class_address": 4293635176,
+    "count": 12,
+    "sampled_dense_ids": [
+      1018822,
+      1020183,
+      1022138
+    ]
+  },
+  {
+    "class_address": 4293635552,
+    "count": 7,
+    "sampled_dense_ids": [
+      1017908,
+      1020161,
+      1022141
+    ]
+  },
+  {
+    "class_address": 4293635792,
+    "count": 344,
+    "sampled_dense_ids": [
+      1018038,
+      1021993,
+      1023113
+    ]
+  },
+  {
+    "class_address": 4293635920,
+    "count": 21,
+    "sampled_dense_ids": [
+      1018028,
+      1020919,
+      1023044
+    ]
+  },
+  {
+    "class_address": 4293636664,
+    "count": 1,
+    "sampled_dense_ids": [
+      299711
+    ]
+  },
+  {
+    "class_address": 4293636792,
+    "count": 2,
+    "sampled_dense_ids": [
+      1019693,
+      1019912
+    ]
+  },
+  {
+    "class_address": 4293636968,
+    "count": 2,
+    "sampled_dense_ids": [
+      1020232,
+      1020385
+    ]
+  },
+  {
+    "class_address": 4293637816,
+    "count": 474,
+    "sampled_dense_ids": [
+      1017198,
+      1020277,
+      1023138
+    ]
+  },
+  {
+    "class_address": 4293637968,
+    "count": 120,
+    "sampled_dense_ids": [
+      1017210,
+      1019905,
+      1023135
+    ]
+  },
+  {
+    "class_address": 4293638120,
+    "count": 1,
+    "sampled_dense_ids": [
+      1017187
+    ]
+  },
+  {
+    "class_address": 4293640640,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019054
+    ]
+  },
+  {
+    "class_address": 4293640800,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019058
+    ]
+  },
+  {
+    "class_address": 4293641400,
+    "count": 5,
+    "sampled_dense_ids": [
+      1019119,
+      1019123,
+      1019127
+    ]
+  },
+  {
+    "class_address": 4293656112,
+    "count": 1,
+    "sampled_dense_ids": [
+      1019209
+    ]
+  },
+  {
+    "class_address": 4293658760,
+    "count": 1,
+    "sampled_dense_ids": [
+      1020721
+    ]
+  },
+  {
+    "class_address": 4293659144,
+    "count": 1,
+    "sampled_dense_ids": [
+      1020838
+    ]
+  },
+  {
+    "class_address": 4293659400,
+    "count": 1,
+    "sampled_dense_ids": [
+      1020942
+    ]
+  },
+  {
+    "class_address": 4293659784,
+    "count": 1,
+    "sampled_dense_ids": [
+      1020504
+    ]
+  }
+]

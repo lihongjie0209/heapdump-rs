@@ -1,0 +1,1946 @@
+[
+  {
+    "pair": 0,
+    "arm": "a",
+    "import_metrics": {
+      "wall_seconds": 1.36,
+      "user_seconds": 0.75,
+      "system_seconds": 0.51,
+      "peak_rss_kib": 273264
+    },
+    "core_signature": {
+      "summary": {
+        "object_count": "1048099",
+        "class_count": "850",
+        "root_count": "811",
+        "reachable_count": "1042436",
+        "unreachable_count": "5663",
+        "shallow_size": "39622872"
+      },
+      "histogram": [
+        {
+          "class_id": "2161902008",
+          "class_name": "ScaleFixture$Node",
+          "count": "1000000",
+          "shallow_size": "32000000"
+        },
+        {
+          "class_id": "2161902120",
+          "class_name": "ScaleFixture$Node[]",
+          "count": "1",
+          "shallow_size": "4000016"
+        }
+      ],
+      "fields": [
+        {
+          "declaring_class_id": "2161902008",
+          "name": "next",
+          "value": {
+            "type_name": "object",
+            "value": "2161268576"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "number",
+          "value": {
+            "type_name": "long",
+            "value": "9223372036854775807"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "payload",
+          "value": {
+            "type_name": "object",
+            "value": "2393953904"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "shared",
+          "value": {
+            "type_name": "object",
+            "value": "2161268608"
+          }
+        }
+      ],
+      "minimum-fields": [
+        {
+          "declaring_class_id": "2161902008",
+          "name": "next",
+          "value": {
+            "type_name": "object",
+            "value": "2161268544"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "number",
+          "value": {
+            "type_name": "long",
+            "value": "-9223372036854775808"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "payload",
+          "value": {
+            "type_name": "object",
+            "value": "0"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "shared",
+          "value": {
+            "type_name": "object",
+            "value": "2161268576"
+          }
+        }
+      ],
+      "array": [
+        {
+          "index": "0",
+          "type_name": "long",
+          "value": "-9223372036854775808"
+        },
+        {
+          "index": "1",
+          "type_name": "long",
+          "value": "9007199254740993"
+        },
+        {
+          "index": "2",
+          "type_name": "long",
+          "value": "9223372036854775807"
+        },
+        {
+          "index": "3",
+          "type_name": "long",
+          "value": "0"
+        }
+      ],
+      "incoming-total": [
+        {
+          "value": "58826"
+        }
+      ],
+      "refs-out": [
+        {
+          "class_name": "ScaleFixture$Node",
+          "kind": "instance",
+          "label": "ScaleFixture$Node.next",
+          "shallow_size": "32",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2161268576"
+        },
+        {
+          "class_name": "ScaleFixture$Node",
+          "kind": "instance",
+          "label": "ScaleFixture$Node.shared",
+          "shallow_size": "32",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2161268608"
+        },
+        {
+          "class_name": "java.lang.Class",
+          "kind": "class",
+          "label": "<class>",
+          "shallow_size": "0",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2161902008"
+        },
+        {
+          "class_name": "long[]",
+          "kind": "primitive_array",
+          "label": "ScaleFixture$Node.payload",
+          "shallow_size": "48",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2393953904"
+        }
+      ],
+      "refs-in-page": {
+        "count": 20,
+        "truncated": true
+      },
+      "path": {
+        "status": "found",
+        "target": "2161268608",
+        "length": 3
+      },
+      "dominators": [
+        {
+          "object_id": "2147483648",
+          "parent_id": "2161901592",
+          "retained_size": "36750016"
+        },
+        {
+          "object_id": "2151677952",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151677984",
+          "parent_id": "2147483648",
+          "retained_size": "80"
+        },
+        {
+          "object_id": "2151678016",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678048",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678080",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678112",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678144",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678176",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678208",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678240",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678272",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678304",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678336",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678368",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678400",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678432",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678464",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678496",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678528",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        }
+      ]
+    },
+    "queries": {
+      "null-count": {
+        "items": [
+          {
+            "value": "984375"
+          }
+        ],
+        "next_cursor": null,
+        "next_offset": null,
+        "scanned_rows": "1000000",
+        "truncated": false
+      },
+      "long-max": {
+        "items": [
+          {
+            "value": "9223372036854775807"
+          }
+        ],
+        "next_cursor": null,
+        "next_offset": null,
+        "scanned_rows": "1000000",
+        "truncated": false
+      },
+      "long-min": {
+        "items": [
+          {
+            "value": "-9223372036854775808"
+          }
+        ],
+        "next_cursor": null,
+        "next_offset": null,
+        "scanned_rows": "1000000",
+        "truncated": false
+      }
+    },
+    "metadata": [
+      {
+        "objects": 1048099,
+        "edges": 4120466,
+        "shallow": 39622872
+      }
+    ],
+    "database": "/root/heapdump-rs-validation/20261212/runs/small-address-m1-ab-9f261a5-20261212-08/00-a/independent/heap.native",
+    "database_bytes": 374776001,
+    "source_hardlink": true,
+    "source_removed_reopen": true
+  },
+  {
+    "pair": 0,
+    "arm": "b",
+    "import_metrics": {
+      "wall_seconds": 1.19,
+      "user_seconds": 0.54,
+      "system_seconds": 0.52,
+      "peak_rss_kib": 273228
+    },
+    "core_signature": {
+      "summary": {
+        "object_count": "1048099",
+        "class_count": "850",
+        "root_count": "811",
+        "reachable_count": "1042436",
+        "unreachable_count": "5663",
+        "shallow_size": "39622872"
+      },
+      "histogram": [
+        {
+          "class_id": "2161902008",
+          "class_name": "ScaleFixture$Node",
+          "count": "1000000",
+          "shallow_size": "32000000"
+        },
+        {
+          "class_id": "2161902120",
+          "class_name": "ScaleFixture$Node[]",
+          "count": "1",
+          "shallow_size": "4000016"
+        }
+      ],
+      "fields": [
+        {
+          "declaring_class_id": "2161902008",
+          "name": "next",
+          "value": {
+            "type_name": "object",
+            "value": "2161268576"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "number",
+          "value": {
+            "type_name": "long",
+            "value": "9223372036854775807"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "payload",
+          "value": {
+            "type_name": "object",
+            "value": "2393953904"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "shared",
+          "value": {
+            "type_name": "object",
+            "value": "2161268608"
+          }
+        }
+      ],
+      "minimum-fields": [
+        {
+          "declaring_class_id": "2161902008",
+          "name": "next",
+          "value": {
+            "type_name": "object",
+            "value": "2161268544"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "number",
+          "value": {
+            "type_name": "long",
+            "value": "-9223372036854775808"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "payload",
+          "value": {
+            "type_name": "object",
+            "value": "0"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "shared",
+          "value": {
+            "type_name": "object",
+            "value": "2161268576"
+          }
+        }
+      ],
+      "array": [
+        {
+          "index": "0",
+          "type_name": "long",
+          "value": "-9223372036854775808"
+        },
+        {
+          "index": "1",
+          "type_name": "long",
+          "value": "9007199254740993"
+        },
+        {
+          "index": "2",
+          "type_name": "long",
+          "value": "9223372036854775807"
+        },
+        {
+          "index": "3",
+          "type_name": "long",
+          "value": "0"
+        }
+      ],
+      "incoming-total": [
+        {
+          "value": "58826"
+        }
+      ],
+      "refs-out": [
+        {
+          "class_name": "ScaleFixture$Node",
+          "kind": "instance",
+          "label": "ScaleFixture$Node.next",
+          "shallow_size": "32",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2161268576"
+        },
+        {
+          "class_name": "ScaleFixture$Node",
+          "kind": "instance",
+          "label": "ScaleFixture$Node.shared",
+          "shallow_size": "32",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2161268608"
+        },
+        {
+          "class_name": "java.lang.Class",
+          "kind": "class",
+          "label": "<class>",
+          "shallow_size": "0",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2161902008"
+        },
+        {
+          "class_name": "long[]",
+          "kind": "primitive_array",
+          "label": "ScaleFixture$Node.payload",
+          "shallow_size": "48",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2393953904"
+        }
+      ],
+      "refs-in-page": {
+        "count": 20,
+        "truncated": true
+      },
+      "path": {
+        "status": "found",
+        "target": "2161268608",
+        "length": 3
+      },
+      "dominators": [
+        {
+          "object_id": "2147483648",
+          "parent_id": "2161901592",
+          "retained_size": "36750016"
+        },
+        {
+          "object_id": "2151677952",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151677984",
+          "parent_id": "2147483648",
+          "retained_size": "80"
+        },
+        {
+          "object_id": "2151678016",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678048",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678080",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678112",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678144",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678176",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678208",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678240",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678272",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678304",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678336",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678368",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678400",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678432",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678464",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678496",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678528",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        }
+      ]
+    },
+    "queries": {
+      "null-count": {
+        "items": [
+          {
+            "value": "984375"
+          }
+        ],
+        "next_cursor": null,
+        "next_offset": null,
+        "scanned_rows": "1000000",
+        "truncated": false
+      },
+      "long-max": {
+        "items": [
+          {
+            "value": "9223372036854775807"
+          }
+        ],
+        "next_cursor": null,
+        "next_offset": null,
+        "scanned_rows": "1000000",
+        "truncated": false
+      },
+      "long-min": {
+        "items": [
+          {
+            "value": "-9223372036854775808"
+          }
+        ],
+        "next_cursor": null,
+        "next_offset": null,
+        "scanned_rows": "1000000",
+        "truncated": false
+      }
+    },
+    "metadata": [
+      {
+        "objects": 1048099,
+        "edges": 4120466,
+        "shallow": 39622872
+      }
+    ],
+    "database": "/root/heapdump-rs-validation/20261212/runs/small-address-m1-ab-9f261a5-20261212-08/00-b/independent/heap.native",
+    "database_bytes": 374776001,
+    "source_hardlink": true,
+    "source_removed_reopen": true
+  },
+  {
+    "pair": 1,
+    "arm": "b",
+    "import_metrics": {
+      "wall_seconds": 1.13,
+      "user_seconds": 0.58,
+      "system_seconds": 0.47,
+      "peak_rss_kib": 273268
+    },
+    "core_signature": {
+      "summary": {
+        "object_count": "1048099",
+        "class_count": "850",
+        "root_count": "811",
+        "reachable_count": "1042436",
+        "unreachable_count": "5663",
+        "shallow_size": "39622872"
+      },
+      "histogram": [
+        {
+          "class_id": "2161902008",
+          "class_name": "ScaleFixture$Node",
+          "count": "1000000",
+          "shallow_size": "32000000"
+        },
+        {
+          "class_id": "2161902120",
+          "class_name": "ScaleFixture$Node[]",
+          "count": "1",
+          "shallow_size": "4000016"
+        }
+      ],
+      "fields": [
+        {
+          "declaring_class_id": "2161902008",
+          "name": "next",
+          "value": {
+            "type_name": "object",
+            "value": "2161268576"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "number",
+          "value": {
+            "type_name": "long",
+            "value": "9223372036854775807"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "payload",
+          "value": {
+            "type_name": "object",
+            "value": "2393953904"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "shared",
+          "value": {
+            "type_name": "object",
+            "value": "2161268608"
+          }
+        }
+      ],
+      "minimum-fields": [
+        {
+          "declaring_class_id": "2161902008",
+          "name": "next",
+          "value": {
+            "type_name": "object",
+            "value": "2161268544"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "number",
+          "value": {
+            "type_name": "long",
+            "value": "-9223372036854775808"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "payload",
+          "value": {
+            "type_name": "object",
+            "value": "0"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "shared",
+          "value": {
+            "type_name": "object",
+            "value": "2161268576"
+          }
+        }
+      ],
+      "array": [
+        {
+          "index": "0",
+          "type_name": "long",
+          "value": "-9223372036854775808"
+        },
+        {
+          "index": "1",
+          "type_name": "long",
+          "value": "9007199254740993"
+        },
+        {
+          "index": "2",
+          "type_name": "long",
+          "value": "9223372036854775807"
+        },
+        {
+          "index": "3",
+          "type_name": "long",
+          "value": "0"
+        }
+      ],
+      "incoming-total": [
+        {
+          "value": "58826"
+        }
+      ],
+      "refs-out": [
+        {
+          "class_name": "ScaleFixture$Node",
+          "kind": "instance",
+          "label": "ScaleFixture$Node.next",
+          "shallow_size": "32",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2161268576"
+        },
+        {
+          "class_name": "ScaleFixture$Node",
+          "kind": "instance",
+          "label": "ScaleFixture$Node.shared",
+          "shallow_size": "32",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2161268608"
+        },
+        {
+          "class_name": "java.lang.Class",
+          "kind": "class",
+          "label": "<class>",
+          "shallow_size": "0",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2161902008"
+        },
+        {
+          "class_name": "long[]",
+          "kind": "primitive_array",
+          "label": "ScaleFixture$Node.payload",
+          "shallow_size": "48",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2393953904"
+        }
+      ],
+      "refs-in-page": {
+        "count": 20,
+        "truncated": true
+      },
+      "path": {
+        "status": "found",
+        "target": "2161268608",
+        "length": 3
+      },
+      "dominators": [
+        {
+          "object_id": "2147483648",
+          "parent_id": "2161901592",
+          "retained_size": "36750016"
+        },
+        {
+          "object_id": "2151677952",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151677984",
+          "parent_id": "2147483648",
+          "retained_size": "80"
+        },
+        {
+          "object_id": "2151678016",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678048",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678080",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678112",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678144",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678176",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678208",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678240",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678272",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678304",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678336",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678368",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678400",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678432",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678464",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678496",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678528",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        }
+      ]
+    },
+    "queries": {
+      "null-count": {
+        "items": [
+          {
+            "value": "984375"
+          }
+        ],
+        "next_cursor": null,
+        "next_offset": null,
+        "scanned_rows": "1000000",
+        "truncated": false
+      },
+      "long-max": {
+        "items": [
+          {
+            "value": "9223372036854775807"
+          }
+        ],
+        "next_cursor": null,
+        "next_offset": null,
+        "scanned_rows": "1000000",
+        "truncated": false
+      },
+      "long-min": {
+        "items": [
+          {
+            "value": "-9223372036854775808"
+          }
+        ],
+        "next_cursor": null,
+        "next_offset": null,
+        "scanned_rows": "1000000",
+        "truncated": false
+      }
+    },
+    "metadata": [
+      {
+        "objects": 1048099,
+        "edges": 4120466,
+        "shallow": 39622872
+      }
+    ],
+    "database": "/root/heapdump-rs-validation/20261212/runs/small-address-m1-ab-9f261a5-20261212-08/01-b/independent/heap.native",
+    "database_bytes": 374776001,
+    "source_hardlink": true,
+    "source_removed_reopen": true
+  },
+  {
+    "pair": 1,
+    "arm": "a",
+    "import_metrics": {
+      "wall_seconds": 1.42,
+      "user_seconds": 0.7,
+      "system_seconds": 0.6,
+      "peak_rss_kib": 273292
+    },
+    "core_signature": {
+      "summary": {
+        "object_count": "1048099",
+        "class_count": "850",
+        "root_count": "811",
+        "reachable_count": "1042436",
+        "unreachable_count": "5663",
+        "shallow_size": "39622872"
+      },
+      "histogram": [
+        {
+          "class_id": "2161902008",
+          "class_name": "ScaleFixture$Node",
+          "count": "1000000",
+          "shallow_size": "32000000"
+        },
+        {
+          "class_id": "2161902120",
+          "class_name": "ScaleFixture$Node[]",
+          "count": "1",
+          "shallow_size": "4000016"
+        }
+      ],
+      "fields": [
+        {
+          "declaring_class_id": "2161902008",
+          "name": "next",
+          "value": {
+            "type_name": "object",
+            "value": "2161268576"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "number",
+          "value": {
+            "type_name": "long",
+            "value": "9223372036854775807"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "payload",
+          "value": {
+            "type_name": "object",
+            "value": "2393953904"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "shared",
+          "value": {
+            "type_name": "object",
+            "value": "2161268608"
+          }
+        }
+      ],
+      "minimum-fields": [
+        {
+          "declaring_class_id": "2161902008",
+          "name": "next",
+          "value": {
+            "type_name": "object",
+            "value": "2161268544"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "number",
+          "value": {
+            "type_name": "long",
+            "value": "-9223372036854775808"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "payload",
+          "value": {
+            "type_name": "object",
+            "value": "0"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "shared",
+          "value": {
+            "type_name": "object",
+            "value": "2161268576"
+          }
+        }
+      ],
+      "array": [
+        {
+          "index": "0",
+          "type_name": "long",
+          "value": "-9223372036854775808"
+        },
+        {
+          "index": "1",
+          "type_name": "long",
+          "value": "9007199254740993"
+        },
+        {
+          "index": "2",
+          "type_name": "long",
+          "value": "9223372036854775807"
+        },
+        {
+          "index": "3",
+          "type_name": "long",
+          "value": "0"
+        }
+      ],
+      "incoming-total": [
+        {
+          "value": "58826"
+        }
+      ],
+      "refs-out": [
+        {
+          "class_name": "ScaleFixture$Node",
+          "kind": "instance",
+          "label": "ScaleFixture$Node.next",
+          "shallow_size": "32",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2161268576"
+        },
+        {
+          "class_name": "ScaleFixture$Node",
+          "kind": "instance",
+          "label": "ScaleFixture$Node.shared",
+          "shallow_size": "32",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2161268608"
+        },
+        {
+          "class_name": "java.lang.Class",
+          "kind": "class",
+          "label": "<class>",
+          "shallow_size": "0",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2161902008"
+        },
+        {
+          "class_name": "long[]",
+          "kind": "primitive_array",
+          "label": "ScaleFixture$Node.payload",
+          "shallow_size": "48",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2393953904"
+        }
+      ],
+      "refs-in-page": {
+        "count": 20,
+        "truncated": true
+      },
+      "path": {
+        "status": "found",
+        "target": "2161268608",
+        "length": 3
+      },
+      "dominators": [
+        {
+          "object_id": "2147483648",
+          "parent_id": "2161901592",
+          "retained_size": "36750016"
+        },
+        {
+          "object_id": "2151677952",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151677984",
+          "parent_id": "2147483648",
+          "retained_size": "80"
+        },
+        {
+          "object_id": "2151678016",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678048",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678080",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678112",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678144",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678176",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678208",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678240",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678272",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678304",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678336",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678368",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678400",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678432",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678464",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678496",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678528",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        }
+      ]
+    },
+    "queries": {
+      "null-count": {
+        "items": [
+          {
+            "value": "984375"
+          }
+        ],
+        "next_cursor": null,
+        "next_offset": null,
+        "scanned_rows": "1000000",
+        "truncated": false
+      },
+      "long-max": {
+        "items": [
+          {
+            "value": "9223372036854775807"
+          }
+        ],
+        "next_cursor": null,
+        "next_offset": null,
+        "scanned_rows": "1000000",
+        "truncated": false
+      },
+      "long-min": {
+        "items": [
+          {
+            "value": "-9223372036854775808"
+          }
+        ],
+        "next_cursor": null,
+        "next_offset": null,
+        "scanned_rows": "1000000",
+        "truncated": false
+      }
+    },
+    "metadata": [
+      {
+        "objects": 1048099,
+        "edges": 4120466,
+        "shallow": 39622872
+      }
+    ],
+    "database": "/root/heapdump-rs-validation/20261212/runs/small-address-m1-ab-9f261a5-20261212-08/01-a/independent/heap.native",
+    "database_bytes": 374776001,
+    "source_hardlink": true,
+    "source_removed_reopen": true
+  },
+  {
+    "pair": 2,
+    "arm": "a",
+    "import_metrics": {
+      "wall_seconds": 1.4,
+      "user_seconds": 0.71,
+      "system_seconds": 0.56,
+      "peak_rss_kib": 273436
+    },
+    "core_signature": {
+      "summary": {
+        "object_count": "1048099",
+        "class_count": "850",
+        "root_count": "811",
+        "reachable_count": "1042436",
+        "unreachable_count": "5663",
+        "shallow_size": "39622872"
+      },
+      "histogram": [
+        {
+          "class_id": "2161902008",
+          "class_name": "ScaleFixture$Node",
+          "count": "1000000",
+          "shallow_size": "32000000"
+        },
+        {
+          "class_id": "2161902120",
+          "class_name": "ScaleFixture$Node[]",
+          "count": "1",
+          "shallow_size": "4000016"
+        }
+      ],
+      "fields": [
+        {
+          "declaring_class_id": "2161902008",
+          "name": "next",
+          "value": {
+            "type_name": "object",
+            "value": "2161268576"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "number",
+          "value": {
+            "type_name": "long",
+            "value": "9223372036854775807"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "payload",
+          "value": {
+            "type_name": "object",
+            "value": "2393953904"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "shared",
+          "value": {
+            "type_name": "object",
+            "value": "2161268608"
+          }
+        }
+      ],
+      "minimum-fields": [
+        {
+          "declaring_class_id": "2161902008",
+          "name": "next",
+          "value": {
+            "type_name": "object",
+            "value": "2161268544"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "number",
+          "value": {
+            "type_name": "long",
+            "value": "-9223372036854775808"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "payload",
+          "value": {
+            "type_name": "object",
+            "value": "0"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "shared",
+          "value": {
+            "type_name": "object",
+            "value": "2161268576"
+          }
+        }
+      ],
+      "array": [
+        {
+          "index": "0",
+          "type_name": "long",
+          "value": "-9223372036854775808"
+        },
+        {
+          "index": "1",
+          "type_name": "long",
+          "value": "9007199254740993"
+        },
+        {
+          "index": "2",
+          "type_name": "long",
+          "value": "9223372036854775807"
+        },
+        {
+          "index": "3",
+          "type_name": "long",
+          "value": "0"
+        }
+      ],
+      "incoming-total": [
+        {
+          "value": "58826"
+        }
+      ],
+      "refs-out": [
+        {
+          "class_name": "ScaleFixture$Node",
+          "kind": "instance",
+          "label": "ScaleFixture$Node.next",
+          "shallow_size": "32",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2161268576"
+        },
+        {
+          "class_name": "ScaleFixture$Node",
+          "kind": "instance",
+          "label": "ScaleFixture$Node.shared",
+          "shallow_size": "32",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2161268608"
+        },
+        {
+          "class_name": "java.lang.Class",
+          "kind": "class",
+          "label": "<class>",
+          "shallow_size": "0",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2161902008"
+        },
+        {
+          "class_name": "long[]",
+          "kind": "primitive_array",
+          "label": "ScaleFixture$Node.payload",
+          "shallow_size": "48",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2393953904"
+        }
+      ],
+      "refs-in-page": {
+        "count": 20,
+        "truncated": true
+      },
+      "path": {
+        "status": "found",
+        "target": "2161268608",
+        "length": 3
+      },
+      "dominators": [
+        {
+          "object_id": "2147483648",
+          "parent_id": "2161901592",
+          "retained_size": "36750016"
+        },
+        {
+          "object_id": "2151677952",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151677984",
+          "parent_id": "2147483648",
+          "retained_size": "80"
+        },
+        {
+          "object_id": "2151678016",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678048",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678080",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678112",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678144",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678176",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678208",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678240",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678272",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678304",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678336",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678368",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678400",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678432",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678464",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678496",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678528",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        }
+      ]
+    },
+    "queries": {
+      "null-count": {
+        "items": [
+          {
+            "value": "984375"
+          }
+        ],
+        "next_cursor": null,
+        "next_offset": null,
+        "scanned_rows": "1000000",
+        "truncated": false
+      },
+      "long-max": {
+        "items": [
+          {
+            "value": "9223372036854775807"
+          }
+        ],
+        "next_cursor": null,
+        "next_offset": null,
+        "scanned_rows": "1000000",
+        "truncated": false
+      },
+      "long-min": {
+        "items": [
+          {
+            "value": "-9223372036854775808"
+          }
+        ],
+        "next_cursor": null,
+        "next_offset": null,
+        "scanned_rows": "1000000",
+        "truncated": false
+      }
+    },
+    "metadata": [
+      {
+        "objects": 1048099,
+        "edges": 4120466,
+        "shallow": 39622872
+      }
+    ],
+    "database": "/root/heapdump-rs-validation/20261212/runs/small-address-m1-ab-9f261a5-20261212-08/02-a/independent/heap.native",
+    "database_bytes": 374776001,
+    "source_hardlink": true,
+    "source_removed_reopen": true
+  },
+  {
+    "pair": 2,
+    "arm": "b",
+    "import_metrics": {
+      "wall_seconds": 1.2,
+      "user_seconds": 0.56,
+      "system_seconds": 0.52,
+      "peak_rss_kib": 273312
+    },
+    "core_signature": {
+      "summary": {
+        "object_count": "1048099",
+        "class_count": "850",
+        "root_count": "811",
+        "reachable_count": "1042436",
+        "unreachable_count": "5663",
+        "shallow_size": "39622872"
+      },
+      "histogram": [
+        {
+          "class_id": "2161902008",
+          "class_name": "ScaleFixture$Node",
+          "count": "1000000",
+          "shallow_size": "32000000"
+        },
+        {
+          "class_id": "2161902120",
+          "class_name": "ScaleFixture$Node[]",
+          "count": "1",
+          "shallow_size": "4000016"
+        }
+      ],
+      "fields": [
+        {
+          "declaring_class_id": "2161902008",
+          "name": "next",
+          "value": {
+            "type_name": "object",
+            "value": "2161268576"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "number",
+          "value": {
+            "type_name": "long",
+            "value": "9223372036854775807"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "payload",
+          "value": {
+            "type_name": "object",
+            "value": "2393953904"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "shared",
+          "value": {
+            "type_name": "object",
+            "value": "2161268608"
+          }
+        }
+      ],
+      "minimum-fields": [
+        {
+          "declaring_class_id": "2161902008",
+          "name": "next",
+          "value": {
+            "type_name": "object",
+            "value": "2161268544"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "number",
+          "value": {
+            "type_name": "long",
+            "value": "-9223372036854775808"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "payload",
+          "value": {
+            "type_name": "object",
+            "value": "0"
+          }
+        },
+        {
+          "declaring_class_id": "2161902008",
+          "name": "shared",
+          "value": {
+            "type_name": "object",
+            "value": "2161268576"
+          }
+        }
+      ],
+      "array": [
+        {
+          "index": "0",
+          "type_name": "long",
+          "value": "-9223372036854775808"
+        },
+        {
+          "index": "1",
+          "type_name": "long",
+          "value": "9007199254740993"
+        },
+        {
+          "index": "2",
+          "type_name": "long",
+          "value": "9223372036854775807"
+        },
+        {
+          "index": "3",
+          "type_name": "long",
+          "value": "0"
+        }
+      ],
+      "incoming-total": [
+        {
+          "value": "58826"
+        }
+      ],
+      "refs-out": [
+        {
+          "class_name": "ScaleFixture$Node",
+          "kind": "instance",
+          "label": "ScaleFixture$Node.next",
+          "shallow_size": "32",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2161268576"
+        },
+        {
+          "class_name": "ScaleFixture$Node",
+          "kind": "instance",
+          "label": "ScaleFixture$Node.shared",
+          "shallow_size": "32",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2161268608"
+        },
+        {
+          "class_name": "java.lang.Class",
+          "kind": "class",
+          "label": "<class>",
+          "shallow_size": "0",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2161902008"
+        },
+        {
+          "class_name": "long[]",
+          "kind": "primitive_array",
+          "label": "ScaleFixture$Node.payload",
+          "shallow_size": "48",
+          "source": "2161268608",
+          "strength": "strong",
+          "target": "2393953904"
+        }
+      ],
+      "refs-in-page": {
+        "count": 20,
+        "truncated": true
+      },
+      "path": {
+        "status": "found",
+        "target": "2161268608",
+        "length": 3
+      },
+      "dominators": [
+        {
+          "object_id": "2147483648",
+          "parent_id": "2161901592",
+          "retained_size": "36750016"
+        },
+        {
+          "object_id": "2151677952",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151677984",
+          "parent_id": "2147483648",
+          "retained_size": "80"
+        },
+        {
+          "object_id": "2151678016",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678048",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678080",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678112",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678144",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678176",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678208",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678240",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678272",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678304",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678336",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678368",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678400",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678432",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678464",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678496",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        },
+        {
+          "object_id": "2151678528",
+          "parent_id": "2147483648",
+          "retained_size": "32"
+        }
+      ]
+    },
+    "queries": {
+      "null-count": {
+        "items": [
+          {
+            "value": "984375"
+          }
+        ],
+        "next_cursor": null,
+        "next_offset": null,
+        "scanned_rows": "1000000",
+        "truncated": false
+      },
+      "long-max": {
+        "items": [
+          {
+            "value": "9223372036854775807"
+          }
+        ],
+        "next_cursor": null,
+        "next_offset": null,
+        "scanned_rows": "1000000",
+        "truncated": false
+      },
+      "long-min": {
+        "items": [
+          {
+            "value": "-9223372036854775808"
+          }
+        ],
+        "next_cursor": null,
+        "next_offset": null,
+        "scanned_rows": "1000000",
+        "truncated": false
+      }
+    },
+    "metadata": [
+      {
+        "objects": 1048099,
+        "edges": 4120466,
+        "shallow": 39622872
+      }
+    ],
+    "database": "/root/heapdump-rs-validation/20261212/runs/small-address-m1-ab-9f261a5-20261212-08/02-b/independent/heap.native",
+    "database_bytes": 374776001,
+    "source_hardlink": true,
+    "source_removed_reopen": true
+  }
+]
