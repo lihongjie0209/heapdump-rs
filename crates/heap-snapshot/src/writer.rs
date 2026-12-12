@@ -194,13 +194,15 @@ fn write_snapshot(
         if index % 65536 == 0 {
             check(cancel)?;
         }
-        if let Some(&id) = ids.get(&edge.source) {
+        let source = ids.get(&edge.source).copied();
+        let target = ids.get(&edge.target).copied();
+        if let Some(id) = source {
             out_counts[id as usize + 1] += 1;
         }
-        if let Some(&id) = ids.get(&edge.target) {
+        if let Some(id) = target {
             in_counts[id as usize + 1] += 1;
         }
-        if !ids.contains_key(&edge.source) || !ids.contains_key(&edge.target) {
+        if source.is_none() || target.is_none() {
             dangling += 1;
         }
     }
@@ -245,85 +247,12 @@ fn write_snapshot(
     let out_body = write_numbers(file, &out_edges, cancel)?;
     let in_offsets = write_numbers(file, &in_counts, cancel)?;
     let in_body = write_numbers(file, &in_edges, cancel)?;
-    // Reuse policy-filtered CSR, without copying strings or decoding fields.
-    let mut graph = DenseGraph {
-        addresses: objects.iter().map(|o| o.address).collect(),
-        shallow_sizes: objects.iter().map(|o| o.shallow_size).collect(),
-        out_offsets: vec![0; n + 1],
-        in_offsets: vec![0; n + 1],
-        ..DenseGraph::default()
-    };
-    let mut pairs = Vec::new();
-    for (i, e) in snapshot.edges.iter().enumerate() {
-        if i % 65536 == 0 {
-            check(cancel)?;
-        }
-        if e.strength == EdgeStrength::Strong
-            && let (Some(&s), Some(&t)) = (ids.get(&e.source), ids.get(&e.target))
-        {
-            graph.out_offsets[s as usize + 1] += 1;
-            graph.in_offsets[t as usize + 1] += 1;
-            pairs.push((s, t));
-        }
-    }
-    for i in 0..n {
-        graph.out_offsets[i + 1] += graph.out_offsets[i];
-        graph.in_offsets[i + 1] += graph.in_offsets[i];
-    }
-    graph.out_targets = vec![0; pairs.len()];
-    graph.in_sources = vec![0; pairs.len()];
-    let mut oc = graph.out_offsets.clone();
-    let mut ic = graph.in_offsets.clone();
-    for (s, t) in pairs {
-        graph.out_targets[oc[s as usize] as usize] = t;
-        oc[s as usize] += 1;
-        graph.in_sources[ic[t as usize] as usize] = s;
-        ic[t as usize] += 1;
-    }
-    graph.roots = snapshot
-        .metadata
-        .roots
-        .iter()
-        .filter(|r| r.kind != "unreachable")
-        .filter_map(|r| ids.get(&r.object_id).copied())
-        .collect();
-    check(cancel)?;
-    let mut analysis = heap_analyzer::analyze_dense(&graph, cancel).map_err(|error| {
-        if matches!(error, heap_analyzer::AnalysisError::Cancelled) {
-            crate::SnapshotError::Cancelled
-        } else {
-            crate::SnapshotError::Analysis(error)
-        }
-    })?;
-    if dangling != 0 {
-        analysis.warnings.push(format!("{dangling} dangling reference(s) retained in reference indexes and excluded from analysis"));
-    }
-    let missing_roots = snapshot
-        .metadata
-        .roots
-        .iter()
-        .filter(|r| r.kind != "unreachable" && !ids.contains_key(&r.object_id))
-        .count();
-    if missing_roots != 0 {
-        analysis.warnings.push(format!(
-            "{missing_roots} missing root object(s) excluded from analysis"
-        ));
-    }
-    let analysis_section = section(file, n as u64, ANALYSIS_SIZE)?;
-    for i in 0..n {
-        if i % 65536 == 0 {
-            check(cancel)?;
-        }
-        let mut b = [0; 16];
-        b[..4].copy_from_slice(
-            &analysis.immediate_dominators[i]
-                .unwrap_or(u32::MAX)
-                .to_le_bytes(),
-        );
-        b[4] = u8::from(analysis.reachable[i]);
-        b[8..16].copy_from_slice(&analysis.retained_sizes[i].unwrap_or(0).to_le_bytes());
-        file.write_all(&b)?;
-    }
+    // Raw adjacency is durable; its bodies and construction cursors are no
+    // longer needed while allocating the strong-policy graph and LT scratch.
+    drop(out_edges);
+    drop(in_edges);
+    drop(oc);
+    drop(ic);
     let mut histogram = BTreeMap::<(Option<u64>, Option<u8>, u8), (u64, u64)>::new();
     let mut unknown_count = 0u64;
     for object in &objects {
@@ -398,6 +327,89 @@ fn write_snapshot(
             .then(a.class_id.cmp(&b.class_id))
             .then(a.class_name.cmp(&b.class_name))
     });
+    out_counts.fill(0);
+    in_counts.fill(0);
+    // Reuse policy-filtered CSR, without copying strings or decoding fields.
+    let mut graph = DenseGraph {
+        addresses: objects.iter().map(|o| o.address).collect(),
+        shallow_sizes: objects.iter().map(|o| o.shallow_size).collect(),
+        out_offsets: out_counts,
+        in_offsets: in_counts,
+        ..DenseGraph::default()
+    };
+    drop(objects);
+    let mut pairs = Vec::new();
+    for (i, e) in snapshot.edges.iter().enumerate() {
+        if i % 65536 == 0 {
+            check(cancel)?;
+        }
+        if e.strength == EdgeStrength::Strong
+            && let (Some(&s), Some(&t)) = (ids.get(&e.source), ids.get(&e.target))
+        {
+            graph.out_offsets[s as usize + 1] += 1;
+            graph.in_offsets[t as usize + 1] += 1;
+            pairs.push((s, t));
+        }
+    }
+    for i in 0..n {
+        graph.out_offsets[i + 1] += graph.out_offsets[i];
+        graph.in_offsets[i + 1] += graph.in_offsets[i];
+    }
+    graph.out_targets = vec![0; pairs.len()];
+    graph.in_sources = vec![0; pairs.len()];
+    let mut oc = graph.out_offsets.clone();
+    let mut ic = graph.in_offsets.clone();
+    for (s, t) in pairs {
+        graph.out_targets[oc[s as usize] as usize] = t;
+        oc[s as usize] += 1;
+        graph.in_sources[ic[t as usize] as usize] = s;
+        ic[t as usize] += 1;
+    }
+    drop(oc);
+    drop(ic);
+    let mut missing_roots = 0usize;
+    for root in &snapshot.metadata.roots {
+        if root.kind == "unreachable" {
+            continue;
+        }
+        if let Some(&id) = ids.get(&root.object_id) {
+            graph.roots.push(id);
+        } else {
+            missing_roots += 1;
+        }
+    }
+    drop(ids);
+    check(cancel)?;
+    let mut analysis = heap_analyzer::analyze_dense(&graph, cancel).map_err(|error| {
+        if matches!(error, heap_analyzer::AnalysisError::Cancelled) {
+            crate::SnapshotError::Cancelled
+        } else {
+            crate::SnapshotError::Analysis(error)
+        }
+    })?;
+    if dangling != 0 {
+        analysis.warnings.push(format!("{dangling} dangling reference(s) retained in reference indexes and excluded from analysis"));
+    }
+    if missing_roots != 0 {
+        analysis.warnings.push(format!(
+            "{missing_roots} missing root object(s) excluded from analysis"
+        ));
+    }
+    let analysis_section = section(file, n as u64, ANALYSIS_SIZE)?;
+    for i in 0..n {
+        if i % 65536 == 0 {
+            check(cancel)?;
+        }
+        let mut b = [0; 16];
+        b[..4].copy_from_slice(
+            &analysis.immediate_dominators[i]
+                .unwrap_or(u32::MAX)
+                .to_le_bytes(),
+        );
+        b[4] = u8::from(analysis.reachable[i]);
+        b[8..16].copy_from_slice(&analysis.retained_sizes[i].unwrap_or(0).to_le_bytes());
+        file.write_all(&b)?;
+    }
     let mut metadata = snapshot.metadata.clone();
     if unknown_count != 0 {
         metadata.warnings.push(format!("{unknown_count} object(s) have unknown class identity; histogram class_id 0 is a sentinel, primitive array names describe element type only"));

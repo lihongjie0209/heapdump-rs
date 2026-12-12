@@ -763,3 +763,17 @@ fn field_labels_preserve_declaring_classes_for_hidden_and_static_fields() {
         "[7]"
     );
 }
+
+#[test]
+fn native_format_remains_byte_exact_for_reference_fixture() {
+    let f = fixture();
+    drop(SnapshotFile::create(&f.destination, &f.source, &f.sha, &f.dump, &|| false).unwrap());
+    let bytes = fs::read(&f.destination).unwrap();
+    let sha = format!("{:x}", Sha256::digest(&bytes));
+    // Captured with the pre-W1 writer at 69d59ef. This covers the embedded
+    // source, raw reference order, both CSR directions, analysis and metadata.
+    assert_eq!(
+        sha,
+        "a503a31973125e0fdd05fa2ade5189262858b94c0a6439e3d01a78f25479ce26"
+    );
+}
