@@ -220,12 +220,48 @@ fn hash_source(path: &Path, cancelled: &AtomicBool) -> Result<(String, u64)> {
     Ok((format!("{:x}", hash.finalize()), bytes))
 }
 
+#[derive(Debug, PartialEq, Eq)]
+struct SourceStamp {
+    len: u64,
+    modified: std::time::SystemTime,
+    #[cfg(unix)]
+    identity: (u64, u64, i64, i64),
+}
+fn source_stamp(path: &Path) -> Result<SourceStamp> {
+    let metadata = fs::metadata(path)?;
+    Ok(SourceStamp {
+        len: metadata.len(),
+        modified: metadata.modified()?,
+        #[cfg(unix)]
+        identity: {
+            use std::os::unix::fs::MetadataExt;
+            (
+                metadata.dev(),
+                metadata.ino(),
+                metadata.ctime(),
+                metadata.ctime_nsec(),
+            )
+        },
+    })
+}
+fn check_source_stamp(path: &Path, expected: &SourceStamp) -> Result<()> {
+    if source_stamp(path)? != *expected {
+        return Err(CliError::conflict(
+            "source changed during parallel preparation",
+        ));
+    }
+    Ok(())
+}
+
 // New-sized, large imports overlap the first hash and scan. Same-sized catalog
 // entries retain hash-first reuse, avoiding speculative heap-sized allocations.
 fn prepare_fresh_import(
     source: &Path,
     cancelled: &AtomicBool,
 ) -> Result<(String, u64, heap_model::compact::CompactDump)> {
+    // Overlapping readers must not accept a file modified/replaced between
+    // their opens, even if the hash reader only sees its later contents.
+    let stamp = source_stamp(source)?;
     std::thread::scope(|scope| {
         let hashing = std::thread::Builder::new()
             .name("heap-source-hash".into())
@@ -245,6 +281,7 @@ fn prepare_fresh_import(
                 store_error(error)
             }
         })?;
+        check_source_stamp(source, &stamp)?;
         Ok((hash, size, dump))
     })
 }
@@ -632,5 +669,36 @@ mod tests {
                 .code,
             "IO_ERROR"
         );
+    }
+    #[test]
+    fn source_stamp_rejects_modification_and_same_bytes_path_replacement() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("source");
+        fs::write(&source, b"original").unwrap();
+        let stamp = source_stamp(&source).unwrap();
+        check_source_stamp(&source, &stamp).unwrap();
+        fs::write(&source, b"changed length").unwrap();
+        assert_eq!(
+            check_source_stamp(&source, &stamp).err().unwrap().code,
+            "CONFLICT"
+        );
+        #[cfg(unix)]
+        {
+            fs::write(&source, b"original").unwrap();
+            let stamp = source_stamp(&source).unwrap();
+            let replacement = dir.path().join("replacement");
+            fs::write(&replacement, b"original").unwrap();
+            File::options()
+                .write(true)
+                .open(&replacement)
+                .unwrap()
+                .set_times(std::fs::FileTimes::new().set_modified(stamp.modified))
+                .unwrap();
+            fs::rename(replacement, &source).unwrap();
+            assert_eq!(
+                check_source_stamp(&source, &stamp).err().unwrap().code,
+                "CONFLICT"
+            );
+        }
     }
 }
