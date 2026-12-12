@@ -153,6 +153,7 @@ storage-only是**每轮**`store_create - internal_analyze`后再取中位数；�
 - [共享领域布局](../crates/heap-model/src/lib.rs#L66)：HeapValue的type_name/value都是String；FieldValue拥有name；Reference拥有label/strength。
 - [analyzer的图构建、LT和结果物化边界](../crates/heap-analyzer/src/lib.rs#L50)：CSR构建与LT是不同阶段，不能将整个analyze耗时命名为LT。
 - [Store导入与内部analyze调用](../crates/heap-store/src/lib.rs#L215)：表导入之后再分析并保存；[对象JSON和结构化字段双写](../crates/heap-store/src/lib.rs#L280)；[导入前创建索引的schema](../crates/heap-store/src/lib.rs#L471)。
+- [JSON读取依赖](../crates/heap-store/src/queries.rs#L467)：object_row直接解析heap_objects.fields，fields命令及load_snapshot/替代引用策略重分析依赖它；去重复列必须同步迁移读取者，不能只改写入端。
 - [CLI前后hash和域对象生命周期](../crates/heap-cli/src/app.rs#L227)：源文件完整性检查有理由保留，当前约0.1s量级的hash不是最优先项。
 
 行号是冻结版本的定位提示；后续优化会移动代码，精确版本见证据provenance中的commit。
@@ -184,7 +185,7 @@ python3 -m unittest discover -s tools/profiling -p 'test_*.py'
 
 ## 优化顺序和拒绝条件
 
-1. 首先只改导入索引/事务路径；实际CLI而非临时harness，检查默认与include-weak、OQL/SQL IN/Long/LIKE、字段继承、源文件删除后查询、84项回归及大样本计数。若速度变化落在噪声内或查询/约束回归，不宣称成功。
+1. 首先只改导入索引/事务路径；实际CLI而非临时harness，检查默认与include-weak、OQL/SQL IN/Long/LIKE、字段继承、源文件删除后查询、冻结诊断时的84项回归及大样本计数（后续候选当前88项由协调者另记VALIDATION.md，本文不代替当前验收记录）。若速度变化落在噪声内或查询/约束回归，不宣称成功。
 2. 再独立改富模型表示和生命周期。目标是**parse后RSS与整体峰值**同时下降，并保持领域值精度/对象关系。不要把glibc trim后RSS当live footprint，也不要只测小fixture。
 3. 再消除重复JSON表示，迁移所有读取者并测试一致性，确认81.5MiB空间收益可保留；单独测导入、字段查询、替代策略和完整DB自包含能力。
 
