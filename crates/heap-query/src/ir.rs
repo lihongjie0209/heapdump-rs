@@ -18,9 +18,17 @@ pub struct Query {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Source {
-    Table { name: String },
-    Class { pattern: String, regex: bool, include_subclasses: bool },
-    Objects { ids: Vec<String> },
+    Table {
+        name: String,
+    },
+    Class {
+        pattern: String,
+        regex: bool,
+        include_subclasses: bool,
+    },
+    Objects {
+        ids: Vec<String>,
+    },
 }
 
 /// A projected expression with an optional result-column alias.
@@ -42,12 +50,29 @@ pub struct OrderBy {
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Expr {
     Wildcard,
-    Property { path: Vec<String> },
-    Literal { value: Literal },
-    Binary { left: Box<Expr>, op: BinaryOp, right: Box<Expr> },
-    Unary { op: UnaryOp, expression: Box<Expr> },
-    IsNull { expression: Box<Expr>, negated: bool },
-    Function { name: Function, arguments: Vec<Expr> },
+    Property {
+        path: Vec<String>,
+    },
+    Literal {
+        value: Literal,
+    },
+    Binary {
+        left: Box<Expr>,
+        op: BinaryOp,
+        right: Box<Expr>,
+    },
+    Unary {
+        op: UnaryOp,
+        expression: Box<Expr>,
+    },
+    IsNull {
+        expression: Box<Expr>,
+        negated: bool,
+    },
+    Function {
+        name: Function,
+        arguments: Vec<Expr>,
+    },
 }
 
 /// Exact numeric text avoids conversion of long/object-address literals through f64.
@@ -65,18 +90,44 @@ pub enum Literal {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BinaryOp {
-    Eq, NotEq, Less, LessEq, Greater, GreaterEq, And, Or,
-    Add, Subtract, Multiply, Divide, Modulo, Like,
+    Eq,
+    NotEq,
+    Less,
+    LessEq,
+    Greater,
+    GreaterEq,
+    And,
+    Or,
+    Add,
+    Subtract,
+    Multiply,
+    Divide,
+    Modulo,
+    Like,
+    /// MAT OQL LIKE uses regular-expression matching, unlike SQL LIKE wildcards.
+    RegexMatch,
 }
 
 /// Unary expression operators.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum UnaryOp { Not, Negate, Positive }
+pub enum UnaryOp {
+    Not,
+    Negate,
+    Positive,
+}
 
 /// Explicitly supported logical functions, not arbitrary SQL/UDF invocation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Function {
-    Count, Sum, Min, Max, Avg, ToString, ClassOf, ShallowSize, RetainedSize,
+    Count,
+    Sum,
+    Min,
+    Max,
+    Avg,
+    ToString,
+    ClassOf,
+    ShallowSize,
+    RetainedSize,
 }
