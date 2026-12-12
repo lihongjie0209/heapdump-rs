@@ -1023,3 +1023,40 @@ fn field_chains_reject_non_references_missing_fields_dangling_targets_and_depth(
             .contains("unresolved_reference")
     );
 }
+
+#[test]
+fn ready_database_reopens_with_all_secondary_indexes_and_primary_keys() {
+    let (_dir, _source, path) = create();
+    let db = Database::open(&path).unwrap();
+    assert_eq!(db.metadata().unwrap().schema_version, 1);
+    drop(db);
+    let connection = duckdb::Connection::open(&path).unwrap();
+    let mut statement = connection
+        .prepare("SELECT index_name FROM duckdb_indexes() ORDER BY index_name")
+        .unwrap();
+    let names = statement
+        .query_map([], |row| row.get::<_, String>(0))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert_eq!(
+        names,
+        vec![
+            "array_object",
+            "fields_object",
+            "objects_class",
+            "refs_source",
+            "refs_target"
+        ]
+    );
+    assert!(connection.execute("INSERT INTO heap_objects SELECT * FROM heap_objects WHERE snapshot_index=0 AND id=1", []).is_err());
+    assert!(connection.execute("INSERT INTO heap_classes SELECT * FROM heap_classes WHERE snapshot_index=0 AND id=100", []).is_err());
+    let count: u64 = connection
+        .query_row(
+            "SELECT count(*) FROM heap_objects WHERE snapshot_index=0 AND id=1",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(count, 1);
+}

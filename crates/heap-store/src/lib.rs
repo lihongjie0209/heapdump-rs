@@ -233,8 +233,11 @@ impl Database {
                 })?;
                 self.save_analysis(index as u64, false, &analysis)?;
             }
+            self.build_secondary_indexes(cancelled)?;
+            check_cancel(cancelled)?;
             self.conn
                 .execute("UPDATE metadata SET value='ready' WHERE key='state'", [])?;
+            check_cancel(cancelled)?;
             Ok(())
         })();
         match result {
@@ -243,6 +246,18 @@ impl Database {
                 let _ = self.conn.execute_batch("ROLLBACK");
                 return Err(e);
             }
+        }
+        Ok(())
+    }
+
+    // Keep primary-key constraints live during appends, but build secondary
+    // lookup indexes only after every snapshot and analysis row is present.
+    // This stays in the import transaction, before state becomes ready.
+    fn build_secondary_indexes(&self, cancelled: &dyn Fn() -> bool) -> Result<(), StoreError> {
+        for statement in SECONDARY_INDEXES {
+            check_cancel(cancelled)?;
+            self.conn.execute_batch(statement)?;
+            check_cancel(cancelled)?;
         }
         Ok(())
     }
@@ -482,11 +497,6 @@ CREATE TABLE heap_traces(snapshot_index UBIGINT,serial UINTEGER,value VARCHAR);
 CREATE TABLE array_payloads(snapshot_index UBIGINT,object_id UBIGINT,start_index UBIGINT,element_count UBIGINT,element_size UINTEGER,payload BLOB);
 CREATE TABLE analysis_state(snapshot_index UBIGINT,include_weak BOOLEAN,warnings VARCHAR,PRIMARY KEY(snapshot_index,include_weak));
 CREATE TABLE heap_dominators(snapshot_index UBIGINT,include_weak BOOLEAN,object_id UBIGINT,parent_id UBIGINT,retained_size UBIGINT,PRIMARY KEY(snapshot_index,include_weak,object_id));
-CREATE INDEX fields_object ON heap_fields(snapshot_index,object_id,name);
-CREATE INDEX refs_source ON heap_refs(snapshot_index,source);
-CREATE INDEX refs_target ON heap_refs(snapshot_index,target);
-CREATE INDEX objects_class ON heap_objects(snapshot_index,class_id);
-CREATE INDEX array_object ON array_payloads(snapshot_index,object_id,start_index);
 CREATE VIEW objects AS SELECT * FROM heap_objects;
 CREATE VIEW classes AS SELECT * FROM heap_classes;
 CREATE VIEW refs AS SELECT * FROM heap_refs;
@@ -494,3 +504,116 @@ CREATE VIEW roots AS SELECT * FROM heap_roots;
 CREATE VIEW dominators AS SELECT * FROM heap_dominators;
 CREATE VIEW histogram AS SELECT o.snapshot_index,o.class_id,coalesce(c.name,'<unknown>') AS class_name,count(*) AS count,sum(o.shallow_size) AS shallow_size FROM heap_objects o LEFT JOIN heap_classes c ON o.snapshot_index=c.snapshot_index AND o.class_id=c.id GROUP BY o.snapshot_index,o.class_id,c.name;
 "#;
+
+const SECONDARY_INDEXES: [&str; 5] = [
+    "CREATE INDEX fields_object ON heap_fields(snapshot_index,object_id,name);",
+    "CREATE INDEX refs_source ON heap_refs(snapshot_index,source);",
+    "CREATE INDEX refs_target ON heap_refs(snapshot_index,target);",
+    "CREATE INDEX objects_class ON heap_objects(snapshot_index,class_id);",
+    "CREATE INDEX array_object ON array_payloads(snapshot_index,object_id,start_index);",
+];
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod import_index_tests {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    use heap_model::{Header, HeapDump, Snapshot};
+    use tempfile::TempDir;
+
+    use super::{Database, StoreError};
+
+    fn secondary_count(db: &Database) -> u64 {
+        db.conn.query_row(
+            "SELECT count(*) FROM duckdb_indexes() WHERE index_name IN ('fields_object','refs_source','refs_target','objects_class','array_object')",
+            [], |row| row.get(0),
+        ).unwrap()
+    }
+
+    fn empty_dump() -> HeapDump {
+        HeapDump {
+            header: Header {
+                version: "JAVA PROFILE 1.0.2".into(),
+                id_size: 8,
+                timestamp_ms: 0,
+            },
+            snapshots: vec![Snapshot::default()],
+        }
+    }
+
+    #[test]
+    fn cancellation_after_first_secondary_index_rolls_back_the_whole_import() {
+        let dir = TempDir::new().unwrap();
+        let source = dir.path().join("empty.hprof");
+        std::fs::write(&source, []).unwrap();
+        let path = dir.path().join("cancelled.duckdb");
+        let db = Database {
+            conn: duckdb::Connection::open(&path).unwrap(),
+            path: path.clone(),
+        };
+        db.configure().unwrap();
+        let error = db
+            .import(&source, &"a".repeat(64), 0, &empty_dump(), &|| {
+                secondary_count(&db) > 0
+            })
+            .unwrap_err();
+        assert!(matches!(error, StoreError::Cancelled));
+        assert_eq!(secondary_count(&db), 0);
+        let ready: u64 = db
+            .conn
+            .query_row(
+                "SELECT count(*) FROM metadata WHERE key='state' AND value='ready'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(ready, 0);
+        drop(db);
+        assert!(Database::open(&path).is_err());
+        assert!(source.exists());
+    }
+
+    #[test]
+    fn secondary_index_failure_rolls_back_metadata_rows_and_earlier_indexes() {
+        let dir = TempDir::new().unwrap();
+        let source = dir.path().join("empty.hprof");
+        std::fs::write(&source, []).unwrap();
+        let path = dir.path().join("failed.duckdb");
+        let db = Database {
+            conn: duckdb::Connection::open(&path).unwrap(),
+            path: path.clone(),
+        };
+        db.configure().unwrap();
+        let injected = AtomicBool::new(false);
+        // This callback observes the real import phase. Dropping the next index's
+        // table injects a DDL error after one secondary index has been built.
+        let result = db.import(&source, &"b".repeat(64), 0, &empty_dump(), &|| {
+            if secondary_count(&db) > 0 && !injected.swap(true, Ordering::Relaxed) {
+                db.conn.execute_batch("DROP TABLE heap_refs").unwrap();
+            }
+            false
+        });
+        assert!(matches!(result, Err(StoreError::Database(_))));
+        assert!(injected.load(Ordering::Relaxed));
+        assert_eq!(secondary_count(&db), 0);
+        let ready: u64 = db
+            .conn
+            .query_row(
+                "SELECT count(*) FROM metadata WHERE key='state' AND value='ready'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(ready, 0);
+        // The injected DROP was inside the same transaction and is rolled back.
+        assert!(
+            db.conn
+                .query_row("SELECT count(*) FROM heap_refs", [], |row| row
+                    .get::<_, u64>(0))
+                .is_ok()
+        );
+        drop(db);
+        assert!(Database::open(&path).is_err());
+        assert!(source.exists());
+    }
+}
