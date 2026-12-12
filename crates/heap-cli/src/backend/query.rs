@@ -1,0 +1,763 @@
+//! Storage adapter for the common SQL/OQL interpreter.
+use std::cell::{OnceCell, RefCell};
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
+
+use heap_model::{
+    FieldValue, HeapValue,
+    compact::{DenseAnalysis, EdgeStrength, ObjectFact},
+};
+use heap_query::Source;
+use heap_query_exec::{
+    ExecutionError, ExecutionErrorKind, QueryContext, QueryRow, QuerySource, RowStream, Scalar,
+};
+use heap_snapshot::{SnapshotFile, SnapshotView};
+use serde_json::Value;
+
+use super::{BackendError, Result, native};
+
+fn source_error(error: impl std::fmt::Display) -> ExecutionError {
+    ExecutionError::source(error.to_string())
+}
+fn invalid(message: impl Into<String>) -> ExecutionError {
+    ExecutionError::new(ExecutionErrorKind::InvalidQuery, message)
+}
+
+pub(super) fn execute(
+    file: &SnapshotFile,
+    query: &heap_query::Query,
+    params: &Value,
+    cancelled: Arc<AtomicBool>,
+) -> Result<Value> {
+    let index = usize::try_from(native::number(params, "snapshot_index", 0)?)
+        .map_err(|_| BackendError::Invalid("snapshot index overflow".into()))?;
+    let weak = params.get("include_weak").map_or(Ok(false), |v| {
+        v.as_bool()
+            .ok_or_else(|| BackendError::Invalid("include_weak must be boolean".into()))
+    })?;
+    let source = NativeSource {
+        view: file.snapshot(index)?,
+        snapshot: index,
+        weak,
+        analysis: OnceCell::new(),
+        fields: RefCell::new(None),
+        cancelled: Arc::clone(&cancelled),
+    };
+    let context = QueryContext {
+        limit: native::number(params, "limit", 50)?,
+        cursor: native::number(params, "offset", 0)?,
+        max_scanned_rows: 50_000_000,
+        cancelled: Some(cancelled),
+        ..QueryContext::default()
+    };
+    let mut result = heap_query_exec::execute(&source, query, &context)?;
+    if result.get("next_offset").is_none() {
+        result["next_offset"] = result.get("next_cursor").cloned().unwrap_or(Value::Null);
+    }
+    Ok(result)
+}
+
+struct NativeSource<'a> {
+    view: SnapshotView<'a>,
+    snapshot: usize,
+    weak: bool,
+    analysis: OnceCell<DenseAnalysis>,
+    fields: RefCell<Option<(u64, Vec<FieldValue>)>>,
+    cancelled: Arc<AtomicBool>,
+}
+
+impl NativeSource<'_> {
+    fn check_cancelled(&self) -> std::result::Result<(), ExecutionError> {
+        if self.cancelled.load(Ordering::Relaxed) {
+            Err(ExecutionError::new(
+                ExecutionErrorKind::Cancelled,
+                "query cancelled",
+            ))
+        } else {
+            Ok(())
+        }
+    }
+    fn analysis(&self) -> std::result::Result<&DenseAnalysis, ExecutionError> {
+        if self.analysis.get().is_none() {
+            let result = self
+                .view
+                .analysis_with_control(self.weak, &|| self.cancelled.load(Ordering::Relaxed))
+                .map_err(source_error)?;
+            let _ = self.analysis.set(result);
+        }
+        self.analysis
+            .get()
+            .ok_or_else(|| source_error("analysis unavailable"))
+    }
+    fn object_row(
+        &self,
+        id: u32,
+        object_source: bool,
+    ) -> std::result::Result<QueryRow, ExecutionError> {
+        self.check_cancelled()?;
+        let object = self.view.object(id).map_err(source_error)?;
+        Ok(QueryRow {
+            object_address: Some(object.address),
+            columns: BTreeMap::from([
+                ("__dense".into(), Scalar::Unsigned(u64::from(id))),
+                ("__object_source".into(), Scalar::Boolean(object_source)),
+            ]),
+        })
+    }
+    fn object(&self, row: &QueryRow) -> std::result::Result<(u32, ObjectFact), ExecutionError> {
+        let dense = match row.columns.get("__dense") {
+            Some(Scalar::Unsigned(dense)) => u32::try_from(*dense).map_err(source_error)?,
+            _ => self
+                .view
+                .find_object(
+                    row.object_address
+                        .ok_or_else(|| invalid("object context required"))?,
+                )
+                .map_err(source_error)?
+                .ok_or_else(|| invalid("object not found"))?,
+        };
+        Ok((dense, self.view.object(dense).map_err(source_error)?))
+    }
+    fn all_fields(&self, dense: u32) -> std::result::Result<Vec<FieldValue>, ExecutionError> {
+        self.check_cancelled()?;
+        // The supported HPROF field count is class-level and bounded, not a heap-sized allocation.
+        let object = self.view.object(dense).map_err(source_error)?;
+        let count = if object.kind == heap_model::compact::ObjectKind::Class {
+            self.view
+                .metadata()
+                .classes
+                .get(&object.address)
+                .map(|c| c.static_fields.len())
+                .unwrap_or(0)
+        } else {
+            object
+                .class_address
+                .and_then(|class| self.view.metadata().layouts.get(&class))
+                .map(Vec::len)
+                .unwrap_or(0)
+        };
+        if count > 65536 {
+            return Err(ExecutionError::new(
+                ExecutionErrorKind::Budget,
+                "object field layout exceeds query materialization budget",
+            ));
+        }
+        let values = self
+            .view
+            .field_values(dense, 0, 65536)
+            .map_err(source_error)?;
+        Ok(values)
+    }
+    fn field(&self, address: u64, name: &str) -> std::result::Result<Scalar, ExecutionError> {
+        if self
+            .fields
+            .borrow()
+            .as_ref()
+            .is_none_or(|(cached, _)| *cached != address)
+        {
+            let dense = self
+                .view
+                .find_object(address)
+                .map_err(source_error)?
+                .ok_or_else(|| invalid(format!("unresolved reference {address}")))?;
+            let values = self.all_fields(dense)?;
+            *self.fields.borrow_mut() = Some((address, values));
+        }
+        let fields = self.fields.borrow();
+        let value = fields
+            .as_ref()
+            .and_then(|(_, fields)| fields.iter().find(|f| f.name == name))
+            .ok_or_else(|| invalid(format!("field {name} is missing on object {address}")))?;
+        scalar(&value.value)
+    }
+    fn metadata_property(
+        &self,
+        row: &QueryRow,
+        name: &str,
+    ) -> std::result::Result<Option<Scalar>, ExecutionError> {
+        let (id, object) = self.object(row)?;
+        let value = match name {
+            "id" | "@objectAddress" => Scalar::Unsigned(object.address),
+            "snapshot_index" => Scalar::Unsigned(self.snapshot as u64),
+            "class_id" => object.class_address.map_or(Scalar::Null, Scalar::Unsigned),
+            "class_name" | "@class.name" => Scalar::Text(native::class_name(&self.view, &object)),
+            "kind" => Scalar::Text(native::kind_name(object.kind).into()),
+            "shallow_size" | "@usedHeapSize" => Scalar::Unsigned(object.shallow_size),
+            "file_offset" => Scalar::Unsigned(object.record_offset),
+            "array_length" => object.array_len.map_or(Scalar::Null, Scalar::Unsigned),
+            "primitive_type" => object.primitive_type.map_or(Scalar::Null, |tag| {
+                Scalar::Text(native::primitive_name(tag).into())
+            }),
+            "display" => display(&self.view, id)
+                .map_err(source_error)?
+                .map_or(Scalar::Null, Scalar::Text),
+            "retained_size" | "@retainedHeapSize" => {
+                self.analysis()?.retained_sizes[id as usize].map_or(Scalar::Null, Scalar::Unsigned)
+            }
+            "dominator_id" => self.analysis()?.immediate_dominators[id as usize]
+                .map(|parent| {
+                    self.view
+                        .object(parent)
+                        .map(|v| Scalar::Unsigned(v.address))
+                })
+                .transpose()
+                .map_err(source_error)?
+                .unwrap_or(Scalar::Null),
+            _ => return Ok(None),
+        };
+        Ok(Some(value))
+    }
+    fn class_ids(
+        &self,
+        pattern: &str,
+        regex: bool,
+        subclasses: bool,
+    ) -> std::result::Result<BTreeSet<u64>, ExecutionError> {
+        let re = if regex {
+            Some(
+                regex::Regex::new(&format!("\\A(?:{pattern})\\z"))
+                    .map_err(|e| invalid(e.to_string()))?,
+            )
+        } else {
+            None
+        };
+        let mut selected: BTreeSet<_> = self
+            .view
+            .metadata()
+            .classes
+            .iter()
+            .filter(|(_, c)| {
+                re.as_ref()
+                    .map_or(c.name == pattern, |r| r.is_match(&c.name))
+            })
+            .map(|(&id, _)| id)
+            .collect();
+        if subclasses {
+            loop {
+                let before = selected.len();
+                for (&id, class) in &self.view.metadata().classes {
+                    if selected.contains(&class.super_id) {
+                        selected.insert(id);
+                    }
+                }
+                if selected.len() == before {
+                    break;
+                }
+            }
+        }
+        Ok(selected)
+    }
+}
+
+impl QuerySource for NativeSource<'_> {
+    fn scan(&self, source: &Source) -> std::result::Result<RowStream<'_>, ExecutionError> {
+        match source {
+            Source::Objects { ids } => {
+                let mut ids = ids
+                    .iter()
+                    .map(|text| {
+                        let value = if let Some(hex) = text.strip_prefix("0x") {
+                            u64::from_str_radix(hex, 16)
+                        } else {
+                            text.parse()
+                        };
+                        value.map_err(|e| invalid(e.to_string()))
+                    })
+                    .collect::<std::result::Result<Vec<_>, _>>()?;
+                ids.sort_unstable();
+                ids.dedup();
+                Ok(Box::new(ids.into_iter().map(|address| {
+                    let id = self
+                        .view
+                        .find_object(address)
+                        .map_err(source_error)?
+                        .ok_or_else(|| invalid(format!("object {address} not found")))?;
+                    self.object_row(id, true)
+                })))
+            }
+            Source::Class {
+                pattern,
+                regex,
+                include_subclasses,
+            } => {
+                let ids = self.class_ids(pattern, *regex, *include_subclasses)?;
+                if ids.is_empty() {
+                    return Ok(Box::new(std::iter::empty()));
+                }
+                Ok(Box::new((0..self.view.object_count()).filter_map(
+                    move |id| {
+                        if let Err(error) = self.check_cancelled() {
+                            return Some(Err(error));
+                        }
+                        match self.view.object(id as u32) {
+                            Ok(object)
+                                if object
+                                    .class_address
+                                    .is_some_and(|class| ids.contains(&class)) =>
+                            {
+                                Some(self.object_row(id as u32, true))
+                            }
+                            Ok(_) => None,
+                            Err(error) => Some(Err(source_error(error))),
+                        }
+                    },
+                )))
+            }
+            Source::Table { name } => match name.as_str() {
+                "objects" => Ok(Box::new(
+                    (0..self.view.object_count()).map(|id| self.object_row(id as u32, false)),
+                )),
+                "classes" => Ok(Box::new(self.view.metadata().classes.values().map(|c| {
+                    Ok(QueryRow {
+                        object_address: None,
+                        columns: BTreeMap::from([
+                            (
+                                "snapshot_index".into(),
+                                Scalar::Unsigned(self.snapshot as u64),
+                            ),
+                            ("id".into(), Scalar::Unsigned(c.id)),
+                            ("name".into(), Scalar::Text(c.name.clone())),
+                            ("loader_id".into(), Scalar::Unsigned(c.loader_id)),
+                            ("super_id".into(), Scalar::Unsigned(c.super_id)),
+                            ("instance_size".into(), Scalar::Unsigned(c.instance_size)),
+                            (
+                                "fields".into(),
+                                Scalar::Text(
+                                    serde_json::to_string(&c.fields).map_err(source_error)?,
+                                ),
+                            ),
+                            (
+                                "static_fields".into(),
+                                Scalar::Text(
+                                    serde_json::to_string(&c.static_fields)
+                                        .map_err(source_error)?,
+                                ),
+                            ),
+                        ]),
+                    })
+                }))),
+                "roots" => Ok(Box::new(self.view.metadata().roots.iter().enumerate().map(
+                    |(seq, r)| {
+                        Ok(QueryRow {
+                            object_address: None,
+                            columns: BTreeMap::from([
+                                (
+                                    "snapshot_index".into(),
+                                    Scalar::Unsigned(self.snapshot as u64),
+                                ),
+                                ("seq".into(), Scalar::Unsigned(seq as u64)),
+                                ("object_id".into(), Scalar::Unsigned(r.object_id)),
+                                ("kind".into(), Scalar::Text(r.kind.clone())),
+                                (
+                                    "thread_serial".into(),
+                                    r.thread_serial
+                                        .map_or(Scalar::Null, |v| Scalar::Unsigned(u64::from(v))),
+                                ),
+                                (
+                                    "frame_number".into(),
+                                    r.frame_number
+                                        .map_or(Scalar::Null, |v| Scalar::Unsigned(u64::from(v))),
+                                ),
+                            ]),
+                        })
+                    },
+                ))),
+                "histogram" => {
+                    let rows = self.view.histogram().map_err(source_error)?;
+                    Ok(Box::new(rows.into_iter().map(|r| {
+                        Ok(QueryRow {
+                            object_address: None,
+                            columns: BTreeMap::from([
+                                (
+                                    "snapshot_index".into(),
+                                    Scalar::Unsigned(self.snapshot as u64),
+                                ),
+                                ("class_id".into(), Scalar::Unsigned(r.class_id)),
+                                ("class_name".into(), Scalar::Text(r.class_name)),
+                                ("count".into(), Scalar::Unsigned(r.count)),
+                                ("shallow_size".into(), Scalar::Unsigned(r.shallow_size)),
+                            ]),
+                        })
+                    })))
+                }
+                "dominators" => {
+                    let analysis = self.analysis()?;
+                    Ok(Box::new((0..self.view.object_count()).filter_map(
+                        move |id| {
+                            if !analysis.reachable[id] {
+                                return None;
+                            }
+                            Some((|| {
+                                let address =
+                                    self.view.object(id as u32).map_err(source_error)?.address;
+                                let parent = analysis.immediate_dominators[id]
+                                    .map(|v| {
+                                        self.view.object(v).map(|o| Scalar::Unsigned(o.address))
+                                    })
+                                    .transpose()
+                                    .map_err(source_error)?
+                                    .unwrap_or(Scalar::Null);
+                                Ok(QueryRow {
+                                    object_address: None,
+                                    columns: BTreeMap::from([
+                                        (
+                                            "snapshot_index".into(),
+                                            Scalar::Unsigned(self.snapshot as u64),
+                                        ),
+                                        ("include_weak".into(), Scalar::Boolean(self.weak)),
+                                        ("object_id".into(), Scalar::Unsigned(address)),
+                                        ("parent_id".into(), parent),
+                                        (
+                                            "retained_size".into(),
+                                            analysis.retained_sizes[id]
+                                                .map_or(Scalar::Null, Scalar::Unsigned),
+                                        ),
+                                    ]),
+                                })
+                            })())
+                        },
+                    )))
+                }
+                "refs" => {
+                    // Preserve native ingest sequence while streaming bounded edge pages.
+                    let mut start = 0u64;
+                    let mut chunk = Vec::<heap_model::compact::EdgeFact>::new().into_iter();
+                    let mut seq = 0u64;
+                    Ok(Box::new(std::iter::from_fn(move || {
+                        loop {
+                            if let Some(edge) = chunk.next() {
+                                let row = {
+                                    let row = QueryRow {
+                                        object_address: None,
+                                        columns: BTreeMap::from([
+                                            (
+                                                "snapshot_index".into(),
+                                                Scalar::Unsigned(self.snapshot as u64),
+                                            ),
+                                            ("seq".into(), Scalar::Unsigned(seq)),
+                                            ("source".into(), Scalar::Unsigned(edge.source)),
+                                            ("target".into(), Scalar::Unsigned(edge.target)),
+                                            ("__edgeindex".into(), Scalar::Unsigned(seq)),
+                                            (
+                                                "strength".into(),
+                                                Scalar::Text(
+                                                    if edge.strength == EdgeStrength::Strong {
+                                                        "strong"
+                                                    } else {
+                                                        "weak"
+                                                    }
+                                                    .into(),
+                                                ),
+                                            ),
+                                        ]),
+                                    };
+                                    seq += 1;
+                                    Ok(row)
+                                };
+                                return Some(row);
+                            }
+                            if start >= self.view.edge_count() {
+                                return None;
+                            }
+                            if let Err(error) = self.check_cancelled() {
+                                return Some(Err(error));
+                            }
+                            match self.view.edges(start, 1024) {
+                                Ok(next) if next.is_empty() => {
+                                    return None;
+                                }
+                                Ok(next) => {
+                                    start += next.len() as u64;
+                                    chunk = next.into_iter();
+                                }
+                                Err(error) => {
+                                    start = self.view.edge_count();
+                                    return Some(Err(source_error(error)));
+                                }
+                            }
+                        }
+                    })))
+                }
+                _ => Err(ExecutionError::unsupported(format!(
+                    "table {name} is unavailable"
+                ))),
+            },
+        }
+    }
+
+    fn property(
+        &self,
+        row: &QueryRow,
+        path: &[String],
+    ) -> std::result::Result<Scalar, ExecutionError> {
+        if path.is_empty() || path.len() > 16 {
+            return Err(invalid("property must contain 1..16 segments"));
+        }
+        if row.object_address.is_none() {
+            if path == ["label"]
+                && let Some(Scalar::Unsigned(index)) = row.columns.get("__edgeindex")
+            {
+                let edge = self
+                    .view
+                    .edges(*index, 1)
+                    .map_err(source_error)?
+                    .into_iter()
+                    .next()
+                    .ok_or_else(|| invalid("reference index missing"))?;
+                return Ok(Scalar::Text(
+                    self.view.reference_label(&edge).map_err(source_error)?,
+                ));
+            }
+            return if path.len() == 1 {
+                row.columns
+                    .get(&path[0])
+                    .cloned()
+                    .ok_or_else(|| invalid(format!("column {} not found", path[0])))
+            } else {
+                Err(invalid("field traversal requires an object source"))
+            };
+        }
+        if path[0].starts_with('@') {
+            return self
+                .metadata_property(row, &path.join("."))?
+                .ok_or_else(|| ExecutionError::unsupported("unsupported metadata property"));
+        }
+        let object_source = matches!(
+            row.columns.get("__object_source"),
+            Some(Scalar::Boolean(true))
+        );
+        if !object_source && path.len() == 1 {
+            if let Some(value) = self.metadata_property(row, &path[0])? {
+                return Ok(value);
+            }
+            if path[0] == "fields" {
+                let (id, _) = self.object(row)?;
+                return Ok(Scalar::Text(
+                    serde_json::to_string(&self.all_fields(id)?).map_err(source_error)?,
+                ));
+            }
+        }
+        let mut address = row
+            .object_address
+            .ok_or_else(|| invalid("object context missing"))?;
+        for (index, name) in path.iter().enumerate() {
+            let value = self.field(address, name)?;
+            if index + 1 == path.len() {
+                return Ok(value);
+            }
+            match value {
+                Scalar::Reference(0) | Scalar::Null => return Ok(Scalar::Null),
+                Scalar::Reference(next) => address = next,
+                _ => {
+                    return Err(invalid(
+                        "field-chain intermediate is not an object reference",
+                    ));
+                }
+            }
+        }
+        Err(invalid("empty field chain"))
+    }
+
+    fn wildcard(
+        &self,
+        row: &QueryRow,
+    ) -> std::result::Result<BTreeMap<String, Scalar>, ExecutionError> {
+        if row.object_address.is_none() {
+            let mut columns = row.columns.clone();
+            if columns.remove("__edgeindex").is_some() {
+                columns.insert("label".into(), self.property(row, &["label".into()])?);
+            }
+            return Ok(columns);
+        }
+        let names = [
+            "snapshot_index",
+            "id",
+            "class_id",
+            "class_name",
+            "kind",
+            "shallow_size",
+            "retained_size",
+            "array_length",
+            "primitive_type",
+            "display",
+            "dominator_id",
+            "file_offset",
+        ];
+        let mut columns = BTreeMap::new();
+        for name in names {
+            if let Some(value) = self.metadata_property(row, name)? {
+                columns.insert(name.into(), value);
+            }
+        }
+        let (id, _) = self.object(row)?;
+        columns.insert(
+            "fields".into(),
+            Scalar::Text(serde_json::to_string(&self.all_fields(id)?).map_err(source_error)?),
+        );
+        Ok(columns)
+    }
+
+    fn to_string(
+        &self,
+        row: &QueryRow,
+        value: Option<&Scalar>,
+    ) -> std::result::Result<Scalar, ExecutionError> {
+        let address = match value {
+            None => row.object_address,
+            Some(Scalar::Reference(address)) => Some(*address),
+            Some(Scalar::Text(text)) => return Ok(Scalar::Text(text.clone())),
+            _ => {
+                return Err(ExecutionError::unsupported(
+                    "toString requires an object or string",
+                ));
+            }
+        };
+        let id = self
+            .view
+            .find_object(address.ok_or_else(|| invalid("toString requires object context"))?)
+            .map_err(source_error)?
+            .ok_or_else(|| invalid("toString object not found"))?;
+        display(&self.view, id)
+            .map_err(source_error)?
+            .map(Scalar::Text)
+            .ok_or_else(|| ExecutionError::unsupported("complete object display is unavailable"))
+    }
+}
+
+/// Decode only known String layouts, with a bounded complete result.
+pub(super) fn display(view: &SnapshotView<'_>, id: u32) -> Result<Option<String>> {
+    use heap_model::compact::ObjectKind;
+    let object = view.object(id)?;
+    if object.kind == ObjectKind::Class {
+        return Ok(view
+            .metadata()
+            .classes
+            .get(&object.address)
+            .map(|c| c.name.clone()));
+    }
+    if native::class_name(view, &object) != "java.lang.String" {
+        return Ok(None);
+    }
+    let fields = view.field_values(id, 0, 65536)?;
+    let Some(value) = fields
+        .iter()
+        .find(|f| f.name == "value" && f.value.type_name == "object")
+    else {
+        return Ok(None);
+    };
+    let address = value
+        .value
+        .value
+        .parse::<u64>()
+        .map_err(|e| BackendError::Invalid(e.to_string()))?;
+    let Some(array_id) = view.find_object(address)? else {
+        return Ok(None);
+    };
+    let array = view.object(array_id)?;
+    let total = array
+        .array_len
+        .ok_or_else(|| BackendError::Invalid("String value is not an array".into()))?;
+    let field_number = |name: &str| -> Option<u64> {
+        fields
+            .iter()
+            .find(|f| f.name == name)
+            .and_then(|f| f.value.value.parse().ok())
+    };
+    let start = field_number("offset").unwrap_or(0);
+    let len = field_number("count").unwrap_or(total.saturating_sub(start));
+    if start.checked_add(len).is_none_or(|end| end > total) {
+        return Err(BackendError::Invalid("invalid String array slice".into()));
+    }
+    if len > 262144 {
+        return Ok(None);
+    }
+    let mut values = Vec::with_capacity(len as usize);
+    let mut position = start;
+    while position < start + len {
+        let page = view.array_values(
+            array_id,
+            position,
+            (start + len - position).min(65536) as usize,
+        )?;
+        if page.is_empty() {
+            return Err(BackendError::Invalid(
+                "incomplete String array payload".into(),
+            ));
+        }
+        position += page.len() as u64;
+        values.extend(page);
+    }
+    match array.primitive_type {
+        Some(5) => {
+            let units = values
+                .iter()
+                .map(|v| {
+                    v.value
+                        .parse::<u16>()
+                        .map_err(|e| BackendError::Invalid(e.to_string()))
+                })
+                .collect::<Result<Vec<_>>>()?;
+            Ok(String::from_utf16(&units).ok())
+        }
+        Some(8) => {
+            let bytes = values
+                .iter()
+                .map(|v| {
+                    v.value
+                        .parse::<i8>()
+                        .map(|v| v as u8)
+                        .map_err(|e| BackendError::Invalid(e.to_string()))
+                })
+                .collect::<Result<Vec<_>>>()?;
+            match field_number("coder") {
+                Some(0) => Ok(Some(bytes.into_iter().map(char::from).collect())),
+                Some(1) => {
+                    let shift = view
+                        .metadata()
+                        .classes
+                        .values()
+                        .find(|c| c.name == "java.lang.StringUTF16")
+                        .and_then(|c| c.static_fields.iter().find(|f| f.name == "HI_BYTE_SHIFT"))
+                        .and_then(|f| f.value.value.parse::<u32>().ok());
+                    let Some(shift) = shift.filter(|v| *v == 0 || *v == 8) else {
+                        return Ok(None);
+                    };
+                    if bytes.len() % 2 != 0 {
+                        return Err(BackendError::Invalid("odd UTF16 String byte length".into()));
+                    }
+                    let units = bytes
+                        .chunks_exact(2)
+                        .map(|pair| {
+                            (u16::from(pair[0]) << shift) | (u16::from(pair[1]) << (8 - shift))
+                        })
+                        .collect::<Vec<_>>();
+                    Ok(String::from_utf16(&units).ok())
+                }
+                _ => Ok(None),
+            }
+        }
+        _ => Ok(None),
+    }
+}
+
+fn scalar(value: &HeapValue) -> std::result::Result<Scalar, ExecutionError> {
+    let parsed = match value.type_name.as_str() {
+        "object" => Scalar::Reference(value.value.parse().map_err(source_error)?),
+        "boolean" => Scalar::Boolean(value.value.parse().map_err(source_error)?),
+        "byte" | "short" | "int" | "long" => {
+            Scalar::Signed(value.value.parse().map_err(source_error)?)
+        }
+        "float" => Scalar::Float32(value.value.parse().map_err(source_error)?),
+        "double" => Scalar::Float64(value.value.parse().map_err(source_error)?),
+        "char" => Scalar::Text(value.value.clone()),
+        other => {
+            return Err(ExecutionError::unsupported(format!(
+                "field type {other} is unavailable"
+            )));
+        }
+    };
+    Ok(parsed)
+}

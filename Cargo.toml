@@ -1,6 +1,7 @@
 [workspace]
-members = ["crates/heap-model", "crates/heap-parser", "crates/heap-analyzer", "crates/heap-query", "crates/heap-store", "crates/heap-cli"]
+members = ["crates/heap-model", "crates/heap-parser", "crates/heap-analyzer", "crates/heap-query", "crates/heap-query-exec", "crates/heap-snapshot", "crates/heap-cli"]
 resolver = "2"
+exclude = ["crates/heap-store", "crates/heap-server"]
 
 [workspace.package]
 edition = "2024"
@@ -14,8 +15,9 @@ thiserror = "2"
 heap-model = { path = "crates/heap-model" }
 heap-parser = { path = "crates/heap-parser" }
 heap-analyzer = { path = "crates/heap-analyzer" }
-heap-store = { path = "crates/heap-store", default-features = false }
 heap-query = { path = "crates/heap-query" }
+heap-query-exec = { path = "crates/heap-query-exec" }
+heap-snapshot = { path = "crates/heap-snapshot" }
 
 [workspace.lints.clippy]
 unwrap_used = "warn"

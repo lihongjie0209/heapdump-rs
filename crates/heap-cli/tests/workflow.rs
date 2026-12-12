@@ -125,6 +125,9 @@ fn import_reopen_query_arrays_without_source_or_runtime_environment() {
     let h = Harness::new();
     let imported = h.import();
     assert_eq!(imported["reused"], false);
+    let native_path = imported["dump"]["database_path"].as_str().unwrap();
+    assert!(native_path.ends_with(".heap"));
+    assert_eq!(&fs::read(native_path).unwrap()[..8], b"RHEAP001");
     let listed = h.ok(&["list"]);
     assert_eq!(listed["items"].as_array().unwrap().len(), 1);
     fs::remove_file(&h.source).unwrap();
@@ -211,6 +214,14 @@ fn extended_query_frontends_execute_against_reopened_storage_without_source() {
     let h = Harness::new();
     h.import();
     fs::remove_file(&h.source).unwrap();
+    let count = h.ok(&[
+        "query",
+        "prod",
+        "--oql",
+        "SELECT count(*) AS n FROM example.Node",
+    ]);
+    // Missing java.lang.Class must not make the represented class its own instance.
+    assert_eq!(count["items"], serde_json::json!([{"n":"2"}]));
     let chain = h.ok(&[
         "query",
         "prod",
@@ -218,6 +229,14 @@ fn extended_query_frontends_execute_against_reopened_storage_without_source() {
         "SELECT n.child.number AS value FROM OBJECTS 0x8000000000001000, 0x8000000000001010 n WHERE n.child.number > 9L ORDER BY n.child.number",
     ]);
     assert_eq!(chain["items"], serde_json::json!([{"value":"42"}]));
+    let grouped = h.ok(&[
+        "query", "prod", "--oql",
+        "SELECT n.child.number AS value, count(*) AS n FROM example.Node n GROUP BY n.child.number ORDER BY n.child.number",
+    ]);
+    assert_eq!(
+        grouped["items"],
+        serde_json::json!([{"value":"7","n":"1"},{"value":"42","n":"1"}])
+    );
     let regex = h.ok(&[
         "query",
         "prod",
@@ -239,6 +258,83 @@ fn extended_query_frontends_execute_against_reopened_storage_without_source() {
         "SELECT id FROM objects WHERE id NOT IN (9223372036854779904, NULL)",
     ]);
     assert_eq!(unknown["items"], serde_json::json!([]));
+}
+
+#[test]
+fn java_strings_with_unpaired_surrogates_are_not_lossily_equal_in_queries() {
+    let h = Harness::new();
+    let mut bytes = b"JAVA PROFILE 1.0.2\0".to_vec();
+    bytes.extend_from_slice(&8u32.to_be_bytes());
+    bytes.extend_from_slice(&0u64.to_be_bytes());
+    for (id, name) in [(1u64, "java.lang.String"), (2, "value")] {
+        let mut p = id.to_be_bytes().to_vec();
+        p.extend_from_slice(name.as_bytes());
+        record(&mut bytes, 1, &p);
+    }
+    let mut load = 1u32.to_be_bytes().to_vec();
+    load.extend_from_slice(&100u64.to_be_bytes());
+    load.extend_from_slice(&0u32.to_be_bytes());
+    load.extend_from_slice(&1u64.to_be_bytes());
+    record(&mut bytes, 2, &load);
+    let mut heap = Vec::new();
+    for id in [1000u64, 1010] {
+        heap.push(0xff);
+        heap.extend_from_slice(&id.to_be_bytes());
+    }
+    heap.push(0x20);
+    heap.extend_from_slice(&100u64.to_be_bytes());
+    heap.extend_from_slice(&0u32.to_be_bytes());
+    for _ in 0..6 {
+        heap.extend_from_slice(&0u64.to_be_bytes());
+    }
+    heap.extend_from_slice(&16u32.to_be_bytes());
+    heap.extend_from_slice(&0u16.to_be_bytes());
+    heap.extend_from_slice(&0u16.to_be_bytes());
+    heap.extend_from_slice(&1u16.to_be_bytes());
+    heap.extend_from_slice(&2u64.to_be_bytes());
+    heap.push(2);
+    for (id, array, unit) in [(1000u64, 2000u64, 0xd800u16), (1010, 2010, 0xfffd)] {
+        heap.push(0x21);
+        heap.extend_from_slice(&id.to_be_bytes());
+        heap.extend_from_slice(&0u32.to_be_bytes());
+        heap.extend_from_slice(&100u64.to_be_bytes());
+        heap.extend_from_slice(&8u32.to_be_bytes());
+        heap.extend_from_slice(&array.to_be_bytes());
+        heap.push(0x23);
+        heap.extend_from_slice(&array.to_be_bytes());
+        heap.extend_from_slice(&0u32.to_be_bytes());
+        heap.extend_from_slice(&1u32.to_be_bytes());
+        heap.push(5);
+        heap.extend_from_slice(&unit.to_be_bytes());
+    }
+    record(&mut bytes, 0x1c, &heap);
+    record(&mut bytes, 0x2c, &[]);
+    fs::write(&h.source, bytes).unwrap();
+    h.import();
+    fs::remove_file(&h.source).unwrap();
+    assert!(h.ok(&["object", "prod", "--id", "1000"])["display"].is_null());
+    assert_eq!(h.ok(&["object", "prod", "--id", "1010"])["display"], "�");
+    assert_eq!(
+        h.ok(&["array", "prod", "--id", "2000"])["items"][0]["value"],
+        "55296"
+    );
+    let invalid = h.command(&[
+        "query",
+        "prod",
+        "--oql",
+        "SELECT toString(s) AS value FROM java.lang.String s",
+    ]);
+    assert!(!invalid.status.success());
+    assert!(
+        String::from_utf8_lossy(&invalid.stdout).contains("complete object display is unavailable")
+    );
+    let valid = h.ok(&[
+        "query",
+        "prod",
+        "--oql",
+        "SELECT toString(s) AS value FROM OBJECTS 0x3f2 s",
+    ]);
+    assert_eq!(valid["items"], serde_json::json!([{"value":"�"}]));
 }
 
 #[test]

@@ -2,9 +2,10 @@
 use std::fs::{self, File};
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use heap_store::Database;
+use crate::backend::Database;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
@@ -18,7 +19,7 @@ pub struct Outcome {
     pub incomplete: bool,
 }
 
-pub fn run(cli: &Cli, cancelled: &AtomicBool) -> Result<Outcome> {
+pub fn run(cli: &Cli, cancelled: &Arc<AtomicBool>) -> Result<Outcome> {
     let directory = match &cli.catalog_dir {
         Some(path) => path.clone(),
         None => default_directory()?,
@@ -60,13 +61,15 @@ pub fn run(cli: &Cli, cancelled: &AtomicBool) -> Result<Outcome> {
             dump,
             delete_database,
         } => remove(&directory, dump, *delete_database)?,
-        Command::Query(args) => language_query(&directory, args)?,
+        Command::Query(args) => language_query(&directory, args, cancelled)?,
         command => {
             let (name, args) = builtin(command)?;
             let params = query_params(name, args)?;
             let path = resolve(&directory, &args.dump)?;
             let database = Database::open(&path).map_err(store_error)?;
-            database.query(name, &params).map_err(store_error)?
+            database
+                .query(name, &params, cancelled)
+                .map_err(store_error)?
         }
     };
     if cancelled.load(Ordering::Relaxed) {
@@ -135,7 +138,11 @@ fn query_params(name: &str, args: &QueryArgs) -> Result<Value> {
     Ok(params)
 }
 
-fn language_query(directory: &Path, args: &LanguageArgs) -> Result<Value> {
+fn language_query(
+    directory: &Path,
+    args: &LanguageArgs,
+    cancelled: &Arc<AtomicBool>,
+) -> Result<Value> {
     let query = if let Some(text) = &args.sql {
         heap_query::parse_sql(text)
     } else if let Some(text) = &args.oql {
@@ -158,6 +165,7 @@ fn language_query(directory: &Path, args: &LanguageArgs) -> Result<Value> {
             &query,
             &json!({"snapshot_index":args.snapshot,
         "include_weak":args.include_weak,"limit":args.limit,"offset":args.offset}),
+            Arc::clone(cancelled),
         )
         .map_err(store_error)
 }
@@ -216,9 +224,6 @@ struct TemporaryDatabase(PathBuf);
 impl Drop for TemporaryDatabase {
     fn drop(&mut self) {
         let _ = fs::remove_file(&self.0);
-        let mut wal = self.0.as_os_str().to_os_string();
-        wal.push(".wal");
-        let _ = fs::remove_file(PathBuf::from(wal));
     }
 }
 
@@ -269,7 +274,7 @@ fn import(
             .output
             .clone()
             .or_else(|| existing.as_ref().map(|e| e.database_path.clone()))
-            .unwrap_or_else(|| directory.join("dumps").join(format!("{id}.duckdb")));
+            .unwrap_or_else(|| directory.join("dumps").join(format!("{id}.heap")));
         (id, name, destination, existing)
     };
     let destination = absolute_output(&destination)?;
@@ -285,25 +290,11 @@ fn import(
         })?;
     }
     let temporary =
-        TemporaryDatabase(destination.with_file_name(format!(".import-{}.duckdb", Uuid::new_v4())));
+        TemporaryDatabase(destination.with_file_name(format!(".import-{}.heap", Uuid::new_v4())));
     if !quiet {
-        eprintln!("Parsing HPROF and constructing object graph");
+        eprintln!("Indexing HPROF into a self-contained native snapshot");
     }
-    let dump = heap_parser::parse_file_with_control(&source, &|| cancelled.load(Ordering::Relaxed))
-        .map_err(|error| {
-            if cancelled.load(Ordering::Relaxed) {
-                CliError::cancelled()
-            } else {
-                CliError::new("PARSE_ERROR", error.to_string(), 1)
-            }
-        })?;
-    if !quiet {
-        eprintln!(
-            "Analyzing and persisting {} snapshot(s)",
-            dump.snapshots.len()
-        );
-    }
-    let database = Database::create(&temporary.0, &source, &hash, &dump, &|| {
+    let database = Database::create(&temporary.0, &source, &hash, &|| {
         cancelled.load(Ordering::Relaxed)
     })
     .map_err(|error| {
@@ -314,7 +305,6 @@ fn import(
         }
     })?;
     drop(database);
-    drop(dump);
     if cancelled.load(Ordering::Relaxed) {
         return Err(CliError::cancelled());
     }
@@ -465,7 +455,7 @@ fn validate_reuse(entry: &Entry, args: &ImportArgs) -> Result<()> {
 }
 
 fn adjacent_temporary(path: &Path, purpose: &str) -> PathBuf {
-    path.with_file_name(format!(".heapdump-{purpose}-{}.duckdb", Uuid::new_v4()))
+    path.with_file_name(format!(".heapdump-{purpose}-{}.heap", Uuid::new_v4()))
 }
 
 fn rollback_error(

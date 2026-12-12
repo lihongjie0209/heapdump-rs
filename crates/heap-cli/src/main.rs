@@ -61,6 +61,11 @@ fn main() -> ExitCode {
             }
         }
         Err(error) => {
+            let error = if cancelled.load(Ordering::Relaxed) {
+                CliError::cancelled()
+            } else {
+                error
+            };
             let _ = output::failure(cli.format, &error);
             ExitCode::from(error.exit)
         }

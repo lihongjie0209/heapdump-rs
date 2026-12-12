@@ -9,8 +9,7 @@ name = "heapdump"
 path = "src/main.rs"
 
 [features]
-default = ["bundled"]
-bundled = ["heap-store/bundled"]
+default = []
 
 [dependencies]
 clap = { version = "4.6", features = ["derive"] }
@@ -18,12 +17,15 @@ ctrlc = "3.5"
 fs2 = "0.4"
 heap-model.workspace = true
 heap-parser.workspace = true
-heap-store.workspace = true
+heap-snapshot.workspace = true
+heap-query-exec.workspace = true
+heap-analyzer.workspace = true
 heap-query.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2 = "0.10"
 thiserror.workspace = true
+regex = "1"
 uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]
