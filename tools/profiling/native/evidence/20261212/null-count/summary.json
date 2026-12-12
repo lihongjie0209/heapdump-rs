@@ -1,0 +1,264 @@
+{
+  "folded_total_sampled_period_ns": 19613062875,
+  "raw_sample_records": 3903,
+  "lost_samples_perf_report": 0,
+  "top_self_period_weighted": [
+    {
+      "symbol": "[libc.so.6 <70d5bbb894ca>]",
+      "sampled_period_ns": 17326631000,
+      "sample_percent": 88.342
+    },
+    {
+      "symbol": "_ZN13heap_snapshot6reader12SnapshotFile7read_at17h4f9bb46e147f97dfE.llvm.12841712211598581122",
+      "sampled_period_ns": 673366750,
+      "sample_percent": 3.433
+    },
+    {
+      "symbol": "malloc",
+      "sampled_period_ns": 185929625,
+      "sample_percent": 0.948
+    },
+    {
+      "symbol": "[libc.so.6 <70d5bbb88a11>]",
+      "sampled_period_ns": 100502500,
+      "sample_percent": 0.512
+    },
+    {
+      "symbol": "heap_snapshot::reader::SnapshotView::object",
+      "sampled_period_ns": 50251250,
+      "sample_percent": 0.256
+    },
+    {
+      "symbol": "cfree",
+      "sampled_period_ns": 50251250,
+      "sample_percent": 0.256
+    },
+    {
+      "symbol": "<heap_cli::backend::query::NativeSource as heap_query_exec::api::QuerySource>::property",
+      "sampled_period_ns": 50251250,
+      "sample_percent": 0.256
+    },
+    {
+      "symbol": "[libc.so.6 <70d5bbaa99ad>]",
+      "sampled_period_ns": 45226125,
+      "sample_percent": 0.231
+    },
+    {
+      "symbol": "alloc::collections::btree::map::BTreeMap<K,V,A>::get",
+      "sampled_period_ns": 40201000,
+      "sample_percent": 0.205
+    },
+    {
+      "symbol": "alloc::vec::Vec<T,A>::push_mut",
+      "sampled_period_ns": 40201000,
+      "sample_percent": 0.205
+    },
+    {
+      "symbol": "_ZN5alloc11collections9vec_deque21VecDeque$LT$T$C$A$GT$9wrap_copy17h72157d434497335bE.llvm.15355869623479538419",
+      "sampled_period_ns": 35175875,
+      "sample_percent": 0.179
+    },
+    {
+      "symbol": "heap_snapshot::format::decode_object",
+      "sampled_period_ns": 35175875,
+      "sample_percent": 0.179
+    },
+    {
+      "symbol": "_RNvCsGIExRX8pES_7___rustc14___rust_dealloc",
+      "sampled_period_ns": 35175875,
+      "sample_percent": 0.179
+    },
+    {
+      "symbol": "[libc.so.6 <70d5bbaab0dd>]",
+      "sampled_period_ns": 30150750,
+      "sample_percent": 0.154
+    },
+    {
+      "symbol": "[libc.so.6 <70d5bbb88a00>]",
+      "sampled_period_ns": 30150750,
+      "sample_percent": 0.154
+    },
+    {
+      "symbol": "heap_query_exec::execute::Engine<S>::eval",
+      "sampled_period_ns": 30150750,
+      "sample_percent": 0.154
+    },
+    {
+      "symbol": "heap_snapshot::format::Section::at",
+      "sampled_period_ns": 30150750,
+      "sample_percent": 0.154
+    },
+    {
+      "symbol": "heap_query_exec::execute::execute",
+      "sampled_period_ns": 25125625,
+      "sample_percent": 0.128
+    },
+    {
+      "symbol": "_RNvMsf_NtNtNtCs27Vx93FoQ6z_4core3fmt3num3impy4__fmt",
+      "sampled_period_ns": 25125625,
+      "sample_percent": 0.128
+    },
+    {
+      "symbol": "<std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read",
+      "sampled_period_ns": 25125625,
+      "sample_percent": 0.128
+    },
+    {
+      "symbol": "[libc.so.6 <70d5bbb88bb3>]",
+      "sampled_period_ns": 20100500,
+      "sample_percent": 0.102
+    },
+    {
+      "symbol": "<alloc::collections::btree::map::IntoIter<K,V,A> as core::ops::drop::Drop>::drop",
+      "sampled_period_ns": 20100500,
+      "sample_percent": 0.102
+    },
+    {
+      "symbol": "heap_parser::compact::read_fields",
+      "sampled_period_ns": 20100500,
+      "sample_percent": 0.102
+    },
+    {
+      "symbol": "_RNvCsGIExRX8pES_7___rustc11___rdl_alloc",
+      "sampled_period_ns": 20100500,
+      "sample_percent": 0.102
+    },
+    {
+      "symbol": "_RNvCsGIExRX8pES_7___rustc12___rust_alloc",
+      "sampled_period_ns": 20100500,
+      "sample_percent": 0.102
+    }
+  ],
+  "top_inclusive_period_weighted": [
+    {
+      "symbol": "heapdump",
+      "sampled_period_ns": 19613062875,
+      "sample_percent": 100.0
+    },
+    {
+      "symbol": "_ZN3std2rt10lang_start28_$u7b$$u7b$closure$u7d$$u7d$17h447018ef24073765E.llvm.7109866240001759083",
+      "sampled_period_ns": 19603012625,
+      "sample_percent": 99.949
+    },
+    {
+      "symbol": "heapdump::main",
+      "sampled_period_ns": 19603012625,
+      "sample_percent": 99.949
+    },
+    {
+      "symbol": "heap_query_exec::execute::execute",
+      "sampled_period_ns": 19603012625,
+      "sample_percent": 99.949
+    },
+    {
+      "symbol": "heap_cli::app::run",
+      "sampled_period_ns": 19603012625,
+      "sample_percent": 99.949
+    },
+    {
+      "symbol": "[libc.so.6 <70d5bba2a1c9>]",
+      "sampled_period_ns": 19603012625,
+      "sample_percent": 99.949
+    },
+    {
+      "symbol": "main",
+      "sampled_period_ns": 19603012625,
+      "sample_percent": 99.949
+    },
+    {
+      "symbol": "std::sys::backtrace::__rust_begin_short_backtrace",
+      "sampled_period_ns": 19603012625,
+      "sample_percent": 99.949
+    },
+    {
+      "symbol": "_RNvNtCs75vJTIYSa2J_3std2rt19lang_start_internal",
+      "sampled_period_ns": 19603012625,
+      "sample_percent": 99.949
+    },
+    {
+      "symbol": "heap_cli::backend::query::execute",
+      "sampled_period_ns": 19603012625,
+      "sample_percent": 99.949
+    },
+    {
+      "symbol": "__libc_start_main",
+      "sampled_period_ns": 19592962375,
+      "sample_percent": 99.898
+    },
+    {
+      "symbol": "heap_query_exec::execute::Engine<S>::eval",
+      "sampled_period_ns": 19281404625,
+      "sample_percent": 98.309
+    },
+    {
+      "symbol": "_start",
+      "sampled_period_ns": 19246228750,
+      "sample_percent": 98.13
+    },
+    {
+      "symbol": "<heap_cli::backend::query::NativeSource as heap_query_exec::api::QuerySource>::property",
+      "sampled_period_ns": 19236178500,
+      "sample_percent": 98.078
+    },
+    {
+      "symbol": "heap_cli::backend::query::NativeSource::all_fields",
+      "sampled_period_ns": 18231153500,
+      "sample_percent": 92.954
+    },
+    {
+      "symbol": "heap_snapshot::reader::SnapshotView::field_values",
+      "sampled_period_ns": 18201002750,
+      "sample_percent": 92.8
+    },
+    {
+      "symbol": "heap_parser::compact::read_fields",
+      "sampled_period_ns": 18155776625,
+      "sample_percent": 92.57
+    },
+    {
+      "symbol": "heap_parser::reader::Reader<R>::u8",
+      "sampled_period_ns": 17572862125,
+      "sample_percent": 89.598
+    },
+    {
+      "symbol": "<std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read",
+      "sampled_period_ns": 17557786750,
+      "sample_percent": 89.521
+    },
+    {
+      "symbol": "[libc.so.6 <70d5bbb894ca>]",
+      "sampled_period_ns": 17326631000,
+      "sample_percent": 88.342
+    },
+    {
+      "symbol": "heap_snapshot::reader::SnapshotView::object",
+      "sampled_period_ns": 989949625,
+      "sample_percent": 5.047
+    },
+    {
+      "symbol": "_ZN13heap_snapshot6reader12SnapshotFile7read_at17h4f9bb46e147f97dfE.llvm.12841712211598581122",
+      "sampled_period_ns": 959798875,
+      "sample_percent": 4.894
+    },
+    {
+      "symbol": "heap_snapshot::reader::SnapshotView::find_object",
+      "sampled_period_ns": 879396875,
+      "sample_percent": 4.484
+    },
+    {
+      "symbol": "malloc",
+      "sampled_period_ns": 386934625,
+      "sample_percent": 1.973
+    },
+    {
+      "symbol": "[unknown <ffffffffffffffff>]",
+      "sampled_period_ns": 356783875,
+      "sample_percent": 1.819
+    }
+  ],
+  "notes": "CPU-clock folded weights are sampled period nanoseconds, not event counts. Each stack counts once per frame for inclusive; never sum inclusive percentages. Not wall-time shares.",
+  "flamegraph_repository": "https://github.com/brendangregg/FlameGraph",
+  "flamegraph_commit": "41fee1f99f9276008b7cd112fca19dc3ea84ac32",
+  "flamegraph_script_license": "CDDL-1.0 (script headers; docs/cddl1.txt)",
+  "perf_capture_log": "[ perf record: Woken up 63 times to write data ]\n[ perf record: Captured and wrote 31.436 MB /root/code/heapdump-rs-worktrees/cli-analyzer/tools/profiling/native/evidence/20261212/null-count/perf.data (3903 samples) ]\n"
+}

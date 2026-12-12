@@ -1,0 +1,524 @@
+ Percent |	Source code & Disassembly of heapdump for cpu-clock:u (4 samples, percent: local period)
+--------------------------------------------------------------------------------------------------------
+         :
+         :
+         :
+         : 3      Disassembly of section .text:
+         :
+         : 5      00000000005176f0 <heap_parser::compact::read_fields>:
+    0.00 :   5176f0: push   %rbp
+    0.00 :   5176f1: push   %r15
+    0.00 :   5176f3: push   %r14
+    0.00 :   5176f5: push   %r13
+    0.00 :   5176f7: push   %r12
+    0.00 :   5176f9: push   %rbx
+    0.00 :   5176fa: sub    $0x178,%rsp
+    0.00 :   517701: mov    %rdi,%rbx
+    0.00 :   517704: movzbl 0x4a(%r8),%r15d
+    0.00 :   517709: cmp    $0x2,%r15b
+    0.00 :   51770d: jae    517a7e <heap_parser::compact::read_fields+0x38e>
+    0.00 :   517713: mov    %r8,%r13
+    0.00 :   517716: mov    %rdx,%rbp
+    0.00 :   517719: mov    %rsi,%r14
+    0.00 :   51771c: mov    %rcx,0x8(%rsp)
+    0.00 :   517721: mov    %r9,0x18(%rsp)
+    0.00 :   517726: mov    0x8(%rsi),%rax
+    0.00 :   51772a: mov    0x8(%rax),%r12
+    0.00 :   51772e: movq   $0x0,0x10(%rsi)
+    0.00 :   517736: call   *0x133af4(%rip)        # 64b230 <_DYNAMIC+0x268>
+   25.00 :   51773c: mov    $0x100000,%edi
+    0.00 :   517741: mov    $0x1,%esi
+    0.00 :   517746: call   *0x133aec(%rip)        # 64b238 <_DYNAMIC+0x270>
+    0.00 :   51774c: test   %rax,%rax
+    0.00 :   51774f: je     51809e <heap_parser::compact::read_fields+0x9ae>
+    0.00 :   517755: xorps  %xmm0,%xmm0
+    0.00 :   517758: movups %xmm0,0xd8(%rsp)
+    0.00 :   517760: mov    %r14,0xf0(%rsp)
+    0.00 :   517768: movq   $0x0,0xb0(%rsp)
+    0.00 :   517774: mov    %r12,0xb8(%rsp)
+    0.00 :   51777c: mov    %r12,0xc0(%rsp)
+    0.00 :   517784: mov    %rax,0xc8(%rsp)
+    0.00 :   51778c: movq   $0x100000,0xd0(%rsp)
+    0.00 :   517798: movb   $0x0,0xe8(%rsp)
+    0.00 :   5177a0: mov    0x28(%r13),%r14
+    0.00 :   5177a4: lea    0x20(%rsp),%rdi
+    0.00 :   5177a9: lea    0xb0(%rsp),%rsi
+    0.00 :   5177b1: mov    %r14,%rdx
+    0.00 :   5177b4: call   5215a0 <heap_parser::reader::Reader<R>::seek>
+    0.00 :   5177b9: movabs $0x8000000000000004,%r12
+    0.00 :   5177c3: cmp    %r12,0x20(%rsp)
+    0.00 :   5177c8: jne    517d35 <heap_parser::compact::read_fields+0x645>
+    0.00 :   5177ce: lea    0x20(%rsp),%rdi
+    0.00 :   5177d3: lea    0xb0(%rsp),%rsi
+    0.00 :   5177db: call   520d50 <heap_parser::reader::Reader<R>::u8>
+    0.00 :   5177e0: mov    0x20(%rsp),%rcx
+    0.00 :   5177e5: movzbl 0x28(%rsp),%eax
+    0.00 :   5177ea: cmp    %r12,%rcx
+    0.00 :   5177ed: jne    517aa8 <heap_parser::compact::read_fields+0x3b8>
+    0.00 :   5177f3: test   %r15b,%r15b
+    0.00 :   5177f6: sete   %cl
+    0.00 :   5177f9: cmp    $0x20,%al
+    0.00 :   5177fb: setne  %dl
+    0.00 :   5177fe: test   %dl,%cl
+    0.00 :   517800: jne    517ac5 <heap_parser::compact::read_fields+0x3d5>
+    0.00 :   517806: cmp    $0x1,%r15b
+    0.00 :   51780a: setne  %cl
+    0.00 :   51780d: cmp    $0x21,%al
+    0.00 :   51780f: sete   %al
+    0.00 :   517812: or     %cl,%al
+    0.00 :   517814: je     517ac5 <heap_parser::compact::read_fields+0x3d5>
+    0.00 :   51781a: mov    0x20(%rbp),%ebp
+    0.00 :   51781d: lea    0x20(%rsp),%rdi
+    0.00 :   517822: lea    0xb0(%rsp),%rsi
+    0.00 :   51782a: mov    %ebp,%edx
+    0.00 :   51782c: call   520c80 <heap_parser::reader::Reader<R>::id>
+    0.00 :   517831: mov    0x20(%rsp),%rcx
+    0.00 :   517836: mov    0x28(%rsp),%rax
+    0.00 :   51783b: cmp    %r12,%rcx
+    0.00 :   51783e: jne    517b26 <heap_parser::compact::read_fields+0x436>
+    0.00 :   517844: cmp    0x20(%r13),%rax
+    0.00 :   517848: jne    517b3b <heap_parser::compact::read_fields+0x44b>
+    0.00 :   51784e: mov    0x1b0(%rsp),%rax
+    0.00 :   517856: mov    %rax,0x88(%rsp)
+    0.00 :   51785e: test   %r15b,%r15b
+    0.00 :   517861: je     517b95 <heap_parser::compact::read_fields+0x4a5>
+    0.00 :   517867: lea    0x20(%rsp),%rdi
+    0.00 :   51786c: lea    0xb0(%rsp),%rsi
+    0.00 :   517874: call   521180 <heap_parser::reader::Reader<R>::u32>
+    0.00 :   517879: mov    0x20(%rsp),%rax
+    0.00 :   51787e: cmp    %r12,%rax
+    0.00 :   517881: jne    517c32 <heap_parser::compact::read_fields+0x542>
+    0.00 :   517887: lea    0x20(%rsp),%rdi
+    0.00 :   51788c: lea    0xb0(%rsp),%rsi
+    0.00 :   517894: mov    %ebp,%edx
+    0.00 :   517896: call   520c80 <heap_parser::reader::Reader<R>::id>
+    0.00 :   51789b: mov    0x20(%rsp),%rax
+    0.00 :   5178a0: mov    0x28(%rsp),%r15
+    0.00 :   5178a5: cmp    %r12,%rax
+    0.00 :   5178a8: jne    517ca3 <heap_parser::compact::read_fields+0x5b3>
+    0.00 :   5178ae: mov    %r15,0x128(%rsp)
+    0.00 :   5178b6: lea    0x20(%rsp),%rdi
+    0.00 :   5178bb: lea    0xb0(%rsp),%rsi
+    0.00 :   5178c3: call   521180 <heap_parser::reader::Reader<R>::u32>
+    0.00 :   5178c8: mov    0x20(%rsp),%rax
+    0.00 :   5178cd: mov    0x28(%rsp),%edx
+    0.00 :   5178d1: cmp    %r12,%rax
+    0.00 :   5178d4: jne    517cb8 <heap_parser::compact::read_fields+0x5c8>
+    0.00 :   5178da: cmpl   $0x1,0x0(%r13)
+    0.00 :   5178df: jne    517cd0 <heap_parser::compact::read_fields+0x5e0>
+    0.00 :   5178e5: cmp    %r15,0x8(%r13)
+    0.00 :   5178e9: jne    517cd0 <heap_parser::compact::read_fields+0x5e0>
+    0.00 :   5178ef: mov    0x30(%r13),%rax
+    0.00 :   5178f3: cmp    0xb0(%rsp),%rax
+    0.00 :   5178fb: jne    517cd0 <heap_parser::compact::read_fields+0x5e0>
+    0.00 :   517901: cmp    %rdx,0x38(%r13)
+    0.00 :   517905: jne    517cd0 <heap_parser::compact::read_fields+0x5e0>
+    0.00 :   51790b: mov    %rax,%r13
+    0.00 :   51790e: mov    %rdx,0x10(%rsp)
+    0.00 :   517913: mov    0x8(%rsp),%rdi
+    0.00 :   517918: add    $0x48,%rdi
+    0.00 :   51791c: lea    0x128(%rsp),%rsi
+    0.00 :   517924: call   522c00 <alloc::collections::btree::map::BTreeMap<K,V,A>::get>
+    0.00 :   517929: mov    %rax,%r15
+    0.00 :   51792c: test   %rax,%rax
+    0.00 :   51792f: je     517dde <heap_parser::compact::read_fields+0x6ee>
+    0.00 :   517935: mov    0x10(%r15),%rcx
+    0.00 :   517939: mov    %rcx,0x8(%rsp)
+    0.00 :   51793e: cmp    %rcx,0x18(%rsp)
+    0.00 :   517943: ja     517bf9 <heap_parser::compact::read_fields+0x509>
+    0.00 :   517949: add    0x10(%rsp),%r13
+    0.00 :   51794e: jb     5180be <heap_parser::compact::read_fields+0x9ce>
+    0.00 :   517954: lea    0xf8(%rsp),%rdi
+    0.00 :   51795c: lea    0xb0(%rsp),%rsi
+    0.00 :   517964: mov    %r13,%rdx
+    0.00 :   517967: call   521840 <heap_parser::reader::Reader<R>::set_limit>
+    0.00 :   51796c: cmp    %r12,0xf8(%rsp)
+    0.00 :   517974: jne    517df0 <heap_parser::compact::read_fields+0x700>
+    0.00 :   51797a: mov    0x8(%r15),%rax
+    0.00 :   51797e: mov    %rax,0x10(%rsp)
+    0.00 :   517983: mov    0x8(%rsp),%rax
+    0.00 :   517988: lea    0x0(,%rax,8),%rax
+    0.00 :   517990: lea    (%rax,%rax,4),%rax
+    0.00 :   517994: mov    %rax,0xa8(%rsp)
+    0.00 :   51799c: cmpq   $0x0,0x18(%rsp)
+    0.00 :   5179a2: je     517e05 <heap_parser::compact::read_fields+0x715>
+    0.00 :   5179a8: mov    0xa8(%rsp),%r14
+    0.00 :   5179b0: mov    0x18(%rsp),%r13
+    0.00 :   5179b5: mov    0x10(%rsp),%r15
+    0.00 :   5179ba: test   %r14,%r14
+    0.00 :   5179bd: je     517a16 <heap_parser::compact::read_fields+0x326>
+    0.00 :   5179bf: mov    0x20(%r15),%esi
+    0.00 :   5179c3: lea    0x20(%rsp),%rdi
+    0.00 :   5179c8: mov    %ebp,%edx
+    0.00 :   5179ca: call   *0x135b30(%rip)        # 64d500 <_DYNAMIC+0x2538>
+    0.00 :   5179d0: mov    0x20(%rsp),%rax
+    0.00 :   5179d5: mov    0x28(%rsp),%rdx
+    0.00 :   5179da: cmp    %r12,%rax
+    0.00 :   5179dd: jne    518069 <heap_parser::compact::read_fields+0x979>
+    0.00 :   5179e3: lea    0xf8(%rsp),%rdi
+    0.00 :   5179eb: lea    0xb0(%rsp),%rsi
+    0.00 :   5179f3: call   5217b0 <heap_parser::reader::Reader<R>::skip>
+    0.00 :   5179f8: cmp    %r12,0xf8(%rsp)
+    0.00 :   517a00: jne    517df0 <heap_parser::compact::read_fields+0x700>
+    0.00 :   517a06: dec    %r13
+    0.00 :   517a09: add    $0x28,%r15
+    0.00 :   517a0d: add    $0xffffffffffffffd8,%r14
+    0.00 :   517a11: test   %r13,%r13
+    0.00 :   517a14: jne    5179ba <heap_parser::compact::read_fields+0x2ca>
+    0.00 :   517a16: movq   $0x0,0x70(%rsp)
+    0.00 :   517a1f: movq   $0x8,0x78(%rsp)
+    0.00 :   517a28: movq   $0x0,0x80(%rsp)
+    0.00 :   517a34: cmpq   $0x0,0x1b0(%rsp)
+    0.00 :   517a3d: setne  %al
+    0.00 :   517a40: mov    0x8(%rsp),%rcx
+    0.00 :   517a45: cmp    %rcx,0x18(%rsp)
+    0.00 :   517a4a: setb   %cl
+    0.00 :   517a4d: test   %cl,%al
+    0.00 :   517a4f: je     518043 <heap_parser::compact::read_fields+0x953>
+    0.00 :   517a55: lea    0x100(%rsp),%r13
+    0.00 :   517a5d: lea    0x40(%rsp),%rax
+    0.00 :   517a62: mov    %rax,0x8(%rsp)
+    0.00 :   517a67: mov    0x18(%rsp),%rax
+    0.00 :   517a6c: lea    (%rax,%rax,4),%rax
+    0.00 :   517a70: mov    0x10(%rsp),%rcx
+    0.00 :   517a75: lea    (%rcx,%rax,8),%r14
+    0.00 :   517a79: jmp    517e55 <heap_parser::compact::read_fields+0x765>
+    0.00 :   517a7e: movq   $0x0,0x8(%rbx)
+    0.00 :   517a86: movq   $0x8,0x10(%rbx)
+    0.00 :   517a8e: movq   $0x0,0x18(%rbx)
+    0.00 :   517a96: movabs $0x8000000000000004,%rax
+    0.00 :   517aa0: mov    %rax,(%rbx)
+    0.00 :   517aa3: jmp    517d66 <heap_parser::compact::read_fields+0x676>
+    0.00 :   517aa8: mov    0x38(%rsp),%rdx
+    0.00 :   517aad: mov    %rdx,0x18(%rbx)
+    0.00 :   517ab1: movups 0x29(%rsp),%xmm0
+    0.00 :   517ab6: movups %xmm0,0x9(%rbx)
+    0.00 :   517aba: mov    %rcx,(%rbx)
+    0.00 :   517abd: mov    %al,0x8(%rbx)
+    0.00 :   517ac0: jmp    517d46 <heap_parser::compact::read_fields+0x656>
+    0.00 :   517ac5: call   *0x133765(%rip)        # 64b230 <_DYNAMIC+0x268>
+    0.00 :   517acb: mov    $0x29,%r15d
+    0.00 :   517ad1: mov    $0x29,%edi
+    0.00 :   517ad6: mov    $0x1,%esi
+    0.00 :   517adb: call   *0x133757(%rip)        # 64b238 <_DYNAMIC+0x270>
+    0.00 :   517ae1: test   %rax,%rax
+    0.00 :   517ae4: je     5180ae <heap_parser::compact::read_fields+0x9be>
+    0.00 :   517aea: movups -0x40c1f7(%rip),%xmm0        # 10b8fa <anon.862f0f435a70e53cdca94ffc87f9b604.5.llvm.17223694009170694069+0x172>
+    0.00 :   517af1: movups %xmm0,0x19(%rax)
+    0.00 :   517af5: movups -0x40c20b(%rip),%xmm0        # 10b8f1 <anon.862f0f435a70e53cdca94ffc87f9b604.5.llvm.17223694009170694069+0x169>
+    0.00 :   517afc: movups %xmm0,0x10(%rax)
+    0.00 :   517b00: movups -0x40c226(%rip),%xmm0        # 10b8e1 <anon.862f0f435a70e53cdca94ffc87f9b604.5.llvm.17223694009170694069+0x159>
+    0.00 :   517b07: movups %xmm0,(%rax)
+    0.00 :   517b0a: movq   $0x29,(%rbx)
+    0.00 :   517b11: mov    %rax,0x8(%rbx)
+    0.00 :   517b15: movq   $0x29,0x10(%rbx)
+    0.00 :   517b1d: mov    %r14,0x18(%rbx)
+    0.00 :   517b21: jmp    517d46 <heap_parser::compact::read_fields+0x656>
+    0.00 :   517b26: movups 0x30(%rsp),%xmm0
+    0.00 :   517b2b: movups %xmm0,0x10(%rbx)
+    0.00 :   517b2f: mov    %rcx,(%rbx)
+    0.00 :   517b32: mov    %rax,0x8(%rbx)
+    0.00 :   517b36: jmp    517d46 <heap_parser::compact::read_fields+0x656>
+    0.00 :   517b3b: call   *0x1336ef(%rip)        # 64b230 <_DYNAMIC+0x268>
+    0.00 :   517b41: mov    $0x30,%r15d
+    0.00 :   517b47: mov    $0x30,%edi
+    0.00 :   517b4c: mov    $0x1,%esi
+    0.00 :   517b51: call   *0x1336e1(%rip)        # 64b238 <_DYNAMIC+0x270>
+    0.00 :   517b57: test   %rax,%rax
+    0.00 :   517b5a: je     5180ae <heap_parser::compact::read_fields+0x9be>
+    0.00 :   517b60: movups -0x40c1dd(%rip),%xmm0        # 10b98a <anon.862f0f435a70e53cdca94ffc87f9b604.5.llvm.17223694009170694069+0x202>
+    0.00 :   517b67: movups %xmm0,0x20(%rax)
+    0.00 :   517b6b: movups -0x40c1f8(%rip),%xmm0        # 10b97a <anon.862f0f435a70e53cdca94ffc87f9b604.5.llvm.17223694009170694069+0x1f2>
+    0.00 :   517b72: movups %xmm0,0x10(%rax)
+    0.00 :   517b76: movups -0x40c213(%rip),%xmm0        # 10b96a <anon.862f0f435a70e53cdca94ffc87f9b604.5.llvm.17223694009170694069+0x1e2>
+    0.00 :   517b7d: movups %xmm0,(%rax)
+    0.00 :   517b80: movq   $0x30,(%rbx)
+    0.00 :   517b87: mov    %rax,0x8(%rbx)
+    0.00 :   517b8b: movq   $0x30,0x10(%rbx)
+    0.00 :   517b93: jmp    517b1d <heap_parser::compact::read_fields+0x42d>
+    0.00 :   517b95: cmp    %r14,0x30(%r13)
+    0.00 :   517b99: jne    517c51 <heap_parser::compact::read_fields+0x561>
+    0.00 :   517b9f: mov    0x38(%r13),%rdx
+    0.00 :   517ba3: add    %r14,%rdx
+    0.00 :   517ba6: jb     51807e <heap_parser::compact::read_fields+0x98e>
+    0.00 :   517bac: lea    0x20(%rsp),%rdi
+    0.00 :   517bb1: lea    0xb0(%rsp),%rsi
+    0.00 :   517bb9: call   521840 <heap_parser::reader::Reader<R>::set_limit>
+    0.00 :   517bbe: cmp    %r12,0x20(%rsp)
+    0.00 :   517bc3: jne    517d35 <heap_parser::compact::read_fields+0x645>
+    0.00 :   517bc9: add    $0x20,%r13
+    0.00 :   517bcd: mov    0x8(%rsp),%rdi
+    0.00 :   517bd2: add    $0x30,%rdi
+    0.00 :   517bd6: mov    %r13,%rsi
+    0.00 :   517bd9: call   522c90 <alloc::collections::btree::map::BTreeMap<K,V,A>::get>
+    0.00 :   517bde: test   %rax,%rax
+    0.00 :   517be1: je     517d28 <heap_parser::compact::read_fields+0x638>
+    0.00 :   517be7: mov    0x40(%rax),%rcx
+    0.00 :   517beb: mov    0x18(%rsp),%rdx
+    0.00 :   517bf0: cmp    %rcx,%rdx
+    0.00 :   517bf3: jbe    517d7b <heap_parser::compact::read_fields+0x68b>
+    0.00 :   517bf9: call   *0x133631(%rip)        # 64b230 <_DYNAMIC+0x268>
+    0.00 :   517bff: mov    $0x1f,%r15d
+    0.00 :   517c05: mov    $0x1f,%edi
+    0.00 :   517c0a: mov    $0x1,%esi
+    0.00 :   517c0f: call   *0x133623(%rip)        # 64b238 <_DYNAMIC+0x270>
+    0.00 :   517c15: test   %rax,%rax
+    0.00 :   517c18: je     5180ae <heap_parser::compact::read_fields+0x9be>
+    0.00 :   517c1e: movups -0x40c30c(%rip),%xmm0        # 10b919 <anon.862f0f435a70e53cdca94ffc87f9b604.5.llvm.17223694009170694069+0x191>
+    0.00 :   517c25: movups %xmm0,0xf(%rax)
+    0.00 :   517c29: movups -0x40c326(%rip),%xmm0        # 10b90a <anon.862f0f435a70e53cdca94ffc87f9b604.5.llvm.17223694009170694069+0x182>
+    0.00 :   517c30: jmp    517c88 <heap_parser::compact::read_fields+0x598>
+    0.00 :   517c32: mov    0x28(%rsp),%ecx
+    0.00 :   517c36: mov    0x3c(%rsp),%edx
+    0.00 :   517c3a: mov    %edx,0x1c(%rbx)
+    0.00 :   517c3d: movups 0x2c(%rsp),%xmm0
+    0.00 :   517c42: movups %xmm0,0xc(%rbx)
+    0.00 :   517c46: mov    %rax,(%rbx)
+    0.00 :   517c49: mov    %ecx,0x8(%rbx)
+    0.00 :   517c4c: jmp    517d46 <heap_parser::compact::read_fields+0x656>
+    0.00 :   517c51: call   *0x1335d9(%rip)        # 64b230 <_DYNAMIC+0x268>
+    0.00 :   517c57: mov    $0x1f,%r15d
+    0.00 :   517c5d: mov    $0x1f,%edi
+    0.00 :   517c62: mov    $0x1,%esi
+    0.00 :   517c67: call   *0x1335cb(%rip)        # 64b238 <_DYNAMIC+0x270>
+    0.00 :   517c6d: test   %rax,%rax
+    0.00 :   517c70: je     5180ae <heap_parser::compact::read_fields+0x9be>
+    0.00 :   517c76: movups -0x40c345(%rip),%xmm0        # 10b938 <anon.862f0f435a70e53cdca94ffc87f9b604.5.llvm.17223694009170694069+0x1b0>
+    0.00 :   517c7d: movups %xmm0,0xf(%rax)
+    0.00 :   517c81: movups -0x40c35f(%rip),%xmm0        # 10b929 <anon.862f0f435a70e53cdca94ffc87f9b604.5.llvm.17223694009170694069+0x1a1>
+    0.00 :   517c88: movups %xmm0,(%rax)
+    0.00 :   517c8b: movq   $0x1f,(%rbx)
+    0.00 :   517c92: mov    %rax,0x8(%rbx)
+    0.00 :   517c96: movq   $0x1f,0x10(%rbx)
+    0.00 :   517c9e: jmp    517b1d <heap_parser::compact::read_fields+0x42d>
+    0.00 :   517ca3: movups 0x30(%rsp),%xmm0
+    0.00 :   517ca8: movups %xmm0,0x10(%rbx)
+    0.00 :   517cac: mov    %rax,(%rbx)
+    0.00 :   517caf: mov    %r15,0x8(%rbx)
+    0.00 :   517cb3: jmp    517d46 <heap_parser::compact::read_fields+0x656>
+    0.00 :   517cb8: mov    0x3c(%rsp),%ecx
+    0.00 :   517cbc: mov    %ecx,0x1c(%rbx)
+    0.00 :   517cbf: movups 0x2c(%rsp),%xmm0
+    0.00 :   517cc4: movups %xmm0,0xc(%rbx)
+    0.00 :   517cc8: mov    %rax,(%rbx)
+    0.00 :   517ccb: mov    %edx,0x8(%rbx)
+    0.00 :   517cce: jmp    517d46 <heap_parser::compact::read_fields+0x656>
+    0.00 :   517cd0: call   *0x13355a(%rip)        # 64b230 <_DYNAMIC+0x268>
+    0.00 :   517cd6: mov    $0x22,%r15d
+    0.00 :   517cdc: mov    $0x22,%edi
+    0.00 :   517ce1: mov    $0x1,%esi
+    0.00 :   517ce6: call   *0x13354c(%rip)        # 64b238 <_DYNAMIC+0x270>
+    0.00 :   517cec: test   %rax,%rax
+    0.00 :   517cef: je     5180ae <heap_parser::compact::read_fields+0x9be>
+    0.00 :   517cf5: movups -0x40c3a4(%rip),%xmm0        # 10b958 <anon.862f0f435a70e53cdca94ffc87f9b604.5.llvm.17223694009170694069+0x1d0>
+    0.00 :   517cfc: movups %xmm0,0x10(%rax)
+    0.00 :   517d00: movups -0x40c3bf(%rip),%xmm0        # 10b948 <anon.862f0f435a70e53cdca94ffc87f9b604.5.llvm.17223694009170694069+0x1c0>
+    0.00 :   517d07: movups %xmm0,(%rax)
+    0.00 :   517d0a: movw   $0x6863,0x20(%rax)
+    0.00 :   517d10: movq   $0x22,(%rbx)
+    0.00 :   517d17: mov    %rax,0x8(%rbx)
+    0.00 :   517d1b: movq   $0x22,0x10(%rbx)
+    0.00 :   517d23: jmp    517b1d <heap_parser::compact::read_fields+0x42d>
+    0.00 :   517d28: lea    0x20(%rsp),%rdi
+    0.00 :   517d2d: mov    %r14,%rsi
+    0.00 :   517d30: call   5181b0 <heap_parser::compact::read_fields::{{closure}}>
+    0.00 :   517d35: movups 0x20(%rsp),%xmm0
+    0.00 :   517d3a: movups 0x30(%rsp),%xmm1
+    0.00 :   517d3f: movups %xmm1,0x10(%rbx)
+    0.00 :   517d43: movups %xmm0,(%rbx)
+    0.00 :   517d46: mov    0xd0(%rsp),%rsi
+    0.00 :   517d4e: test   %rsi,%rsi
+    0.00 :   517d51: je     517d66 <heap_parser::compact::read_fields+0x676>
+    0.00 :   517d53: mov    0xc8(%rsp),%rdi
+    0.00 :   517d5b: mov    $0x1,%edx
+    0.00 :   517d60: call   *0x1334e2(%rip)        # 64b248 <_DYNAMIC+0x280>
+    0.00 :   517d66: mov    %rbx,%rax
+    0.00 :   517d69: add    $0x178,%rsp
+    0.00 :   517d70: pop    %rbx
+    0.00 :   517d71: pop    %r12
+    0.00 :   517d73: pop    %r13
+    0.00 :   517d75: pop    %r14
+    0.00 :   517d77: pop    %r15
+    0.00 :   517d79: pop    %rbp
+    0.00 :   517d7a: ret
+    0.00 :   517d7b: mov    0x38(%rax),%rax
+    0.00 :   517d7f: lea    (%rcx,%rcx,4),%rcx
+    0.00 :   517d83: shl    $0x4,%rcx
+    0.00 :   517d87: add    %rax,%rcx
+    0.00 :   517d8a: mov    %rax,0x158(%rsp)
+    0.00 :   517d92: mov    %rcx,0x160(%rsp)
+    0.00 :   517d9a: mov    %rdx,0x168(%rsp)
+    0.00 :   517da2: mov    0x1b0(%rsp),%rax
+    0.00 :   517daa: mov    %rax,0x170(%rsp)
+    0.00 :   517db2: lea    0x20(%rsp),%rdi
+    0.00 :   517db7: lea    0x158(%rsp),%rsi
+    0.00 :   517dbf: call   50cf30 <<alloc::vec::Vec<T> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<T,I>>::from_iter>
+    0.00 :   517dc4: mov    0x30(%rsp),%rax
+    0.00 :   517dc9: mov    %rax,0x18(%rbx)
+    0.00 :   517dcd: movups 0x20(%rsp),%xmm0
+    0.00 :   517dd2: movups %xmm0,0x8(%rbx)
+    0.00 :   517dd6: mov    %r12,(%rbx)
+    0.00 :   517dd9: jmp    517d46 <heap_parser::compact::read_fields+0x656>
+    0.00 :   517dde: lea    0x20(%rsp),%rdi
+    0.00 :   517de3: mov    %r14,%rsi
+    0.00 :   517de6: call   518220 <heap_parser::compact::read_fields::{{closure}}>
+    0.00 :   517deb: jmp    517d35 <heap_parser::compact::read_fields+0x645>
+    0.00 :   517df0: movups 0xf8(%rsp),%xmm0
+    0.00 :   517df8: movups 0x108(%rsp),%xmm1
+    0.00 :   517e00: jmp    517d3f <heap_parser::compact::read_fields+0x64f>
+    0.00 :   517e05: movq   $0x0,0x70(%rsp)
+    0.00 :   517e0e: movq   $0x8,0x78(%rsp)
+    0.00 :   517e17: movq   $0x0,0x80(%rsp)
+    0.00 :   517e23: cmpq   $0x0,0x1b0(%rsp)
+    0.00 :   517e2c: je     518043 <heap_parser::compact::read_fields+0x953>
+    0.00 :   517e32: cmpq   $0x0,0x8(%rsp)
+    0.00 :   517e38: je     518043 <heap_parser::compact::read_fields+0x953>
+    0.00 :   517e3e: lea    0x100(%rsp),%r13
+    0.00 :   517e46: lea    0x40(%rsp),%rax
+    0.00 :   517e4b: mov    %rax,0x8(%rsp)
+    0.00 :   517e50: mov    0x10(%rsp),%r14
+    0.00 :   517e55: lea    0x90(%rsp),%rdi
+    0.00 :   517e5d: mov    %r14,%rsi
+    0.00 :   517e60: call   *0x1335b2(%rip)        # 64b418 <_DYNAMIC+0x450>
+    0.00 :   517e66: mov    0x18(%r14),%r15
+    0.00 :   517e6a: mov    0x20(%r14),%edx
+    0.00 :   517e6e: lea    0xf8(%rsp),%rdi
+    0.00 :   517e76: lea    0xb0(%rsp),%rsi
+    0.00 :   517e7e: mov    %ebp,%ecx
+    0.00 :   517e80: call   51fa60 <heap_parser::read_value>
+    0.00 :   517e85: mov    0xf8(%rsp),%rax
+    0.00 :   517e8d: lea    -0x4(%r12),%rcx
+    0.00 :   517e92: cmp    %rcx,%rax
+    0.00 :   517e95: jne    517ee7 <heap_parser::compact::read_fields+0x7f7>
+    0.00 :   517e97: movups 0x0(%r13),%xmm0
+    0.00 :   517e9c: movups 0x10(%r13),%xmm1
+    0.00 :   517ea1: movaps %xmm1,0x140(%rsp)
+    0.00 :   517ea9: movaps %xmm0,0x130(%rsp)
+    0.00 :   517eb1: movups %xmm1,0x10(%rbx)
+    0.00 :   517eb5: movups %xmm0,(%rbx)
+    0.00 :   517eb8: mov    0x90(%rsp),%rsi
+    0.00 :   517ec0: test   %rsi,%rsi
+    0.00 :   517ec3: je     517ed8 <heap_parser::compact::read_fields+0x7e8>
+    0.00 :   517ec5: mov    0x98(%rsp),%rdi
+    0.00 :   517ecd: mov    $0x1,%edx
+    0.00 :   517ed2: call   *0x133370(%rip)        # 64b248 <_DYNAMIC+0x280>
+    0.00 :   517ed8: lea    0x70(%rsp),%rdi
+    0.00 :   517edd: call   519a10 <core::ptr::drop_in_place<alloc::vec::Vec<heap_model::FieldValue>>>
+    0.00 :   517ee2: jmp    517d46 <heap_parser::compact::read_fields+0x656>
+    0.00 :   517ee7: mov    0x120(%rsp),%rcx
+    0.00 :   517eef: movups 0x0(%r13),%xmm0
+    0.00 :   517ef4: movups 0x10(%r13),%xmm1
+    0.00 :   517ef9: movaps %xmm0,0x130(%rsp)
+    0.00 :   517f01: movaps %xmm1,0x140(%rsp)
+    0.00 :   517f09: movups 0x90(%rsp),%xmm2
+    0.00 :   517f11: movaps %xmm2,0x20(%rsp)
+    0.00 :   517f16: mov    0xa0(%rsp),%rdx
+    0.00 :   517f1e: mov    %rdx,0x30(%rsp)
+    0.00 :   517f23: mov    %r15,0x68(%rsp)
+    0.00 :   517f28: mov    %rax,0x38(%rsp)
+    0.00 :   517f2d: mov    0x8(%rsp),%rax
+    0.00 :   517f32: movups %xmm1,0x10(%rax)
+    0.00 :   517f36: movups %xmm0,(%rax)
+    0.00 :   517f39: mov    %rcx,0x60(%rsp)
+    0.00 :   517f3e: lea    0x70(%rsp),%rdi
+    0.00 :   517f43: lea    0x20(%rsp),%rsi
+    0.00 :   517f48: call   519d50 <alloc::vec::Vec<T,A>::push_mut>
+    0.00 :   517f4d: decq   0x88(%rsp)
+    0.00 :   517f55: je     518043 <heap_parser::compact::read_fields+0x953>
+    0.00 :   517f5b: mov    0xa8(%rsp),%rax
+    0.00 :   517f63: add    %rax,0x10(%rsp)
+    0.00 :   517f68: add    $0x28,%r14
+    0.00 :   517f6c: cmp    0x10(%rsp),%r14
+    0.00 :   517f71: je     518043 <heap_parser::compact::read_fields+0x953>
+    0.00 :   517f77: lea    0x90(%rsp),%rdi
+    0.00 :   517f7f: mov    %r14,%rsi
+    0.00 :   517f82: call   *0x133490(%rip)        # 64b418 <_DYNAMIC+0x450>
+    0.00 :   517f88: mov    0x18(%r14),%r15
+    0.00 :   517f8c: mov    0x20(%r14),%edx
+   50.00 :   517f90: lea    0xf8(%rsp),%rdi
+    0.00 :   517f98: lea    0xb0(%rsp),%rsi
+    0.00 :   517fa0: mov    %ebp,%ecx
+    0.00 :   517fa2: call   51fa60 <heap_parser::read_value>
+    0.00 :   517fa7: mov    0xf8(%rsp),%rax
+    0.00 :   517faf: lea    -0x4(%r12),%rcx
+    0.00 :   517fb4: cmp    %rcx,%rax
+    0.00 :   517fb7: je     517e97 <heap_parser::compact::read_fields+0x7a7>
+    0.00 :   517fbd: mov    0x120(%rsp),%rcx
+    0.00 :   517fc5: movups 0x0(%r13),%xmm0
+   25.00 :   517fca: movups 0x10(%r13),%xmm1
+    0.00 :   517fcf: movaps %xmm0,0x130(%rsp)
+    0.00 :   517fd7: movaps %xmm1,0x140(%rsp)
+    0.00 :   517fdf: movups 0x90(%rsp),%xmm2
+    0.00 :   517fe7: movaps %xmm2,0x20(%rsp)
+    0.00 :   517fec: mov    0xa0(%rsp),%rdx
+    0.00 :   517ff4: mov    %rdx,0x30(%rsp)
+    0.00 :   517ff9: mov    %r15,0x68(%rsp)
+    0.00 :   517ffe: mov    %rax,0x38(%rsp)
+    0.00 :   518003: mov    0x8(%rsp),%rax
+    0.00 :   518008: movups %xmm1,0x10(%rax)
+    0.00 :   51800c: movups %xmm0,(%rax)
+    0.00 :   51800f: mov    %rcx,0x60(%rsp)
+    0.00 :   518014: lea    0x70(%rsp),%rdi
+    0.00 :   518019: lea    0x20(%rsp),%rsi
+    0.00 :   51801e: call   519d50 <alloc::vec::Vec<T,A>::push_mut>
+    0.00 :   518023: mov    0x88(%rsp),%rax
+    0.00 :   51802b: dec    %rax
+    0.00 :   51802e: add    $0x28,%r14
+    0.00 :   518032: mov    %rax,0x88(%rsp)
+    0.00 :   51803a: test   %rax,%rax
+    0.00 :   51803d: jne    517f6c <heap_parser::compact::read_fields+0x87c>
+    0.00 :   518043: mov    0x80(%rsp),%rax
+    0.00 :   51804b: mov    %rax,0x18(%rbx)
+    0.00 :   51804f: mov    0x70(%rsp),%rax
+    0.00 :   518054: mov    %rax,0x8(%rbx)
+    0.00 :   518058: mov    0x78(%rsp),%rax
+    0.00 :   51805d: mov    %rax,0x10(%rbx)
+    0.00 :   518061: mov    %r12,(%rbx)
+    0.00 :   518064: jmp    517d46 <heap_parser::compact::read_fields+0x656>
+    0.00 :   518069: movups 0x30(%rsp),%xmm0
+    0.00 :   51806e: movups %xmm0,0x10(%rbx)
+    0.00 :   518072: mov    %rax,(%rbx)
+    0.00 :   518075: mov    %rdx,0x8(%rbx)
+    0.00 :   518079: jmp    517d46 <heap_parser::compact::read_fields+0x656>
+    0.00 :   51807e: lea    0x20(%rsp),%rdi
+    0.00 :   518083: mov    %r14,%rsi
+    0.00 :   518086: call   518290 <heap_parser::compact::read_fields::{{closure}}>
+    0.00 :   51808b: movaps 0x30(%rsp),%xmm0
+    0.00 :   518090: movups %xmm0,0x10(%rbx)
+    0.00 :   518094: movaps 0x20(%rsp),%xmm0
+    0.00 :   518099: jmp    517d43 <heap_parser::compact::read_fields+0x653>
+    0.00 :   51809e: mov    $0x1,%edi
+    0.00 :   5180a3: mov    $0x100000,%esi
+    0.00 :   5180a8: call   *0x1331a2(%rip)        # 64b250 <_DYNAMIC+0x288>
+    0.00 :   5180ae: mov    $0x1,%edi
+    0.00 :   5180b3: mov    %r15,%rsi
+    0.00 :   5180b6: call   *0x133194(%rip)        # 64b250 <_DYNAMIC+0x288>
+    0.00 :   5180bc: ud2
+    0.00 :   5180be: lea    0x20(%rsp),%rdi
+    0.00 :   5180c3: mov    %r14,%rsi
+    0.00 :   5180c6: call   518140 <heap_parser::compact::read_fields::{{closure}}>
+    0.00 :   5180cb: jmp    51808b <heap_parser::compact::read_fields+0x99b>
+    0.00 :   5180cd: jmp    5180d1 <heap_parser::compact::read_fields+0x9e1>
+    0.00 :   5180cf: jmp    5180f6 <heap_parser::compact::read_fields+0xa06>
+    0.00 :   5180d1: mov    %rax,%rbx
+    0.00 :   5180d4: mov    0x90(%rsp),%rsi
+    0.00 :   5180dc: test   %rsi,%rsi
+    0.00 :   5180df: je     5180f9 <heap_parser::compact::read_fields+0xa09>
+    0.00 :   5180e1: mov    0x98(%rsp),%rdi
+    0.00 :   5180e9: mov    $0x1,%edx
+    0.00 :   5180ee: call   *0x133154(%rip)        # 64b248 <_DYNAMIC+0x280>
+    0.00 :   5180f4: jmp    5180f9 <heap_parser::compact::read_fields+0xa09>
+    0.00 :   5180f6: mov    %rax,%rbx
+    0.00 :   5180f9: lea    0x70(%rsp),%rdi
+    0.00 :   5180fe: call   519a10 <core::ptr::drop_in_place<alloc::vec::Vec<heap_model::FieldValue>>>
+    0.00 :   518103: jmp    51810a <heap_parser::compact::read_fields+0xa1a>
+    0.00 :   518105: jmp    518107 <heap_parser::compact::read_fields+0xa17>
+    0.00 :   518107: mov    %rax,%rbx
+    0.00 :   51810a: mov    0xd0(%rsp),%rsi
+    0.00 :   518112: test   %rsi,%rsi
+    0.00 :   518115: je     51812a <heap_parser::compact::read_fields+0xa3a>
+    0.00 :   518117: mov    0xc8(%rsp),%rdi
+    0.00 :   51811f: mov    $0x1,%edx
+    0.00 :   518124: call   *0x13311e(%rip)        # 64b248 <_DYNAMIC+0x280>
+    0.00 :   51812a: mov    %rbx,%rdi
+    0.00 :   51812d: call   5fa540 <_Unwind_Resume@plt>

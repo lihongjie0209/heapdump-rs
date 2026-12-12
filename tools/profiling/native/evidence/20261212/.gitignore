@@ -1,0 +1,4 @@
+# Raw traces remain in this worktree; portable stacks/reports/SVG are committed.
+**/perf.data*
+**/perf.script
+**/catalog/

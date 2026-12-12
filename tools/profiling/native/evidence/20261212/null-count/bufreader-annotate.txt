@@ -1,0 +1,122 @@
+ Percent |	Source code & Disassembly of heapdump for cpu-clock:u (5 samples, percent: local period)
+--------------------------------------------------------------------------------------------------------
+         :
+         :
+         :
+         : 3      Disassembly of section .text:
+         :
+         : 5      00000000005225e0 <<std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read>:
+    0.00 :   5225e0: push   %rbp
+    0.00 :   5225e1: push   %r15
+    0.00 :   5225e3: push   %r14
+    0.00 :   5225e5: push   %r13
+    0.00 :   5225e7: push   %r12
+    0.00 :   5225e9: push   %rbx
+    0.00 :   5225ea: push   %rax
+    0.00 :   5225eb: mov    %rdx,%rax
+    0.00 :   5225ee: lea    0x10(%rdi),%r12
+    0.00 :   5225f2: mov    0x8(%rdi),%r14
+    0.00 :   5225f6: mov    0x10(%rdi),%r15
+    0.00 :   5225fa: mov    0x18(%rdi),%r13
+    0.00 :   5225fe: cmp    %r15,%r13
+    0.00 :   522601: setne  %cl
+    0.00 :   522604: cmp    %r14,%rdx
+    0.00 :   522607: setb   %dl
+    0.00 :   52260a: or     %cl,%dl
+    0.00 :   52260c: cmp    $0x1,%dl
+    0.00 :   52260f: jne    52263f <<std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read+0x5f>
+    0.00 :   522611: mov    %r13,%rdx
+    0.00 :   522614: mov    (%rdi),%rbx
+    0.00 :   522617: sub    %r15,%rdx
+    0.00 :   52261a: jbe    522662 <<std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read+0x82>
+    0.00 :   52261c: test   %rbx,%rbx
+    0.00 :   52261f: je     5226ad <<std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read+0xcd>
+    0.00 :   522625: lea    (%rbx,%r15,1),%rcx
+    0.00 :   522629: cmp    %rax,%rdx
+    0.00 :   52262c: cmovae %rax,%rdx
+    0.00 :   522630: cmp    $0x1,%rdx
+    0.00 :   522634: je     5226df <<std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read+0xff>
+    0.00 :   52263a: jmp    522703 <<std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read+0x123>
+    0.00 :   52263f: xorps  %xmm0,%xmm0
+    0.00 :   522642: movups %xmm0,(%r12)
+    0.00 :   522647: mov    0x28(%rdi),%rdi
+    0.00 :   52264b: mov    %rax,%rdx
+    0.00 :   52264e: add    $0x8,%rsp
+    0.00 :   522652: pop    %rbx
+    0.00 :   522653: pop    %r12
+    0.00 :   522655: pop    %r13
+    0.00 :   522657: pop    %r14
+    0.00 :   522659: pop    %r15
+    0.00 :   52265b: pop    %rbp
+    0.00 :   52265c: jmp    *0x12ae1e(%rip)        # 64d480 <_DYNAMIC+0x24b8>
+    0.00 :   522662: mov    %rax,(%rsp)
+    0.00 :   522666: mov    %rsi,%rbp
+    0.00 :   522669: mov    0x28(%rdi),%r15
+    0.00 :   52266d: mov    %rdi,%r13
+    0.00 :   522670: cmpb   $0x0,0x20(%rdi)
+    0.00 :   522674: jne    522684 <<std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read+0xa4>
+    0.00 :   522676: mov    %rbx,%rdi
+    0.00 :   522679: xor    %esi,%esi
+    0.00 :   52267b: mov    %r14,%rdx
+    0.00 :   52267e: call   *0x12957c(%rip)        # 64bc00 <memset@GLIBC_2.2.5>
+   80.00 :   522684: mov    %r15,%rdi
+    0.00 :   522687: mov    %rbx,%rsi
+    0.00 :   52268a: mov    %r14,%rdx
+    0.00 :   52268d: call   *0x12aded(%rip)        # 64d480 <_DYNAMIC+0x24b8>
+    0.00 :   522693: test   $0x1,%al
+    0.00 :   522695: je     5226b4 <<std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read+0xd4>
+    0.00 :   522697: xorps  %xmm0,%xmm0
+    0.00 :   52269a: movups %xmm0,(%r12)
+    0.00 :   52269f: movb   $0x1,0x20(%r13)
+    0.00 :   5226a4: test   %rdx,%rdx
+    0.00 :   5226a7: mov    (%rsp),%rax
+    0.00 :   5226ab: je     5226e8 <<std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read+0x108>
+    0.00 :   5226ad: mov    $0x1,%eax
+    0.00 :   5226b2: jmp    522725 <<std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read+0x145>
+   20.00 :   5226b4: cmp    %rdx,%r14
+    0.00 :   5226b7: mov    (%rsp),%rax
+    0.00 :   5226bb: jb     522734 <<std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read+0x154>
+    0.00 :   5226bd: mov    %rbp,%rsi
+    0.00 :   5226c0: mov    %rdx,0x18(%r13)
+    0.00 :   5226c4: movb   $0x1,0x20(%r13)
+    0.00 :   5226c9: xor    %r15d,%r15d
+    0.00 :   5226cc: mov    %rbx,%rcx
+    0.00 :   5226cf: mov    %rdx,%r13
+    0.00 :   5226d2: cmp    %rax,%rdx
+    0.00 :   5226d5: cmovae %rax,%rdx
+    0.00 :   5226d9: cmp    $0x1,%rdx
+    0.00 :   5226dd: jne    522703 <<std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read+0x123>
+    0.00 :   5226df: movzbl (%rbx,%r15,1),%eax
+    0.00 :   5226e4: mov    %al,(%rsi)
+    0.00 :   5226e6: jmp    522715 <<std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read+0x135>
+    0.00 :   5226e8: mov    %rbp,%rsi
+    0.00 :   5226eb: xor    %edx,%edx
+    0.00 :   5226ed: mov    %rbx,%rcx
+    0.00 :   5226f0: xor    %r15d,%r15d
+    0.00 :   5226f3: xor    %r13d,%r13d
+    0.00 :   5226f6: cmp    %rax,%rdx
+    0.00 :   5226f9: cmovae %rax,%rdx
+    0.00 :   5226fd: cmp    $0x1,%rdx
+    0.00 :   522701: je     5226df <<std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read+0xff>
+    0.00 :   522703: mov    %rsi,%rdi
+    0.00 :   522706: mov    %rcx,%rsi
+    0.00 :   522709: mov    %rdx,%rbx
+    0.00 :   52270c: call   *0x128af6(%rip)        # 64b208 <memcpy@GLIBC_2.14>
+    0.00 :   522712: mov    %rbx,%rdx
+    0.00 :   522715: xor    %eax,%eax
+    0.00 :   522717: add    %rdx,%r15
+    0.00 :   52271a: cmp    %r15,%r13
+    0.00 :   52271d: cmovb  %r13,%r15
+    0.00 :   522721: mov    %r15,(%r12)
+    0.00 :   522725: add    $0x8,%rsp
+    0.00 :   522729: pop    %rbx
+    0.00 :   52272a: pop    %r12
+    0.00 :   52272c: pop    %r13
+    0.00 :   52272e: pop    %r14
+    0.00 :   522730: pop    %r15
+    0.00 :   522732: pop    %rbp
+    0.00 :   522733: ret
+    0.00 :   522734: lea    -0x417090(%rip),%rdi        # 10b6ab <anon.e173656d25eacb7e860f2249a8d8a405.18.llvm.7688229423372920726>
+    0.00 :   52273b: lea    0x123416(%rip),%rdx        # 645b58 <anon.e173656d25eacb7e860f2249a8d8a405.20.llvm.7688229423372920726>
+    0.00 :   522742: mov    $0x24,%esi
+    0.00 :   522747: call   *0x128da3(%rip)        # 64b4f0 <_DYNAMIC+0x528>

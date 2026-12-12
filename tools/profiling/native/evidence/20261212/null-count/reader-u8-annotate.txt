@@ -1,0 +1,135 @@
+ Percent |	Source code & Disassembly of heapdump for cpu-clock:u (3 samples, percent: local period)
+--------------------------------------------------------------------------------------------------------
+         :
+         :
+         :
+         : 3      Disassembly of section .text:
+         :
+         : 5      0000000000520d50 <heap_parser::reader::Reader<R>::u8>:
+    0.00 :   520d50: push   %rbp
+    0.00 :   520d51: push   %r15
+    0.00 :   520d53: push   %r14
+    0.00 :   520d55: push   %r13
+    0.00 :   520d57: push   %r12
+    0.00 :   520d59: push   %rbx
+    0.00 :   520d5a: sub    $0x18,%rsp
+    0.00 :   520d5e: mov    %rdi,%rbx
+    0.00 :   520d61: mov    (%rsi),%r12
+    0.00 :   520d64: cmp    0x10(%rsi),%r12
+    0.00 :   520d68: jb     520db7 <heap_parser::reader::Reader<R>::u8+0x67>
+    0.00 :   520d6a: call   *0x12a4c0(%rip)        # 64b230 <_DYNAMIC+0x268>
+    0.00 :   520d70: mov    $0x29,%r14d
+    0.00 :   520d76: mov    $0x29,%edi
+    0.00 :   520d7b: mov    $0x1,%esi
+    0.00 :   520d80: call   *0x12a4b2(%rip)        # 64b238 <_DYNAMIC+0x270>
+    0.00 :   520d86: test   %rax,%rax
+    0.00 :   520d89: je     520f5a <heap_parser::reader::Reader<R>::u8+0x20a>
+    0.00 :   520d8f: mov    %rax,%rdi
+    0.00 :   520d92: movups -0x414eff(%rip),%xmm0        # 10be9a <anon.95943191933c3be6566e99a9645b97db.7.llvm.9578388709111293982+0x19>
+    0.00 :   520d99: movups %xmm0,0x19(%rax)
+    0.00 :   520d9d: movups -0x414f13(%rip),%xmm0        # 10be91 <anon.95943191933c3be6566e99a9645b97db.7.llvm.9578388709111293982+0x10>
+    0.00 :   520da4: movups %xmm0,0x10(%rax)
+    0.00 :   520da8: movups -0x414f2e(%rip),%xmm0        # 10be81 <anon.95943191933c3be6566e99a9645b97db.7.llvm.9578388709111293982>
+    0.00 :   520daf: movups %xmm0,(%rax)
+    0.00 :   520db2: jmp    520f06 <heap_parser::reader::Reader<R>::u8+0x1b6>
+    0.00 :   520db7: movb   $0x0,0xf(%rsp)
+    0.00 :   520dbc: mov    0x28(%rsi),%rcx
+    0.00 :   520dc0: cmp    %rcx,0x30(%rsi)
+    0.00 :   520dc4: jne    520ecc <heap_parser::reader::Reader<R>::u8+0x17c>
+    0.00 :   520dca: mov    %rsi,0x10(%rsp)
+    0.00 :   520dcf: lea    0x18(%rsi),%r14
+    0.00 :   520dd3: lea    0xf(%rsp),%r15
+    0.00 :   520dd8: movabs $0xffffffff00000000,%rbp
+    0.00 :   520de2: lea    -0x415055(%rip),%r13        # 10bd94 <anon.1b5dab40db33466b0c8683f803e09b92.47.llvm.6244475481490924657+0x23d>
+    0.00 :   520de9: mov    $0x1,%edx
+    0.00 :   520dee: mov    %r14,%rdi
+    0.00 :   520df1: mov    %r15,%rsi
+    0.00 :   520df4: call   5225e0 <<std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read>
+   33.33 :   520df9: mov    %rdx,%rdi
+   33.33 :   520dfc: cmp    $0x1,%rax
+    0.00 :   520e00: jne    520e20 <heap_parser::reader::Reader<R>::u8+0xd0>
+    0.00 :   520e02: mov    %edi,%eax
+    0.00 :   520e04: and    $0x3,%eax
+    0.00 :   520e07: movslq 0x0(%r13,%rax,4),%rax
+    0.00 :   520e0c: add    %r13,%rax
+    0.00 :   520e0f: jmp    *%rax
+    0.00 :   520e11: data16 data16 data16 data16 data16 cs nopw 0x0(%rax,%rax,1)
+    0.00 :   520e20: test   %rdi,%rdi
+    0.00 :   520e23: je     520f3a <heap_parser::reader::Reader<R>::u8+0x1ea>
+   33.33 :   520e29: cmp    $0x2,%rdi
+    0.00 :   520e2d: jae    520f43 <heap_parser::reader::Reader<R>::u8+0x1f3>
+    0.00 :   520e33: add    %rdi,%r15
+    0.00 :   520e36: cmp    $0x1,%rdi
+    0.00 :   520e3a: jne    520de9 <heap_parser::reader::Reader<R>::u8+0x99>
+    0.00 :   520e3c: jmp    520f2b <heap_parser::reader::Reader<R>::u8+0x1db>
+    0.00 :   520e41: data16 data16 data16 data16 data16 cs nopw 0x0(%rax,%rax,1)
+    0.00 :   520e50: mov    %rdi,%rax
+    0.00 :   520e53: and    %rbp,%rax
+    0.00 :   520e56: movabs $0x400000000,%rcx
+    0.00 :   520e60: jmp    520e90 <heap_parser::reader::Reader<R>::u8+0x140>
+    0.00 :   520e62: data16 data16 data16 data16 cs nopw 0x0(%rax,%rax,1)
+    0.00 :   520e70: cmpb   $0x23,0xf(%rdi)
+    0.00 :   520e74: je     520e95 <heap_parser::reader::Reader<R>::u8+0x145>
+    0.00 :   520e76: jmp    520efc <heap_parser::reader::Reader<R>::u8+0x1ac>
+    0.00 :   520e7b: nopl   0x0(%rax,%rax,1)
+    0.00 :   520e80: mov    %rdi,%rax
+    0.00 :   520e83: and    %rbp,%rax
+    0.00 :   520e86: movabs $0x2300000000,%rcx
+    0.00 :   520e90: cmp    %rcx,%rax
+    0.00 :   520e93: jne    520ef7 <heap_parser::reader::Reader<R>::u8+0x1a7>
+    0.00 :   520e95: call   510150 <core::ptr::drop_in_place<std::io::error::Error>>
+    0.00 :   520e9a: mov    $0x1,%edx
+    0.00 :   520e9f: mov    %r14,%rdi
+    0.00 :   520ea2: mov    %r15,%rsi
+    0.00 :   520ea5: call   5225e0 <<std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read>
+    0.00 :   520eaa: mov    %rdx,%rdi
+    0.00 :   520ead: test   $0x1,%al
+    0.00 :   520eaf: je     520e20 <heap_parser::reader::Reader<R>::u8+0xd0>
+    0.00 :   520eb5: mov    %edi,%eax
+    0.00 :   520eb7: and    $0x3,%eax
+    0.00 :   520eba: movslq 0x0(%r13,%rax,4),%rax
+    0.00 :   520ebf: add    %r13,%rax
+    0.00 :   520ec2: jmp    *%rax
+    0.00 :   520ec4: cmpb   $0x23,0x10(%rdi)
+    0.00 :   520ec8: je     520e95 <heap_parser::reader::Reader<R>::u8+0x145>
+    0.00 :   520eca: jmp    520efc <heap_parser::reader::Reader<R>::u8+0x1ac>
+    0.00 :   520ecc: mov    0x18(%rsi),%rax
+    0.00 :   520ed0: movzbl (%rax,%rcx,1),%eax
+    0.00 :   520ed4: inc    %rcx
+    0.00 :   520ed7: mov    %rcx,0x28(%rsi)
+    0.00 :   520edb: inc    %r12
+    0.00 :   520ede: mov    %r12,(%rsi)
+    0.00 :   520ee1: mov    %al,0x8(%rbx)
+    0.00 :   520ee4: movabs $0x8000000000000000,%rax
+    0.00 :   520eee: or     $0x4,%rax
+    0.00 :   520ef2: mov    %rax,(%rbx)
+    0.00 :   520ef5: jmp    520f19 <heap_parser::reader::Reader<R>::u8+0x1c9>
+    0.00 :   520ef7: test   %rdi,%rdi
+    0.00 :   520efa: je     520f2b <heap_parser::reader::Reader<R>::u8+0x1db>
+    0.00 :   520efc: movabs $0x8000000000000000,%r14
+    0.00 :   520f06: mov    %r14,(%rbx)
+    0.00 :   520f09: mov    %rdi,0x8(%rbx)
+    0.00 :   520f0d: movq   $0x29,0x10(%rbx)
+    0.00 :   520f15: mov    %r12,0x18(%rbx)
+    0.00 :   520f19: mov    %rbx,%rax
+    0.00 :   520f1c: add    $0x18,%rsp
+    0.00 :   520f20: pop    %rbx
+    0.00 :   520f21: pop    %r12
+    0.00 :   520f23: pop    %r13
+    0.00 :   520f25: pop    %r14
+    0.00 :   520f27: pop    %r15
+    0.00 :   520f29: pop    %rbp
+    0.00 :   520f2a: ret
+    0.00 :   520f2b: mov    0x10(%rsp),%rsi
+    0.00 :   520f30: mov    (%rsi),%r12
+    0.00 :   520f33: movzbl 0xf(%rsp),%eax
+    0.00 :   520f38: jmp    520edb <heap_parser::reader::Reader<R>::u8+0x18b>
+    0.00 :   520f3a: lea    0x124c2f(%rip),%rdi        # 645b70 <anon.e173656d25eacb7e860f2249a8d8a405.22.llvm.7688229423372920726>
+    0.00 :   520f41: jmp    520efc <heap_parser::reader::Reader<R>::u8+0x1ac>
+    0.00 :   520f43: lea    0x124c3e(%rip),%rcx        # 645b88 <anon.e173656d25eacb7e860f2249a8d8a405.24.llvm.7688229423372920726>
+    0.00 :   520f4a: mov    $0x1,%esi
+    0.00 :   520f4f: mov    $0x1,%edx
+    0.00 :   520f54: call   *0x12a30e(%rip)        # 64b268 <_DYNAMIC+0x2a0>
+    0.00 :   520f5a: mov    $0x1,%edi
+    0.00 :   520f5f: mov    $0x29,%esi
+    0.00 :   520f64: call   *0x12a2e6(%rip)        # 64b250 <_DYNAMIC+0x288>

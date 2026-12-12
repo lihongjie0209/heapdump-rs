@@ -1,0 +1,15 @@
+{
+  "perf.stderr.txt": "95b1ab1aeebadc866025eb7f5a647ef57ae28d300a8d92b07a3f4eda163d8741",
+  "perf-self.txt": "ea10910a1ba72c7fffa344721e4a2a0e9251735073f8797a5845b96c59270f3b",
+  "workload.time.txt": "077261205f0f336343741ce9e393316734202d3b7bc8195996ef2d29b1bf7035",
+  "perf.data": "f83be7b68b9ffe1c39aad3be97ec504679e718cb47189f83cb5ab2bc7159daad",
+  "summary.json": "fc21f3a5ef91e76fc6f158dc550b190587c5b1bb173e1d1f6f12bb63331ca4c4",
+  "flamegraph.svg": "a0ed66930c70d85c66a6962bb927192934f407b2362e053656a34eedb2355c74",
+  "writer-annotate.txt": "a459daf4bf93fb463905f84a4452ffa9c26e7a2458ad5078c4d2f03a20548246",
+  "perf-inclusive.txt": "7eca52d99d0ac4b33100c8dc923338f74104ec206db03e5b161912834acac6b7",
+  "perf.script": "941172a9c22b0dadd803e4bcee1594a20cc2d22a56fc817c9b09cea8dfac6f38",
+  "capture.json": "d60b71b60de83087567689b96e9e17fc17a346e4c729d12a158d2c2909afeff8",
+  "stacks.folded": "fac1fabb773f3a0d600a15f5d693ea18c297c95031e6dfef8d8afb9b82bbf6ff",
+  "stdout.json": "370a5a0cf6f50bf9cafd83255bbc53bcaa8672ca2b6861439f4c280dc9adeee3",
+  "perf-header.txt": "bb864fdb2aa2e7d6a58e4d0430fe337a3b03a00f2313ad2eac815821c0aded11"
+}

@@ -1,0 +1,78 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 596  of event 'cpu-clock:u'
+# Event count (approx.): 2994974500
+#
+# Children      Self  Command   Shared Object     Symbol                                                                                                                                                  
+# ........  ........  ........  ................  ........................................................................................................................................................
+#
+    84.56%     0.00%  heapdump  [unknown]         [.] 0xffffffffffffffff
+    83.89%     0.00%  heapdump  heapdump          [.] heap_snapshot::writer::<impl heap_snapshot::reader::SnapshotFile>::create
+    81.71%    49.50%  heapdump  heapdump          [.] heap_snapshot::writer::write_snapshot
+    23.32%    23.32%  heapdump  heapdump          [.] hashbrown::map::HashMap<K,V,S,A>::get
+    15.44%     0.00%  heapdump  heapdump          [.] heap_cli::app::run
+    14.93%     0.00%  heapdump  heapdump          [.] _RNvNtCs75vJTIYSa2J_3std2rt19lang_start_internal
+    14.93%     0.00%  heapdump  heapdump          [.] _ZN3std2rt10lang_start28_$u7b$$u7b$closure$u7d$$u7d$17h447018ef24073765E.llvm.7109866240001759083
+    14.93%     0.00%  heapdump  heapdump          [.] _start
+    14.93%     0.00%  heapdump  heapdump          [.] heapdump::main
+    14.93%     0.00%  heapdump  heapdump          [.] main
+    14.93%     0.00%  heapdump  heapdump          [.] std::sys::backtrace::__rust_begin_short_backtrace
+    14.93%     0.00%  heapdump  libc.so.6         [.] __libc_start_main
+    14.93%     0.00%  heapdump  libc.so.6         [.] 0x00007d3115a2a1c9
+    12.92%     0.50%  heapdump  heapdump          [.] heap_parser::compact::scan_file_with_control
+    12.92%     0.00%  heapdump  heapdump          [.] heap_cli::backend::Database::create
+     5.37%     5.37%  heapdump  heapdump          [.] <core::iter::adapters::filter::Filter<I,P> as core::iter::traits::iterator::Iterator>::count
+     4.70%     4.70%  heapdump  heapdump          [.] sha2::sha256::x86::digest_blocks
+     3.86%     0.34%  heapdump  heapdump          [.] heap_analyzer::dense::analyze_dense
+     3.36%     2.01%  heapdump  heapdump          [.] heap_analyzer::dominators
+     3.19%     2.68%  heapdump  heapdump          [.] core::slice::sort::unstable::quicksort::quicksort
+     3.19%     0.00%  heapdump  heapdump          [.] core::slice::<impl [T]>::sort_unstable_by_key
+     2.52%     0.00%  heapdump  heapdump          [.] heap_cli::app::hash_source
+     2.01%     2.01%  heapdump  heapdump          [.] hashbrown::map::HashMap<K,V,S,A>::contains_key
+     2.01%     0.17%  heapdump  heapdump          [.] <std::collections::hash::map::HashMap<K,V,S> as core::iter::traits::collect::FromIterator<(K,V)>>::from_iter
+     1.85%     1.85%  heapdump  heapdump          [.] hashbrown::map::HashMap<K,V,S,A>::insert
+     1.34%     1.34%  heapdump  heapdump          [.] heap_analyzer::eval
+     1.01%     1.01%  heapdump  heapdump          [.] heap_parser::compact::edge
+     1.01%     0.84%  heapdump  heapdump          [.] heap_parser::reader::Reader<R>::id
+     1.01%     0.00%  heapdump  heapdump          [.] heap_parser::compact::scan_heap
+     0.50%     0.50%  heapdump  heapdump          [.] core::slice::sort::shared::smallsort::small_sort_general
+     0.34%     0.34%  heapdump  heapdump          [.] <std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read_exact
+     0.34%     0.34%  heapdump  heapdump          [.] alloc::collections::btree::map::BTreeMap<K,V,A>::get
+     0.34%     0.34%  heapdump  heapdump          [.] core::iter::traits::iterator::Iterator::try_fold
+     0.34%     0.34%  heapdump  heapdump          [.] core::slice::sort::unstable::ipnsort
+     0.34%     0.34%  heapdump  libc.so.6         [.] 0x0000000000188a85
+     0.34%     0.17%  heapdump  heapdump          [.] alloc::collections::btree::map::BTreeMap<K,V,A>::insert
+     0.34%     0.17%  heapdump  heapdump          [.] heap_parser::reader::Reader<R>::u32
+     0.34%     0.00%  heapdump  libc.so.6         [.] 0x00007d3115b88a85
+     0.17%     0.17%  heapdump  heapdump          [.] <alloc::vec::Vec<T> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<T,I>>::from_iter
+     0.17%     0.17%  heapdump  heapdump          [.] <alloc::vec::Vec<T> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<T,I>>::from_iter
+     0.17%     0.17%  heapdump  heapdump          [.] <serde_json::read::SliceRead as serde_json::read::Read>::parse_str
+     0.17%     0.17%  heapdump  heapdump          [.] alloc::collections::btree::map::BTreeMap<K,V,A>::entry
+     0.17%     0.17%  heapdump  heapdump          [.] alloc::collections::btree::map::entry::VacantEntry<K,V,A>::insert_entry
+     0.17%     0.17%  heapdump  heapdump          [.] core::iter::traits::iterator::Iterator::try_fold
+     0.17%     0.17%  heapdump  heapdump          [.] heap_analyzer::dense::validate
+     0.17%     0.17%  heapdump  heapdump          [.] heap_parser::compact::resolve_symbol
+     0.17%     0.17%  heapdump  heapdump          [.] heap_parser::reader::Reader<R>::seek
+     0.17%     0.17%  heapdump  heapdump          [.] heap_snapshot::writer::write_numbers
+     0.17%     0.17%  heapdump  libc.so.6         [.] 0x0000000000188a00
+     0.17%     0.00%  heapdump  heapdump          [.] <&mut serde_json::de::Deserializer<R> as serde_core::de::Deserializer>::deserialize_map
+     0.17%     0.00%  heapdump  heapdump          [.] <&mut serde_json::de::Deserializer<R> as serde_core::de::Deserializer>::deserialize_seq
+     0.17%     0.00%  heapdump  heapdump          [.] <&mut serde_json::de::Deserializer<R> as serde_core::de::Deserializer>::deserialize_seq
+     0.17%     0.00%  heapdump  heapdump          [.] <&mut serde_json::de::Deserializer<R> as serde_core::de::Deserializer>::deserialize_struct
+     0.17%     0.00%  heapdump  heapdump          [.] <&mut serde_json::de::Deserializer<R> as serde_core::de::Deserializer>::deserialize_struct
+     0.17%     0.00%  heapdump  heapdump          [.] <&mut serde_json::de::Deserializer<R> as serde_core::de::Deserializer>::deserialize_struct
+     0.17%     0.00%  heapdump  heapdump          [.] <&mut serde_json::de::Deserializer<R> as serde_core::de::Deserializer>::deserialize_struct
+     0.17%     0.00%  heapdump  heapdump          [.] <&mut serde_json::de::Deserializer<R> as serde_core::de::Deserializer>::deserialize_struct
+     0.17%     0.00%  heapdump  heapdump          [.] <serde_core::de::impls::<impl serde_core::de::Deserialize for alloc::vec::Vec<T>>::deserialize::VecVisitor<T> as serde_core::de::Visitor>::visit_seq
+     0.17%     0.00%  heapdump  heapdump          [.] <serde_core::de::impls::<impl serde_core::de::Deserialize for alloc::vec::Vec<T>>::deserialize::VecVisitor<T> as serde_core::de::Visitor>::visit_seq
+     0.17%     0.00%  heapdump  heapdump          [.] heap_snapshot::reader::SnapshotFile::open
+     0.17%     0.00%  heapdump  heapdump          [.] serde_json::de::from_trait
+     0.17%     0.00%  heapdump  libc.so.6         [.] 0x00007d3115b88a00
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

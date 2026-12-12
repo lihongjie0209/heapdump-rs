@@ -1,0 +1,126 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 3K of event 'cpu-clock:u'
+# Event count (approx.): 19613062875
+#
+# Overhead  Command   Shared Object     Symbol                                                                                                                                                                                                                                   
+# ........  ........  ................  .........................................................................................................................................................................................................................................
+#
+    88.34%  heapdump  libc.so.6         [.] 0x00000000001894ca
+     3.43%  heapdump  heapdump          [.] _ZN13heap_snapshot6reader12SnapshotFile7read_at17h4f9bb46e147f97dfE.llvm.12841712211598581122
+     0.95%  heapdump  libc.so.6         [.] malloc
+     0.51%  heapdump  libc.so.6         [.] 0x0000000000188a11
+     0.26%  heapdump  heapdump          [.] <heap_cli::backend::query::NativeSource as heap_query_exec::api::QuerySource>::property
+     0.26%  heapdump  heapdump          [.] heap_snapshot::reader::SnapshotView::object
+     0.26%  heapdump  libc.so.6         [.] cfree
+     0.23%  heapdump  libc.so.6         [.] 0x00000000000a99ad
+     0.20%  heapdump  heapdump          [.] alloc::vec::Vec<T,A>::push_mut
+     0.18%  heapdump  heapdump          [.] _RNvCsGIExRX8pES_7___rustc14___rust_dealloc
+     0.18%  heapdump  heapdump          [.] _ZN5alloc11collections9vec_deque21VecDeque$LT$T$C$A$GT$9wrap_copy17h72157d434497335bE.llvm.15355869623479538419
+     0.18%  heapdump  heapdump          [.] alloc::collections::btree::map::BTreeMap<K,V,A>::get
+     0.18%  heapdump  heapdump          [.] heap_snapshot::format::decode_object
+     0.15%  heapdump  heapdump          [.] heap_query_exec::execute::Engine<S>::eval
+     0.15%  heapdump  heapdump          [.] heap_snapshot::format::Section::at
+     0.15%  heapdump  libc.so.6         [.] 0x00000000000ab0dd
+     0.15%  heapdump  libc.so.6         [.] 0x0000000000188a00
+     0.13%  heapdump  heapdump          [.] <std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read
+     0.13%  heapdump  heapdump          [.] _RNvMsf_NtNtNtCs27Vx93FoQ6z_4core3fmt3num3impy4__fmt
+     0.13%  heapdump  heapdump          [.] heap_query_exec::execute::execute
+     0.10%  heapdump  heapdump          [.] <alloc::collections::btree::map::IntoIter<K,V,A> as core::ops::drop::Drop>::drop
+     0.10%  heapdump  heapdump          [.] <heap_snapshot::reader::SectionReader as std::io::Read>::read
+     0.10%  heapdump  heapdump          [.] _RNvCsGIExRX8pES_7___rustc11___rdl_alloc
+     0.10%  heapdump  heapdump          [.] _RNvCsGIExRX8pES_7___rustc12___rust_alloc
+     0.10%  heapdump  heapdump          [.] heap_parser::compact::read_fields
+     0.10%  heapdump  libc.so.6         [.] 0x0000000000188bb3
+     0.08%  heapdump  heapdump          [.] <alloc::collections::btree::dedup_sorted_iter::DedupSortedIter<K,V,I> as core::iter::traits::iterator::Iterator>::next
+     0.08%  heapdump  heapdump          [.] <core::iter::adapters::filter_map::FilterMap<I,F> as core::iter::traits::iterator::Iterator>::next
+     0.08%  heapdump  heapdump          [.] _RNvXs4_NtCsgW8esjfipvk_5alloc6stringNtB5_6StringNtNtCs27Vx93FoQ6z_4core5clone5Clone5clone
+     0.08%  heapdump  heapdump          [.] _ZN5alloc11collections5btree3map25IntoIter$LT$K$C$V$C$A$GT$10dying_next17hfd60daa148990c82E.llvm.3671948870463017672
+     0.08%  heapdump  heapdump          [.] alloc::collections::btree::append::<impl alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Owned,K,V,alloc::collections::btree::node::marker::LeafOrInternal>>::bulk_push
+     0.08%  heapdump  heapdump          [.] heap_cli::backend::query::NativeSource::all_fields
+     0.08%  heapdump  heapdump          [.] heap_parser::read_value
+     0.08%  heapdump  heapdump          [.] heap_parser::reader::Reader<R>::u8
+     0.08%  heapdump  heapdump          [.] heap_query_exec::execute::Accumulator::bytes
+     0.08%  heapdump  heapdump          [.] heap_query_exec::execute::size
+     0.08%  heapdump  heapdump          [.] heap_snapshot::reader::SnapshotView::find_object
+     0.08%  heapdump  libc.so.6         [.] 0x00000000000abaf4
+     0.08%  heapdump  libc.so.6         [.] 0x0000000000188a21
+     0.05%  heapdump  heapdump          [.] <alloc::collections::btree::map::BTreeMap<K,V,A> as core::ops::drop::Drop>::drop
+     0.05%  heapdump  heapdump          [.] _ZN5alloc7raw_vec20RawVecInner$LT$A$GT$11finish_grow17h17be0cc45c6ca20fE.llvm.12407624569206890981
+     0.05%  heapdump  heapdump          [.] core::iter::adapters::try_process
+     0.05%  heapdump  heapdump          [.] heap_cli::backend::query::NativeSource::object_row
+     0.05%  heapdump  heapdump          [.] heap_parser::reader::Reader<R>::u64
+     0.05%  heapdump  heapdump          [.] heap_parser::type_name
+     0.05%  heapdump  heapdump          [.] heap_snapshot::reader::SnapshotView::field_values
+     0.05%  heapdump  libc.so.6         [.] 0x00000000000a98b9
+     0.05%  heapdump  libc.so.6         [.] 0x00000000000a9a65
+     0.05%  heapdump  libc.so.6         [.] 0x00000000000aaf40
+     0.05%  heapdump  libc.so.6         [.] 0x00000000000aaf54
+     0.05%  heapdump  libc.so.6         [.] 0x00000000000aafe8
+     0.05%  heapdump  libc.so.6         [.] 0x00000000000abf8f
+     0.05%  heapdump  libc.so.6         [.] 0x0000000000188a59
+     0.05%  heapdump  libc.so.6         [.] 0x0000000000188a5b
+     0.05%  heapdump  libc.so.6         [.] 0x0000000000188b4b
+     0.03%  heapdump  heapdump          [.] _$LT$alloc..collections..btree..map..BTreeMap$LT$K$C$V$GT$$u20$as$u20$core..convert..From$LT$$u5b$$LP$K$C$V$RP$$u3b$$u20$N$u5d$$GT$$GT$::from::h9409c52dae1d761f
+     0.03%  heapdump  heapdump          [.] alloc::collections::btree::map::BTreeMap<K,V,A>::get
+     0.03%  heapdump  heapdump          [.] core::iter::adapters::try_process
+     0.03%  heapdump  heapdump          [.] core::ptr::drop_in_place<alloc::collections::btree::dedup_sorted_iter::DedupSortedIter<alloc::string::String,heap_query_exec::api::Scalar,core::array::iter::IntoIter<(alloc::string::String,heap_query_exec::api::Scalar),2_usize>>>
+     0.03%  heapdump  heapdump          [.] heap_parser::reader::Reader<R>::id
+     0.03%  heapdump  heapdump          [.] heap_parser::reader::Reader<R>::seek
+     0.03%  heapdump  heapdump          [.] heap_parser::reader::Reader<R>::u32
+     0.03%  heapdump  heapdump          [.] heap_query_exec::api::QueryContext::check_cancelled
+     0.03%  heapdump  heapdump          [.] heap_query_exec::execute::boolean
+     0.03%  heapdump  libc.so.6         [.] read
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000a8fc6
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000a98c7
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000a98cd
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000a98d1
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000a9912
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000a99b2
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000a9a56
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000a9a5e
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000a9abe
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000a9af6
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000aab80
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000aae92
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000aaf91
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000aafb2
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000aafb9
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000aafc7
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000ab01d
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000ab02e
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000ab039
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000ab071
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000ab122
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000ab135
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000ab340
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000ab351
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000ab5a5
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000ab5ae
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000ab5d6
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000ab731
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000ab750
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000ab8de
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000aba97
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000abad3
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000abae0
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000abaff
+     0.03%  heapdump  libc.so.6         [.] 0x00000000000ac02a
+     0.03%  heapdump  libc.so.6         [.] 0x00000000001882a0
+     0.03%  heapdump  libc.so.6         [.] 0x0000000000188388
+     0.03%  heapdump  libc.so.6         [.] 0x000000000018838e
+     0.03%  heapdump  libc.so.6         [.] 0x0000000000188580
+     0.03%  heapdump  libc.so.6         [.] 0x0000000000188595
+     0.03%  heapdump  libc.so.6         [.] 0x000000000018859d
+     0.03%  heapdump  libc.so.6         [.] 0x0000000000188a1b
+     0.03%  heapdump  libc.so.6         [.] 0x0000000000188a25
+     0.03%  heapdump  libc.so.6         [.] 0x0000000000188a35
+     0.03%  heapdump  libc.so.6         [.] 0x0000000000188bbb
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

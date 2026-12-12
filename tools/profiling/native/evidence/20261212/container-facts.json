@@ -1,0 +1,60 @@
+{
+  "container": "/tmp/heap-native-profile-20261212/import.heap",
+  "source_sha256": "f33b9f07eae3da2d69d0c637fe7994c41630a138839f9d41c7620517253d7273",
+  "source_bytes": 71374818,
+  "container_bytes": 370559645,
+  "sections": {
+    "objects": {
+      "offset": 71374882,
+      "count": 1048099,
+      "width": 64
+    },
+    "edges": {
+      "offset": 138453218,
+      "count": 4120466,
+      "width": 32
+    },
+    "out_offsets": {
+      "offset": 270308130,
+      "count": 1048100,
+      "width": 8
+    },
+    "out_edges": {
+      "offset": 278692930,
+      "count": 4120466,
+      "width": 8
+    },
+    "in_offsets": {
+      "offset": 311656658,
+      "count": 1048100,
+      "width": 8
+    },
+    "in_edges": {
+      "offset": 320041458,
+      "count": 4119763,
+      "width": 8
+    },
+    "analysis": {
+      "offset": 352999562,
+      "count": 1048099,
+      "width": 16
+    }
+  },
+  "warnings": [
+    "703 dangling reference(s) retained in reference indexes and excluded from analysis"
+  ],
+  "length_based_bytes_not_capacity_measurements": {
+    "ObjectFact_input": 83847920,
+    "EdgeFact_input": 164818640,
+    "sorted_object_references": 8384792,
+    "raw_CSR_offsets": 16769600,
+    "raw_CSR_edge_ordinals": 65921832,
+    "raw_CSR_cursor_clones": 16769600,
+    "dense_addresses_and_sizes": 16769584,
+    "dense_offsets": 16769600,
+    "dense_cursor_clones": 16769600,
+    "dense_edge_pairs_upper_bound": 32963728,
+    "dense_CSR_edge_body_upper_bound": 32963728,
+    "dense_results": 26202475
+  }
+}

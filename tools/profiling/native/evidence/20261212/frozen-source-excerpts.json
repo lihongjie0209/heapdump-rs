@@ -1,0 +1,54 @@
+{
+  "source_commit": "6ef8d8a424f7c46be7a15bfa7b22b37fe7eaba8c",
+  "note": "Frozen source excerpts, line numbers apply to this commit; current product is changing independently.",
+  "files": {
+    "crates/heap-parser/src/reader.rs": [
+      {
+        "start_line": 10,
+        "end_line": 24,
+        "text": "}\nimpl<R: Read + Seek> Reader<R> {\n    pub(crate) fn new(mut file: R) -> Result<Self, ParseError> {\n        let length = file.seek(SeekFrom::End(0))?;\n        file.seek(SeekFrom::Start(0))?;\n        Ok(Self {\n            source: BufReader::with_capacity(1024 * 1024, file),\n            position: 0,\n            length,\n            boundary: length,\n        })\n    }\n    pub(crate) fn pos(&self) -> u64 {\n        self.position\n    }"
+      }
+    ],
+    "crates/heap-parser/src/compact.rs": [
+      {
+        "start_line": 803,
+        "end_line": 820,
+        "text": "/// Decode only the requested field page from an embedded-HProf-relative source.\n/// Class objects expose their represented class's static fields, not metaclass fields.\npub fn read_fields<R: Read + Seek>(\n    source: &mut R,\n    header: &Header,\n    metadata: &SnapshotMetadata,\n    object: &ObjectFact,\n    start: u64,\n    limit: usize,\n) -> Result<Vec<FieldValue>, ParseError> {\n    if !matches!(object.kind, ObjectKind::Instance | ObjectKind::Class) {\n        return Ok(Vec::new());\n    }\n    let mut source = Reader::new(source)?;\n    source.seek(object.record_offset)?;\n    let tag = source.u8()?;\n    if (object.kind == ObjectKind::Class && tag != 0x20)\n        || (object.kind == ObjectKind::Instance && tag != 0x21)"
+      },
+      {
+        "start_line": 884,
+        "end_line": 902,
+        "text": "    source.set_limit(\n        object\n            .payload_offset\n            .checked_add(len)\n            .ok_or_else(|| invalid(object.record_offset, \"instance length overflow\"))?,\n    )?;\n    for field in layout.iter().take(start) {\n        source.skip(type_width(field.type_tag, header.id_size)?)?;\n    }\n    let mut values = Vec::new();\n    for field in layout.iter().skip(start).take(limit) {\n        values.push(FieldValue {\n            name: field.name.clone(),\n            declaring_class_id: field.declaring_class,\n            value: read_value(&mut source, field.type_tag, header.id_size)?,\n        });\n    }\n    Ok(values)\n}"
+      }
+    ],
+    "crates/heap-cli/src/backend/query.rs": [
+      {
+        "start_line": 95,
+        "end_line": 108,
+        "text": "    fn object_row(\n        &self,\n        id: u32,\n        object_source: bool,\n    ) -> std::result::Result<QueryRow, ExecutionError> {\n        self.check_cancelled()?;\n        let object = self.view.object(id).map_err(source_error)?;\n        Ok(QueryRow {\n            object_address: Some(object.address),\n            columns: BTreeMap::from([\n                (\"__dense\".into(), Scalar::Unsigned(u64::from(id))),\n                (\"__object_source\".into(), Scalar::Boolean(object_source)),\n            ]),\n        })"
+      },
+      {
+        "start_line": 124,
+        "end_line": 177,
+        "text": "    fn all_fields(&self, dense: u32) -> std::result::Result<Vec<FieldValue>, ExecutionError> {\n        self.check_cancelled()?;\n        // The supported HPROF field count is class-level and bounded, not a heap-sized allocation.\n        let object = self.view.object(dense).map_err(source_error)?;\n        let count = if object.kind == heap_model::compact::ObjectKind::Class {\n            self.view\n                .metadata()\n                .classes\n                .get(&object.address)\n                .map(|c| c.static_fields.len())\n                .unwrap_or(0)\n        } else {\n            object\n                .class_address\n                .and_then(|class| self.view.metadata().layouts.get(&class))\n                .map(Vec::len)\n                .unwrap_or(0)\n        };\n        if count > 65536 {\n            return Err(ExecutionError::new(\n                ExecutionErrorKind::Budget,\n                \"object field layout exceeds query materialization budget\",\n            ));\n        }\n        let values = self\n            .view\n            .field_values(dense, 0, 65536)\n            .map_err(source_error)?;\n        Ok(values)\n    }\n    fn field(&self, address: u64, name: &str) -> std::result::Result<Scalar, ExecutionError> {\n        if self\n            .fields\n            .borrow()\n            .as_ref()\n            .is_none_or(|(cached, _)| *cached != address)\n        {\n            let dense = self\n                .view\n                .find_object(address)\n                .map_err(source_error)?\n                .ok_or_else(|| invalid(format!(\"unresolved reference {address}\")))?;\n            let values = self.all_fields(dense)?;\n            *self.fields.borrow_mut() = Some((address, values));\n        }\n        let fields = self.fields.borrow();\n        let value = fields\n            .as_ref()\n            .and_then(|(_, fields)| fields.iter().find(|f| f.name == name))\n            .ok_or_else(|| invalid(format!(\"field {name} is missing on object {address}\")))?;\n        scalar(&value.value)\n    }\n    fn metadata_property(\n        &self,"
+      },
+      {
+        "start_line": 540,
+        "end_line": 564,
+        "text": "                ));\n            }\n        }\n        let mut address = row\n            .object_address\n            .ok_or_else(|| invalid(\"object context missing\"))?;\n        for (index, name) in path.iter().enumerate() {\n            let value = self.field(address, name)?;\n            if index + 1 == path.len() {\n                return Ok(value);\n            }\n            match value {\n                Scalar::Reference(0) | Scalar::Null => return Ok(Scalar::Null),\n                Scalar::Reference(next) => address = next,\n                _ => {\n                    return Err(invalid(\n                        \"field-chain intermediate is not an object reference\",\n                    ));\n                }\n            }\n        }\n        Err(invalid(\"empty field chain\"))\n    }\n\n    fn wildcard("
+      }
+    ],
+    "crates/heap-snapshot/src/writer.rs": [
+      {
+        "start_line": 184,
+        "end_line": 230,
+        "text": "    let ids: HashMap<u64, u32> = objects\n        .iter()\n        .enumerate()\n        .map(|(i, o)| (o.address, i as u32))\n        .collect();\n    let n = objects.len();\n    let mut out_counts = vec![0u64; n + 1];\n    let mut in_counts = vec![0u64; n + 1];\n    let mut dangling = 0u64;\n    for (index, edge) in snapshot.edges.iter().enumerate() {\n        if index % 65536 == 0 {\n            check(cancel)?;\n        }\n        if let Some(&id) = ids.get(&edge.source) {\n            out_counts[id as usize + 1] += 1;\n        }\n        if let Some(&id) = ids.get(&edge.target) {\n            in_counts[id as usize + 1] += 1;\n        }\n        if !ids.contains_key(&edge.source) || !ids.contains_key(&edge.target) {\n            dangling += 1;\n        }\n    }\n    for i in 0..n {\n        out_counts[i + 1] += out_counts[i];\n        in_counts[i + 1] += in_counts[i];\n    }\n    let mut out_edges =\n        vec![0; usize::try_from(out_counts[n]).map_err(|_| invalid(\"CSR too large\"))?];\n    let mut in_edges =\n        vec![0; usize::try_from(in_counts[n]).map_err(|_| invalid(\"CSR too large\"))?];\n    let mut oc = out_counts.clone();\n    let mut ic = in_counts.clone();\n    for (index, edge) in snapshot.edges.iter().enumerate() {\n        if index % 65536 == 0 {\n            check(cancel)?;\n        }\n        if let Some(&id) = ids.get(&edge.source) {\n            out_edges[oc[id as usize] as usize] = index as u64;\n            oc[id as usize] += 1;\n        }\n        if let Some(&id) = ids.get(&edge.target) {\n            in_edges[ic[id as usize] as usize] = index as u64;\n            ic[id as usize] += 1;\n        }\n    }\n    let object_section = section(file, objects.len() as u64, OBJECT_SIZE)?;"
+      },
+      {
+        "start_line": 245,
+        "end_line": 292,
+        "text": "    let out_body = write_numbers(file, &out_edges, cancel)?;\n    let in_offsets = write_numbers(file, &in_counts, cancel)?;\n    let in_body = write_numbers(file, &in_edges, cancel)?;\n    // Reuse policy-filtered CSR, without copying strings or decoding fields.\n    let mut graph = DenseGraph {\n        addresses: objects.iter().map(|o| o.address).collect(),\n        shallow_sizes: objects.iter().map(|o| o.shallow_size).collect(),\n        out_offsets: vec![0; n + 1],\n        in_offsets: vec![0; n + 1],\n        ..DenseGraph::default()\n    };\n    let mut pairs = Vec::new();\n    for (i, e) in snapshot.edges.iter().enumerate() {\n        if i % 65536 == 0 {\n            check(cancel)?;\n        }\n        if e.strength == EdgeStrength::Strong\n            && let (Some(&s), Some(&t)) = (ids.get(&e.source), ids.get(&e.target))\n        {\n            graph.out_offsets[s as usize + 1] += 1;\n            graph.in_offsets[t as usize + 1] += 1;\n            pairs.push((s, t));\n        }\n    }\n    for i in 0..n {\n        graph.out_offsets[i + 1] += graph.out_offsets[i];\n        graph.in_offsets[i + 1] += graph.in_offsets[i];\n    }\n    graph.out_targets = vec![0; pairs.len()];\n    graph.in_sources = vec![0; pairs.len()];\n    let mut oc = graph.out_offsets.clone();\n    let mut ic = graph.in_offsets.clone();\n    for (s, t) in pairs {\n        graph.out_targets[oc[s as usize] as usize] = t;\n        oc[s as usize] += 1;\n        graph.in_sources[ic[t as usize] as usize] = s;\n        ic[t as usize] += 1;\n    }\n    graph.roots = snapshot\n        .metadata\n        .roots\n        .iter()\n        .filter(|r| r.kind != \"unreachable\")\n        .filter_map(|r| ids.get(&r.object_id).copied())\n        .collect();\n    check(cancel)?;\n    let mut analysis = heap_analyzer::analyze_dense(&graph, cancel).map_err(|error| {\n        if matches!(error, heap_analyzer::AnalysisError::Cancelled) {"
+      }
+    ]
+  }
+}
