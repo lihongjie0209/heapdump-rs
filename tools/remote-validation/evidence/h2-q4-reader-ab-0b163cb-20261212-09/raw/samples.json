@@ -1,0 +1,134 @@
+[
+  {
+    "pair": 0,
+    "arm": "a",
+    "metrics": {
+      "wall_seconds": 5.48,
+      "user_seconds": 4.21,
+      "system_seconds": 0.94,
+      "peak_rss_kib": 11572
+    },
+    "result": {
+      "items": [
+        {
+          "address": "12885736432",
+          "value": "9223372036854775807"
+        }
+      ],
+      "next_cursor": null,
+      "next_offset": null,
+      "scanned_rows": "6266176",
+      "truncated": false
+    }
+  },
+  {
+    "pair": 0,
+    "arm": "b",
+    "metrics": {
+      "wall_seconds": 4.99,
+      "user_seconds": 3.96,
+      "system_seconds": 1.02,
+      "peak_rss_kib": 11488
+    },
+    "result": {
+      "items": [
+        {
+          "address": "12885736432",
+          "value": "9223372036854775807"
+        }
+      ],
+      "next_cursor": null,
+      "next_offset": null,
+      "scanned_rows": "6266176",
+      "truncated": false
+    }
+  },
+  {
+    "pair": 1,
+    "arm": "b",
+    "metrics": {
+      "wall_seconds": 4.93,
+      "user_seconds": 3.89,
+      "system_seconds": 1.04,
+      "peak_rss_kib": 11444
+    },
+    "result": {
+      "items": [
+        {
+          "address": "12885736432",
+          "value": "9223372036854775807"
+        }
+      ],
+      "next_cursor": null,
+      "next_offset": null,
+      "scanned_rows": "6266176",
+      "truncated": false
+    }
+  },
+  {
+    "pair": 1,
+    "arm": "a",
+    "metrics": {
+      "wall_seconds": 5.19,
+      "user_seconds": 4.14,
+      "system_seconds": 1.04,
+      "peak_rss_kib": 11460
+    },
+    "result": {
+      "items": [
+        {
+          "address": "12885736432",
+          "value": "9223372036854775807"
+        }
+      ],
+      "next_cursor": null,
+      "next_offset": null,
+      "scanned_rows": "6266176",
+      "truncated": false
+    }
+  },
+  {
+    "pair": 2,
+    "arm": "a",
+    "metrics": {
+      "wall_seconds": 5.21,
+      "user_seconds": 4.25,
+      "system_seconds": 0.96,
+      "peak_rss_kib": 11568
+    },
+    "result": {
+      "items": [
+        {
+          "address": "12885736432",
+          "value": "9223372036854775807"
+        }
+      ],
+      "next_cursor": null,
+      "next_offset": null,
+      "scanned_rows": "6266176",
+      "truncated": false
+    }
+  },
+  {
+    "pair": 2,
+    "arm": "b",
+    "metrics": {
+      "wall_seconds": 4.81,
+      "user_seconds": 3.75,
+      "system_seconds": 1.05,
+      "peak_rss_kib": 11388
+    },
+    "result": {
+      "items": [
+        {
+          "address": "12885736432",
+          "value": "9223372036854775807"
+        }
+      ],
+      "next_cursor": null,
+      "next_offset": null,
+      "scanned_rows": "6266176",
+      "truncated": false
+    }
+  }
+]
