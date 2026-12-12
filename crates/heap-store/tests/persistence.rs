@@ -53,6 +53,30 @@ fn fixture(source: &Path) -> HeapDump {
                 value: "9223372036854775807".into(),
             },
         });
+
+    for (id, number, wide, flag, child, code, ratio) in [
+        (1, "7", "9223372036854775807", "false", "0", "65", "1.5"),
+        (2, "42", "9", "true", "1", "66", "2.25"),
+    ] {
+        let object = snapshot.objects.get_mut(&id).unwrap();
+        for (name, type_name, value) in [
+            ("number", "int", number),
+            ("wide", "long", wide),
+            ("flag", "boolean", flag),
+            ("child", "object", child),
+            ("code", "char", code),
+            ("ratio", "float", ratio),
+        ] {
+            object.fields.push(FieldValue {
+                name: name.into(),
+                declaring_class_id: 100,
+                value: HeapValue {
+                    type_name: type_name.into(),
+                    value: value.into(),
+                },
+            });
+        }
+    }
     snapshot.objects.get_mut(&big).unwrap().display = Some("中文,\"quote\"\n🦀".into());
     snapshot.roots.push(GcRoot {
         object_id: 1,
@@ -448,4 +472,178 @@ fn query_ir_executes_bound_literals_and_rejects_raw_sql() {
         db.execute_ir(&count, &json!({})).unwrap()["items"][0]["n"],
         "13"
     );
+}
+
+fn class_query(projections: Vec<Projection>) -> Query {
+    Query {
+        source: Source::Class {
+            pattern: "example.Node".into(),
+            regex: false,
+            include_subclasses: false,
+        },
+        projections,
+        filter: None,
+        group_by: Vec::new(),
+        order_by: Vec::new(),
+        distinct: false,
+        limit: None,
+        offset: 0,
+    }
+}
+fn prop(name: &str) -> Expr {
+    Expr::Property {
+        path: vec![name.into()],
+    }
+}
+fn project(name: &str) -> Projection {
+    Projection {
+        expression: prop(name),
+        alias: Some(name.into()),
+    }
+}
+
+#[test]
+fn numeric_fields_use_types_for_comparison_order_aggregate_and_null() {
+    let (_dir, _source, path) = create();
+    let db = Database::open(&path).unwrap();
+    let mut q = class_query(vec![project("number")]);
+    q.filter = Some(Expr::Binary {
+        left: Box::new(prop("number")),
+        op: BinaryOp::Greater,
+        right: Box::new(Expr::Literal {
+            value: Literal::Integer("7".into()),
+        }),
+    });
+    assert_eq!(
+        db.execute_ir(&q, &json!({})).unwrap()["items"],
+        json!([{"number":"42"}])
+    );
+    q.filter = None;
+    q.order_by = vec![heap_query::OrderBy {
+        expression: prop("number"),
+        descending: false,
+    }];
+    q.limit = Some(2);
+    assert_eq!(
+        db.execute_ir(&q, &json!({})).unwrap()["items"],
+        json!([{"number":"7"},{"number":"42"}])
+    );
+    let sum = class_query(vec![Projection {
+        expression: Expr::Function {
+            name: Function::Sum,
+            arguments: vec![prop("wide")],
+        },
+        alias: Some("total".into()),
+    }]);
+    assert_eq!(
+        db.execute_ir(&sum, &json!({})).unwrap()["items"][0]["total"],
+        "9223372036854775816"
+    );
+    let mut q = class_query(vec![project("@objectAddress")]);
+    q.filter = Some(Expr::IsNull {
+        expression: Box::new(prop("child")),
+        negated: false,
+    });
+    let value = db.execute_ir(&q, &json!({})).unwrap();
+    assert!(
+        value["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|v| v["@objectAddress"] == "1")
+    );
+    assert!(
+        !value["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|v| v["@objectAddress"] == "2")
+    );
+    let mut q = class_query(vec![project("flag"), project("code"), project("ratio")]);
+    q.source = Source::Objects {
+        ids: vec!["2".into()],
+    };
+    assert_eq!(
+        db.execute_ir(&q, &json!({})).unwrap()["items"],
+        json!([{"flag":true,"code":"66","ratio":"2.25"}])
+    );
+    let bad = class_query(vec![project("missing_field")]);
+    assert!(db.execute_ir(&bad, &json!({})).is_err());
+}
+
+#[test]
+fn ir_limit_is_a_total_window_and_cursor_is_relative_to_it() {
+    let (_dir, _source, path) = create();
+    let db = Database::open(&path).unwrap();
+    let q = Query {
+        source: Source::Table {
+            name: "objects".into(),
+        },
+        projections: vec![project("id")],
+        filter: None,
+        group_by: Vec::new(),
+        order_by: Vec::new(),
+        distinct: false,
+        limit: Some(3),
+        offset: 2,
+    };
+    let first = db.execute_ir(&q, &json!({"limit":2})).unwrap();
+    assert_eq!(first["items"], json!([{"id":"3"},{"id":"10"}]));
+    assert_eq!(first["next_offset"], "2");
+    let second = db.execute_ir(&q, &json!({"limit":2,"offset":2})).unwrap();
+    assert_eq!(second["items"], json!([{"id":"11"}]));
+    assert_eq!(second["next_offset"], serde_json::Value::Null);
+    assert_eq!(
+        db.execute_ir(&q, &json!({"limit":2,"offset":3})).unwrap()["items"],
+        json!([])
+    );
+}
+
+#[test]
+fn ir_or_predicate_cannot_escape_snapshot_and_unsupported_regex_is_explicit() {
+    let dir = TempDir::new().unwrap();
+    let source = dir.path().join("fixture.hprof");
+    let mut dump = fixture(&source);
+    let mut other = Snapshot::default();
+    other.objects.insert(999, object(999));
+    dump.snapshots.push(other);
+    let path = dir.path().join("heap.duckdb");
+    let db = Database::create(&path, &source, &"d".repeat(64), &dump, &|| false).unwrap();
+    let mut q = Query {
+        source: Source::Table {
+            name: "objects".into(),
+        },
+        projections: vec![project("id")],
+        filter: Some(Expr::Binary {
+            left: Box::new(Expr::Literal {
+                value: Literal::Boolean(false),
+            }),
+            op: BinaryOp::Or,
+            right: Box::new(Expr::Literal {
+                value: Literal::Boolean(true),
+            }),
+        }),
+        group_by: Vec::new(),
+        order_by: Vec::new(),
+        distinct: false,
+        limit: None,
+        offset: 0,
+    };
+    assert_eq!(
+        db.execute_ir(&q, &json!({"snapshot_index":1})).unwrap()["items"],
+        json!([{"id":"999"}])
+    );
+    q.filter = Some(Expr::Binary {
+        left: Box::new(Expr::Property {
+            path: vec!["display".into()],
+        }),
+        op: BinaryOp::RegexMatch,
+        right: Box::new(Expr::Literal {
+            value: Literal::String("(?=x)x".into()),
+        }),
+    });
+    assert!(matches!(
+        db.execute_ir(&q, &json!({})),
+        Err(StoreError::InvalidQuery(_))
+    ));
 }

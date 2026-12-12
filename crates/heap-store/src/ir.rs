@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use duckdb::{params_from_iter, types::Value as SqlValue};
 use heap_query::{BinaryOp, Expr, Function, Literal, Query, Source, UnaryOp};
@@ -17,7 +17,10 @@ pub(crate) fn execute(db: &Database, query: &Query, params: &Value) -> Result<Va
             .as_bool()
             .ok_or_else(|| StoreError::InvalidQuery("include_weak must be boolean".into()))?,
     };
-    db.ensure_analysis(snapshot, weak)?;
+    if !matches!(&query.source, Source::Table {name} if !matches!(name.as_str(), "objects" | "dominators"))
+    {
+        db.ensure_analysis(snapshot, weak)?;
+    }
     let cap = queries::number(params, "limit", 1000)?;
     if !(1..=1000).contains(&cap) {
         return Err(StoreError::InvalidQuery(
@@ -43,7 +46,8 @@ pub(crate) fn execute(db: &Database, query: &Query, params: &Value) -> Result<Va
     // A probe row may establish another CLI page, but never exceed the query's
     // own total LIMIT window.
     let fetch = remaining.min(limit.saturating_add(1));
-    let field_types = field_types(db, &query.source, snapshot)?;
+    let names = required_fields(query);
+    let field_types = field_types(db, &query.source, snapshot, &names)?;
     let (sql, bindings) = compile(query, snapshot, weak, fetch, offset, field_types)?;
     queries::page(
         queries::rows(db, &sql, params_from_iter(bindings.iter()))?,
@@ -467,8 +471,13 @@ impl Compiler {
                 "field {name} has incompatible types across selected objects"
             )));
         }
+        let value = if kind == "UBIGINT" {
+            "NULLIF(f.value,'0')"
+        } else {
+            "f.value"
+        };
         Ok(format!(
-            "(SELECT CAST(f.value AS {kind}) FROM heap_fields f WHERE f.snapshot_index=q.snapshot_index AND f.object_id=q.id AND f.name={parameter} ORDER BY f.ordinal LIMIT 1)"
+            "(SELECT CAST({value} AS {kind}) FROM heap_fields f WHERE f.snapshot_index=q.snapshot_index AND f.object_id=q.id AND f.name={parameter} ORDER BY f.ordinal LIMIT 1)"
         ))
     }
 }
@@ -501,8 +510,9 @@ fn field_types(
     db: &Database,
     source: &Source,
     snapshot: u64,
+    names: &HashSet<String>,
 ) -> Result<HashMap<String, Vec<String>>, StoreError> {
-    if matches!(source, Source::Table { .. }) {
+    if names.is_empty() || matches!(source, Source::Table { .. }) {
         return Ok(HashMap::new());
     }
     let mut compiler = Compiler {
@@ -515,8 +525,13 @@ fn field_types(
         field_types: HashMap::new(),
     };
     let relation = compiler.source(source, snapshot, false)?;
+    let placeholders = names
+        .iter()
+        .map(|name| compiler.bind(SqlValue::Text(name.clone())))
+        .collect::<Vec<_>>()
+        .join(",");
     let sql = format!(
-        "SELECT DISTINCT f.name,f.type_name FROM {relation} JOIN heap_fields f ON q.snapshot_index=f.snapshot_index AND q.id=f.object_id WHERE NOT EXISTS (SELECT 1 FROM heap_fields earlier WHERE earlier.snapshot_index=f.snapshot_index AND earlier.object_id=f.object_id AND earlier.name=f.name AND earlier.ordinal<f.ordinal)"
+        "SELECT DISTINCT f.name,f.type_name FROM {relation} JOIN heap_fields f ON q.snapshot_index=f.snapshot_index AND q.id=f.object_id WHERE f.name IN ({placeholders}) AND NOT EXISTS (SELECT 1 FROM heap_fields earlier WHERE earlier.snapshot_index=f.snapshot_index AND earlier.object_id=f.object_id AND earlier.name=f.name AND earlier.ordinal<f.ordinal)"
     );
     let mut statement = db.conn.prepare(&sql)?;
     let mut rows = statement.query(params_from_iter(compiler.bindings.iter()))?;
@@ -553,4 +568,50 @@ fn validate_regex(pattern: &str) -> Result<(), StoreError> {
         ));
     }
     Ok(())
+}
+
+fn required_fields(query: &Query) -> HashSet<String> {
+    fn visit(expression: &Expr, fields: &mut HashSet<String>) {
+        match expression {
+            Expr::Property { path } if path.len() == 1 && !path[0].starts_with('@') => {
+                fields.insert(path[0].clone());
+            }
+            Expr::Binary { left, right, .. } => {
+                visit(left, fields);
+                visit(right, fields);
+            }
+            Expr::Unary { expression, .. } | Expr::IsNull { expression, .. } => {
+                visit(expression, fields)
+            }
+            Expr::Function { arguments, .. } => {
+                for e in arguments {
+                    visit(e, fields);
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut fields = HashSet::new();
+    for p in &query.projections {
+        visit(&p.expression, &mut fields);
+    }
+    if let Some(filter) = &query.filter {
+        visit(filter, &mut fields);
+    }
+    for e in &query.group_by {
+        visit(e, &mut fields);
+    }
+    let aliases: HashSet<_> = query
+        .projections
+        .iter()
+        .filter_map(|p| p.alias.as_deref())
+        .collect();
+    for order in &query.order_by {
+        if matches!(&order.expression,Expr::Property{path} if path.len()==1 && aliases.contains(path[0].as_str()))
+        {
+            continue;
+        }
+        visit(&order.expression, &mut fields);
+    }
+    fields
 }

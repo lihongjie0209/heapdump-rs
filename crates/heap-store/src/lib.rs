@@ -297,7 +297,11 @@ impl Database {
         }
         {
             let mut a = self.conn.appender("heap_fields")?;
-            for object in snapshot.objects.values() {
+            for object in snapshot
+                .objects
+                .values()
+                .filter(|object| object.kind != "class")
+            {
                 for (ordinal, field) in object.fields.iter().enumerate() {
                     a.append_row(params![
                         index,
