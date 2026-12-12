@@ -1,0 +1,464 @@
+#![expect(
+    clippy::unwrap_used,
+    reason = "test fixtures fail immediately on setup or assertion errors"
+)]
+use heap_parser::{ParseError, parse_file, parse_file_with_control, read_array_elements};
+use std::fs;
+use tempfile::NamedTempFile;
+
+struct Fixture {
+    data: Vec<u8>,
+    width: u32,
+}
+impl Fixture {
+    fn new(width: u32) -> Self {
+        let mut data = b"JAVA PROFILE 1.0.2\0".to_vec();
+        data.extend(width.to_be_bytes());
+        data.extend(123u64.to_be_bytes());
+        Self { data, width }
+    }
+    fn id(&self, id: u64) -> Vec<u8> {
+        if self.width == 4 {
+            (id as u32).to_be_bytes().to_vec()
+        } else {
+            id.to_be_bytes().to_vec()
+        }
+    }
+    fn record(&mut self, tag: u8, payload: &[u8]) {
+        self.data.push(tag);
+        self.data.extend(0u32.to_be_bytes());
+        self.data.extend((payload.len() as u32).to_be_bytes());
+        self.data.extend(payload);
+    }
+    fn string(&mut self, id: u64, value: &str) {
+        let mut p = self.id(id);
+        p.extend(value.as_bytes());
+        self.record(1, &p);
+    }
+    fn class(
+        &mut self,
+        id: u64,
+        name: &str,
+        super_id: u64,
+        fields: &[(u64, u8)],
+        statics: &[(u64, u8, Vec<u8>)],
+    ) -> Vec<u8> {
+        self.string(10000 + id, name);
+        let mut load = (id as u32).to_be_bytes().to_vec();
+        load.extend(self.id(id));
+        load.extend(0u32.to_be_bytes());
+        load.extend(self.id(10000 + id));
+        self.record(2, &load);
+        let mut p = vec![0x20];
+        p.extend(self.id(id));
+        p.extend(0u32.to_be_bytes());
+        p.extend(self.id(super_id));
+        for _ in 0..5 {
+            p.extend(self.id(0));
+        }
+        p.extend(32u32.to_be_bytes());
+        p.extend(0u16.to_be_bytes());
+        p.extend((statics.len() as u16).to_be_bytes());
+        for (name, tag, value) in statics {
+            p.extend(self.id(*name));
+            p.push(*tag);
+            p.extend(value);
+        }
+        p.extend((fields.len() as u16).to_be_bytes());
+        for (name, tag) in fields {
+            p.extend(self.id(*name));
+            p.push(*tag);
+        }
+        p
+    }
+    fn instance(&self, id: u64, class_id: u64, payload: &[u8]) -> Vec<u8> {
+        let mut p = vec![0x21];
+        p.extend(self.id(id));
+        p.extend(0u32.to_be_bytes());
+        p.extend(self.id(class_id));
+        p.extend((payload.len() as u32).to_be_bytes());
+        p.extend(payload);
+        p
+    }
+    fn object_array(&self, id: u64, class_id: u64, ids: &[u64]) -> Vec<u8> {
+        let mut p = vec![0x22];
+        p.extend(self.id(id));
+        p.extend(0u32.to_be_bytes());
+        p.extend((ids.len() as u32).to_be_bytes());
+        p.extend(self.id(class_id));
+        for id in ids {
+            p.extend(self.id(*id));
+        }
+        p
+    }
+    fn primitive_array(&self, id: u64, tag: u8, count: u32, bytes: &[u8]) -> Vec<u8> {
+        let mut p = vec![0x23];
+        p.extend(self.id(id));
+        p.extend(0u32.to_be_bytes());
+        p.extend(count.to_be_bytes());
+        p.push(tag);
+        p.extend(bytes);
+        p
+    }
+    fn root(&self, tag: u8, id: u64) -> Vec<u8> {
+        let mut p = vec![tag];
+        p.extend(self.id(id));
+        match tag {
+            1 => p.extend(self.id(999)),
+            2 | 3 | 8 | 0x8e => {
+                p.extend(7u32.to_be_bytes());
+                p.extend(9u32.to_be_bytes());
+            }
+            4 | 6 => p.extend(7u32.to_be_bytes()),
+            _ => {}
+        }
+        p
+    }
+    fn write(&self) -> NamedTempFile {
+        let file = NamedTempFile::new().unwrap();
+        fs::write(file.path(), &self.data).unwrap();
+        file
+    }
+}
+fn populated(width: u32) -> Fixture {
+    let mut f = Fixture::new(width);
+    f.string(101, "hidden");
+    f.string(102, "long_value");
+    f.string(103, "ROOT");
+    let mut heap = f.class(10, "java/lang/Object", 0, &[], &[]);
+    heap.extend(f.class(20, "example/Base", 10, &[(101, 10)], &[]));
+    heap.extend(f.class(
+        30,
+        "example/Child",
+        20,
+        &[(101, 2), (102, 11)],
+        &[(103, 2, f.id(1000))],
+    ));
+    heap.extend(f.class(40, "[Ljava/lang/Object;", 10, &[], &[]));
+    heap.extend(f.instance(1001, 10, &[]));
+    let mut values = f.id(1001);
+    values.extend(i64::MIN.to_be_bytes());
+    values.extend(42i32.to_be_bytes());
+    heap.extend(f.instance(1000, 30, &values));
+    heap.extend(f.object_array(2000, 40, &[1001, 0, 1001]));
+    heap.extend(f.primitive_array(3000, 8, 4, &[128, 255, 0, 127]));
+    heap.extend(f.root(5, 30));
+    f.record(0x0c, &heap);
+    f
+}
+
+#[test]
+fn four_and_eight_byte_ids_inheritance_static_fields_and_parallel_array_edges() {
+    for width in [4, 8] {
+        let f = populated(width);
+        let file = f.write();
+        let dump = parse_file(file.path()).unwrap();
+        let s = &dump.snapshots[0];
+        assert_eq!(dump.header.id_size, width);
+        let child = &s.objects[&1000];
+        assert_eq!(
+            child
+                .fields
+                .iter()
+                .map(|v| (
+                    v.declaring_class_id,
+                    v.name.as_str(),
+                    v.value.value.as_str()
+                ))
+                .collect::<Vec<_>>(),
+            vec![
+                (30, "hidden", "1001"),
+                (30, "long_value", "-9223372036854775808"),
+                (20, "hidden", "42")
+            ]
+        );
+        assert_eq!(s.classes[&30].name, "example.Child");
+        assert!(
+            s.references
+                .iter()
+                .any(|r| r.source == 30 && r.target == 1000 && r.label == "example.Child.ROOT")
+        );
+        let edges: Vec<_> = s
+            .references
+            .iter()
+            .filter(|r| r.source == 2000 && r.target == 1001)
+            .map(|r| r.label.as_str())
+            .collect();
+        assert_eq!(edges, vec!["[0]", "[2]"]);
+        let page =
+            read_array_elements(file.path(), &dump.header, &s.objects[&2000], 0, 100).unwrap();
+        assert_eq!(
+            page.iter().map(|v| v.value.as_str()).collect::<Vec<_>>(),
+            vec!["1001", "0", "1001"]
+        );
+        let page = read_array_elements(file.path(), &dump.header, &s.objects[&3000], 1, 2).unwrap();
+        assert_eq!(
+            page.iter().map(|v| v.value.as_str()).collect::<Vec<_>>(),
+            vec!["-1", "0"]
+        );
+        assert!(read_array_elements(file.path(), &dump.header, &s.objects[&3000], 5, 1).is_err());
+    }
+}
+
+#[test]
+fn all_primitive_types_preserve_signed_values_nan_infinity_and_null_slots() {
+    let mut f = Fixture::new(8);
+    let mut heap = Vec::new();
+    let arrays: Vec<(u8, Vec<u8>, Vec<&str>)> = vec![
+        (4, vec![0, 1], vec!["false", "true"]),
+        (
+            5,
+            [0u16.to_be_bytes(), 0x4e2du16.to_be_bytes()].concat(),
+            vec!["0", "20013"],
+        ),
+        (
+            6,
+            [
+                f32::NAN.to_bits().to_be_bytes(),
+                f32::INFINITY.to_bits().to_be_bytes(),
+            ]
+            .concat(),
+            vec!["NaN", "inf"],
+        ),
+        (
+            7,
+            [
+                f64::NEG_INFINITY.to_bits().to_be_bytes(),
+                (-0.0f64).to_bits().to_be_bytes(),
+            ]
+            .concat(),
+            vec!["-inf", "-0"],
+        ),
+        (8, vec![128, 127], vec!["-128", "127"]),
+        (
+            9,
+            [i16::MIN.to_be_bytes(), i16::MAX.to_be_bytes()].concat(),
+            vec!["-32768", "32767"],
+        ),
+        (
+            10,
+            [i32::MIN.to_be_bytes(), i32::MAX.to_be_bytes()].concat(),
+            vec!["-2147483648", "2147483647"],
+        ),
+        (
+            11,
+            [i64::MIN.to_be_bytes(), i64::MAX.to_be_bytes()].concat(),
+            vec!["-9223372036854775808", "9223372036854775807"],
+        ),
+    ];
+    for (i, (tag, bytes, _)) in arrays.iter().enumerate() {
+        heap.extend(f.primitive_array(u64::MAX - i as u64, *tag, 2, bytes));
+    }
+    f.record(0x0c, &heap);
+    let file = f.write();
+    let dump = parse_file(file.path()).unwrap();
+    for (i, (_, _, expected)) in arrays.iter().enumerate() {
+        let values = read_array_elements(
+            file.path(),
+            &dump.header,
+            &dump.snapshots[0].objects[&(u64::MAX - i as u64)],
+            0,
+            20,
+        )
+        .unwrap();
+        assert_eq!(
+            values.iter().map(|v| v.value.as_str()).collect::<Vec<_>>(),
+            *expected
+        );
+    }
+}
+
+#[test]
+fn all_standard_and_supported_android_roots_keep_context_and_duplicates() {
+    let mut f = Fixture::new(8);
+    let mut heap = f.class(10, "java/lang/Object", 0, &[], &[]);
+    heap.extend(f.instance(99, 10, &[]));
+    for tag in [
+        0xff, 1, 2, 3, 4, 5, 6, 7, 8, 0x89, 0x8a, 0x8b, 0x8c, 0x8d, 0x8e, 0x90,
+    ] {
+        heap.extend(f.root(tag, 99));
+    }
+    f.record(0xc, &heap);
+    let file = f.write();
+    let dump = parse_file(file.path()).unwrap();
+    let roots = &dump.snapshots[0].roots;
+    assert_eq!(roots.len(), 16);
+    assert_eq!(roots[2].thread_serial, Some(7));
+    assert_eq!(roots[2].frame_number, Some(9));
+    assert_eq!(roots[15].kind, "unreachable");
+}
+
+#[test]
+fn segmented_and_multiple_snapshots_do_not_merge_objects() {
+    let mut f = Fixture::new(4);
+    let classes = f.class(10, "java/lang/Object", 0, &[], &[]);
+    f.record(0x1c, &classes);
+    f.record(0x1c, &f.instance(99, 10, &[]));
+    f.record(0x2c, &[]);
+    let mut second = classes;
+    second.extend(f.instance(100, 10, &[]));
+    f.record(0x0c, &second);
+    let file = f.write();
+    let dump = parse_file(file.path()).unwrap();
+    assert_eq!(dump.snapshots.len(), 2);
+    assert!(dump.snapshots[0].objects.contains_key(&99));
+    assert!(!dump.snapshots[1].objects.contains_key(&99));
+    assert!(dump.snapshots[1].objects.contains_key(&100));
+}
+
+#[test]
+fn record_headers_and_payload_truncations_return_errors_without_panics() {
+    let f = populated(8);
+    let file = NamedTempFile::new().unwrap();
+    for end in 0..f.data.len() {
+        fs::write(file.path(), &f.data[..end]).unwrap();
+        assert!(parse_file(file.path()).is_err(), "prefix {end}");
+    }
+}
+
+#[test]
+fn invalid_identifier_width_unknown_heap_tag_and_unterminated_segments_fail() {
+    let mut bad = Fixture::new(3);
+    bad.record(0xc, &[]);
+    assert!(parse_file(bad.write().path()).is_err());
+    let mut bad = Fixture::new(4);
+    bad.record(0xc, &[0x42]);
+    assert!(matches!(
+        parse_file(bad.write().path()),
+        Err(ParseError::UnsupportedHeapTag { tag: 0x42, .. })
+    ));
+    let mut bad = Fixture::new(4);
+    bad.record(0x1c, &[]);
+    assert!(parse_file(bad.write().path()).is_err());
+    let mut bad = Fixture::new(4);
+    bad.record(0x2c, &[]);
+    assert!(parse_file(bad.write().path()).is_err());
+}
+
+#[test]
+fn reference_referent_is_weak_but_same_named_application_field_is_strong() {
+    let mut f = Fixture::new(8);
+    f.string(100, "referent");
+    let mut heap = f.class(10, "java/lang/Object", 0, &[], &[]);
+    heap.extend(f.class(20, "java/lang/ref/Reference", 10, &[(100, 2)], &[]));
+    heap.extend(f.class(30, "java/lang/ref/WeakReference", 20, &[], &[]));
+    heap.extend(f.class(40, "example/Holder", 10, &[(100, 2)], &[]));
+    heap.extend(f.instance(99, 10, &[]));
+    heap.extend(f.instance(1000, 30, &f.id(99)));
+    heap.extend(f.instance(1001, 40, &f.id(99)));
+    f.record(0xc, &heap);
+    let file = f.write();
+    let dump = parse_file(file.path()).unwrap();
+    let refs = &dump.snapshots[0].references;
+    assert_eq!(
+        refs.iter()
+            .find(|r| r.source == 1000 && r.target == 99)
+            .unwrap()
+            .strength,
+        "weak"
+    );
+    assert_eq!(
+        refs.iter()
+            .find(|r| r.source == 1001 && r.target == 99)
+            .unwrap()
+            .strength,
+        "strong"
+    );
+}
+
+#[test]
+fn cancellation_is_typed_and_array_reader_checks_record_identity() {
+    let f = populated(8);
+    let file = f.write();
+    assert!(matches!(
+        parse_file_with_control(file.path(), &|| true),
+        Err(ParseError::Cancelled)
+    ));
+    let dump = parse_file(file.path()).unwrap();
+    let mut array = dump.snapshots[0].objects[&3000].clone();
+    array.id = 999;
+    assert!(read_array_elements(file.path(), &dump.header, &array, 0, 1).is_err());
+}
+
+#[test]
+fn bad_inheritance_and_instance_lengths_are_rejected() {
+    let mut f = Fixture::new(4);
+    let mut heap = f.class(10, "example/Cycle", 10, &[], &[]);
+    heap.extend(f.instance(99, 10, &[]));
+    f.record(0xc, &heap);
+    assert!(parse_file(f.write().path()).is_err());
+    let mut f = populated(8);
+    f.data.truncate(f.data.len() - 1);
+    assert!(parse_file(f.write().path()).is_err());
+}
+
+#[test]
+fn modified_utf8_names_preserve_null_and_supplementary_characters() {
+    let mut f = Fixture::new(8);
+    let mut p = f.id(101);
+    p.extend([0x61, 0xc0, 0x80, 0xed, 0xa0, 0xbe, 0xed, 0xb6, 0x80]);
+    f.record(1, &p);
+    let mut heap = f.class(10, "example/Node", 0, &[(101, 10)], &[]);
+    heap.extend(f.instance(99, 10, &42u32.to_be_bytes()));
+    f.record(0xc, &heap);
+    let dump = parse_file(f.write().path()).unwrap();
+    assert_eq!(dump.snapshots[0].objects[&99].fields[0].name, "a\0🦀");
+}
+
+#[test]
+fn stack_frames_traces_threads_and_ended_threads_are_retained() {
+    let mut f = Fixture::new(4);
+    for (id, s) in [
+        (101, "run"),
+        (102, "()V"),
+        (103, "Thread.java"),
+        (104, "worker-中文"),
+    ] {
+        f.string(id, s);
+    }
+    let mut p = f.id(55);
+    for id in [101, 102, 103] {
+        p.extend(f.id(id));
+    }
+    p.extend(1u32.to_be_bytes());
+    p.extend((-3i32).to_be_bytes());
+    f.record(4, &p);
+    let mut p = 9u32.to_be_bytes().to_vec();
+    p.extend(7u32.to_be_bytes());
+    p.extend(1u32.to_be_bytes());
+    p.extend(f.id(55));
+    f.record(5, &p);
+    let mut p = 7u32.to_be_bytes().to_vec();
+    p.extend(f.id(99));
+    p.extend(9u32.to_be_bytes());
+    p.extend(f.id(104));
+    p.extend(f.id(0));
+    p.extend(f.id(0));
+    f.record(0xa, &p);
+    f.record(0xb, &7u32.to_be_bytes());
+    let mut heap = f.class(10, "java/lang/Object", 0, &[], &[]);
+    heap.extend(f.instance(99, 10, &[]));
+    heap.extend(f.root(8, 99));
+    f.record(0xc, &heap);
+    let dump = parse_file(f.write().path()).unwrap();
+    let s = &dump.snapshots[0];
+    assert_eq!(s.frames[&55].line_number, -3);
+    assert_eq!(s.stack_traces[&9], vec![55]);
+    assert_eq!(s.threads[&7].name, "worker-中文");
+}
+
+#[test]
+fn newer_hprof_header_variants_and_unknown_framed_records_are_safe() {
+    for version in ["1.0.1", "1.0.2", "1.0.3"] {
+        let mut f = populated(4);
+        f.data[13..18].copy_from_slice(version.as_bytes());
+        f.record(0x77, &[1, 2, 3]);
+        let dump = parse_file(f.write().path()).unwrap();
+        assert!(
+            dump.snapshots[0]
+                .warnings
+                .iter()
+                .any(|w| w.contains("0x77"))
+        );
+    }
+}
