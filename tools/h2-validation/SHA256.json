@@ -3,6 +3,14 @@
     "bytes": 13,
     "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b"
   },
+  "H2PayloadOracle.java": {
+    "bytes": 1160,
+    "sha256": "bb6077699ad45e619e9dfdaf1a9ada43739e8171f69189542a68ccf210261679"
+  },
+  "PAYLOAD_PLAN.md": {
+    "bytes": 3899,
+    "sha256": "27184058d880312b3372b94327595b8c19183c3bdb16b92b305a16ed298169c5"
+  },
   "README.md": {
     "bytes": 1918,
     "sha256": "084c634da001a20c0111da851ae9fc9d21ab56ffa03b06912d7d1fdf80969664"
@@ -358,6 +366,14 @@
   "evidence/pilot-50000-store-03/summary.json": {
     "bytes": 10969,
     "sha256": "9f5eb6dc6cb92fc6f7a8b67acca23eeeb1f061969d9d290fb14184a00f2bd51f"
+  },
+  "payload-plan-selftest.json": {
+    "bytes": 228,
+    "sha256": "bbb55865389fb62e689b97aeab8f0c458d1ec105b7600017fd2e97cafc83dbc0"
+  },
+  "payload_plan.py": {
+    "bytes": 4553,
+    "sha256": "f0c41d25af19b06a0c7e4f5e85c60fd2ebdd6c09a3333792c181ceae229c403a"
   },
   "pilot_gate.py": {
     "bytes": 8071,

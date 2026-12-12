@@ -1,0 +1,7 @@
+{
+  "status": "prepared-not-executed",
+  "sample_business_row": 42,
+  "payload_bytes": 4096,
+  "python_expected_sha256": "366c1f54a193c5ebf703ed028c5a72e3e9ad3a2bbee8406d47d55ddf88cf54cf",
+  "mat_single_argument_bytes": 71562
+}
