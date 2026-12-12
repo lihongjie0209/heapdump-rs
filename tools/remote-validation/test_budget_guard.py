@@ -45,6 +45,12 @@ class BudgetGuardTests(unittest.TestCase):
         self.assertFalse(host_guard.budget_allows(80*GIB-1,80,0,True))
         with self.assertRaises(ValueError):host_guard.budget_allows(200*GIB,80,1,True)
 
+    def test_small_import_budget85_then_runtime80(self):
+        self.assertFalse(host_guard.budget_allows(85*GIB-1,80,5,True))
+        self.assertTrue(host_guard.budget_allows(85*GIB,80,5,True))
+        self.assertTrue(host_guard.budget_allows(80*GIB,80,5,False))
+        self.assertFalse(host_guard.budget_allows(80*GIB-1,80,5,False))
+
     def test_initial_budget_failure_publishes_stop_without_any_ssh(self):
         with tempfile.TemporaryDirectory()as directory:
             log=Path(directory)/'log.jsonl';received=[]
