@@ -1,0 +1,451 @@
+use std::path::Path;
+
+use heap_model::{
+    FieldValue, GcRoot, Header, HeapClass, HeapDump, HeapObject, HeapValue, Reference, Snapshot,
+};
+use heap_query::{BinaryOp, Expr, Function, Literal, Projection, Query, Source};
+use heap_store::{Database, StoreError};
+use serde_json::json;
+use tempfile::TempDir;
+
+fn object(id: u64) -> HeapObject {
+    HeapObject {
+        id,
+        class_id: 100,
+        kind: "instance".into(),
+        shallow_size: 24,
+        file_offset: 0,
+        array_length: None,
+        primitive_type: None,
+        fields: Vec::new(),
+        display: None,
+    }
+}
+
+fn fixture(source: &Path) -> HeapDump {
+    let mut snapshot = Snapshot::default();
+    snapshot.classes.insert(
+        100,
+        HeapClass {
+            id: 100,
+            name: "example.Node".into(),
+            super_id: 0,
+            loader_id: 0,
+            instance_size: 24,
+            fields: Vec::new(),
+            static_fields: Vec::new(),
+        },
+    );
+    let big = u64::MAX - 1;
+    for id in [1, 2, 3, big] {
+        snapshot.objects.insert(id, object(id));
+    }
+    snapshot
+        .objects
+        .get_mut(&big)
+        .unwrap()
+        .fields
+        .push(FieldValue {
+            name: "weight".into(),
+            declaring_class_id: 100,
+            value: HeapValue {
+                type_name: "long".into(),
+                value: "9223372036854775807".into(),
+            },
+        });
+    snapshot.objects.get_mut(&big).unwrap().display = Some("中文,\"quote\"\n🦀".into());
+    snapshot.roots.push(GcRoot {
+        object_id: 1,
+        kind: "jni_global".into(),
+        thread_serial: None,
+        frame_number: None,
+    });
+    snapshot.roots.push(GcRoot {
+        object_id: 1,
+        kind: "system_class".into(),
+        thread_serial: None,
+        frame_number: None,
+    });
+    snapshot.roots.push(GcRoot {
+        object_id: 3,
+        kind: "unreachable".into(),
+        thread_serial: None,
+        frame_number: None,
+    });
+    snapshot.references = vec![
+        Reference {
+            source: 1,
+            target: 2,
+            label: "left".into(),
+            strength: "strong".into(),
+        },
+        Reference {
+            source: 1,
+            target: 2,
+            label: "right".into(),
+            strength: "strong".into(),
+        },
+        Reference {
+            source: 2,
+            target: 1,
+            label: "cycle".into(),
+            strength: "strong".into(),
+        },
+        Reference {
+            source: 1,
+            target: 3,
+            label: "referent".into(),
+            strength: "weak".into(),
+        },
+    ];
+    let mut bytes = Vec::new();
+    let values: Vec<(&str, u8, Vec<u8>, Vec<&str>)> = vec![
+        ("boolean", 4, vec![0, 1], vec!["false", "true"]),
+        (
+            "char",
+            5,
+            [0u16, 0xd800]
+                .into_iter()
+                .flat_map(u16::to_be_bytes)
+                .collect(),
+            vec!["0", "55296"],
+        ),
+        (
+            "float",
+            6,
+            [f32::NAN, f32::INFINITY]
+                .into_iter()
+                .flat_map(f32::to_be_bytes)
+                .collect(),
+            vec!["NaN", "inf"],
+        ),
+        (
+            "double",
+            7,
+            [-0f64, f64::NEG_INFINITY]
+                .into_iter()
+                .flat_map(f64::to_be_bytes)
+                .collect(),
+            vec!["-0", "-inf"],
+        ),
+        ("byte", 8, vec![128, 127], vec!["-128", "127"]),
+        (
+            "short",
+            9,
+            [i16::MIN, i16::MAX]
+                .into_iter()
+                .flat_map(i16::to_be_bytes)
+                .collect(),
+            vec!["-32768", "32767"],
+        ),
+        (
+            "int",
+            10,
+            [i32::MIN, i32::MAX]
+                .into_iter()
+                .flat_map(i32::to_be_bytes)
+                .collect(),
+            vec!["-2147483648", "2147483647"],
+        ),
+        (
+            "long",
+            11,
+            [i64::MIN, i64::MAX]
+                .into_iter()
+                .flat_map(i64::to_be_bytes)
+                .collect(),
+            vec!["-9223372036854775808", "9223372036854775807"],
+        ),
+    ];
+    for (i, (name, tag, payload, _)) in values.into_iter().enumerate() {
+        let id = 10 + i as u64;
+        let offset = bytes.len() as u64;
+        bytes.push(0x23);
+        bytes.extend(id.to_be_bytes());
+        bytes.extend(0u32.to_be_bytes());
+        bytes.extend(2u32.to_be_bytes());
+        bytes.push(tag);
+        bytes.extend(payload);
+        let mut o = object(id);
+        o.kind = "primitive_array".into();
+        o.file_offset = offset;
+        o.array_length = Some(2);
+        o.primitive_type = Some(name.into());
+        snapshot.objects.insert(id, o);
+    }
+    let id = 20u64;
+    let offset = bytes.len() as u64;
+    bytes.push(0x22);
+    bytes.extend(id.to_be_bytes());
+    bytes.extend(0u32.to_be_bytes());
+    bytes.extend(3u32.to_be_bytes());
+    bytes.extend(100u64.to_be_bytes());
+    for value in [1u64, 0, big] {
+        bytes.extend(value.to_be_bytes());
+    }
+    let mut o = object(id);
+    o.kind = "object_array".into();
+    o.file_offset = offset;
+    o.array_length = Some(3);
+    snapshot.objects.insert(id, o);
+    std::fs::write(source, bytes).unwrap();
+    HeapDump {
+        header: Header {
+            version: "JAVA PROFILE 1.0.2".into(),
+            id_size: 8,
+            timestamp_ms: 0,
+        },
+        snapshots: vec![snapshot],
+    }
+}
+
+fn create() -> (TempDir, std::path::PathBuf, std::path::PathBuf) {
+    let dir = TempDir::new().unwrap();
+    let source = dir.path().join("fixture.hprof");
+    let path = dir.path().join("heap.duckdb");
+    let dump = fixture(&source);
+    let db = Database::create(&path, &source, &"a".repeat(64), &dump, &|| false).unwrap();
+    drop(db);
+    (dir, source, path)
+}
+
+#[test]
+fn reopen_and_query_all_payloads_without_source() {
+    let (_dir, source, path) = create();
+    std::fs::remove_file(source).unwrap();
+    let db = Database::open(&path).unwrap();
+    assert_eq!(db.metadata().unwrap().snapshot_count, 1);
+    let expected = [
+        vec!["false", "true"],
+        vec!["0", "55296"],
+        vec!["NaN", "inf"],
+        vec!["-0", "-inf"],
+        vec!["-128", "127"],
+        vec!["-32768", "32767"],
+        vec!["-2147483648", "2147483647"],
+        vec!["-9223372036854775808", "9223372036854775807"],
+    ];
+    for (i, expected) in expected.into_iter().enumerate() {
+        let value = db
+            .query("array", &json!({"object_id":(10+i).to_string()}))
+            .unwrap();
+        assert_eq!(
+            value["items"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v["value"].as_str().unwrap())
+                .collect::<Vec<_>>(),
+            expected
+        );
+    }
+    let value = db
+        .query("array", &json!({"object_id":"20","start":1,"limit":2}))
+        .unwrap();
+    assert_eq!(value["items"][0]["value"], "0");
+    assert_eq!(value["items"][1]["value"], (u64::MAX - 1).to_string());
+    let value = db
+        .query("object", &json!({"object_id":(u64::MAX-1).to_string()}))
+        .unwrap();
+    assert_eq!(value["id"], (u64::MAX - 1).to_string());
+    assert_eq!(value["display"], "中文,\"quote\"\n🦀");
+    let fields = db
+        .query("fields", &json!({"object_id":(u64::MAX-1).to_string()}))
+        .unwrap();
+    assert_eq!(fields["items"][0]["value"]["value"], "9223372036854775807");
+}
+
+#[test]
+fn persisted_analysis_duplicates_and_weak_policy_are_correct() {
+    let (_dir, _source, path) = create();
+    let db = Database::open(&path).unwrap();
+    assert_eq!(
+        db.query("summary", &json!({})).unwrap()["reachable_count"],
+        "2"
+    );
+    assert_eq!(
+        db.query("summary", &json!({"include_weak":true})).unwrap()["reachable_count"],
+        "3"
+    );
+    let incoming = db
+        .query("refs", &json!({"object_id":"2","direction":"in"}))
+        .unwrap();
+    assert_eq!(incoming["items"].as_array().unwrap().len(), 2);
+    let path_result = db.query("path", &json!({"object_id":"2"})).unwrap();
+    assert_eq!(path_result["status"], "found");
+    assert_eq!(path_result["nodes"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        db.query("path", &json!({"object_id":"3"})).unwrap()["status"],
+        "unreachable"
+    );
+    assert_eq!(
+        db.query("path", &json!({"object_id":"3","include_weak":true}))
+            .unwrap()["status"],
+        "found"
+    );
+    drop(db);
+    let db = Database::open(&path).unwrap();
+    assert_eq!(
+        db.query("summary", &json!({"include_weak":true})).unwrap()["reachable_count"],
+        "3"
+    );
+}
+
+#[test]
+fn query_pagination_and_invalid_parameters_are_explicit() {
+    let (_dir, _source, path) = create();
+    let db = Database::open(&path).unwrap();
+    let page = db
+        .query("instances", &json!({"class_id":"100","limit":2}))
+        .unwrap();
+    assert_eq!(page["truncated"], true);
+    assert_eq!(page["next_offset"], "2");
+    assert!(
+        db.query("array", &json!({"object_id":"20","start":4}))
+            .is_err()
+    );
+    assert!(db.query("summary", &json!({"snapshot_index":1})).is_err());
+    assert!(
+        db.query("refs", &json!({"object_id":"1","direction":"delete"}))
+            .is_err()
+    );
+    assert!(
+        db.query("histogram", &json!({"sort":"name; DROP TABLE metadata"}))
+            .is_err()
+    );
+    assert!(db.query("summary", &json!({"limit":0})).is_err());
+    assert_eq!(
+        db.query("path", &json!({"object_id":"2","max_depth":0}))
+            .unwrap()["status"],
+        "depth_limit"
+    );
+    assert_eq!(
+        db.query("path", &json!({"object_id":"2","max_visited":1}))
+            .unwrap()["status"],
+        "visit_limit"
+    );
+}
+
+#[test]
+fn snapshot_ids_are_isolated_in_one_database() {
+    let dir = TempDir::new().unwrap();
+    let source = dir.path().join("fixture.hprof");
+    let mut dump = fixture(&source);
+    let mut other = Snapshot::default();
+    other.objects.insert(1, object(1));
+    dump.snapshots.push(other);
+    let path = dir.path().join("heap.duckdb");
+    let db = Database::create(&path, &source, &"b".repeat(64), &dump, &|| false).unwrap();
+    assert_eq!(db.metadata().unwrap().snapshot_count, 2);
+    assert_eq!(
+        db.query("summary", &json!({"snapshot_index":1})).unwrap()["object_count"],
+        "1"
+    );
+    assert!(
+        db.query("object", &json!({"snapshot_index":1,"object_id":"20"}))
+            .is_err()
+    );
+}
+
+#[test]
+fn cancellation_existing_output_and_bad_schema_do_not_destroy_data() {
+    let dir = TempDir::new().unwrap();
+    let source = dir.path().join("fixture.hprof");
+    let dump = fixture(&source);
+    let path = dir.path().join("heap.duckdb");
+    assert!(matches!(
+        Database::create(&path, &source, &"c".repeat(64), &dump, &|| true),
+        Err(StoreError::Cancelled)
+    ));
+    assert!(!path.exists());
+    let db = Database::create(&path, &source, &"c".repeat(64), &dump, &|| false).unwrap();
+    drop(db);
+    assert!(Database::create(&path, &source, &"c".repeat(64), &dump, &|| false).is_err());
+    assert!(Database::open(&path).is_ok());
+    let conn = duckdb::Connection::open(&path).unwrap();
+    let mut metadata =
+        serde_json::to_value(Database::open(&path).unwrap().metadata().unwrap()).unwrap();
+    metadata["schema_version"] = json!(999);
+    conn.execute(
+        "UPDATE metadata SET value=? WHERE key='metadata'",
+        duckdb::params![metadata.to_string()],
+    )
+    .unwrap();
+    drop(conn);
+    assert!(matches!(
+        Database::open(&path),
+        Err(StoreError::InvalidDatabase(_))
+    ));
+}
+
+#[test]
+fn query_ir_executes_bound_literals_and_rejects_raw_sql() {
+    let (_dir, _source, path) = create();
+    let db = Database::open(&path).unwrap();
+    let count = Query {
+        source: Source::Table {
+            name: "objects".into(),
+        },
+        projections: vec![Projection {
+            expression: Expr::Function {
+                name: Function::Count,
+                arguments: vec![Expr::Wildcard],
+            },
+            alias: Some("n".into()),
+        }],
+        filter: None,
+        group_by: Vec::new(),
+        order_by: Vec::new(),
+        distinct: false,
+        limit: None,
+        offset: 0,
+    };
+    assert_eq!(
+        db.execute_ir(&count, &json!({})).unwrap()["items"][0]["n"],
+        "13"
+    );
+    let query = Query {
+        source: Source::Class {
+            pattern: "example.Node".into(),
+            regex: false,
+            include_subclasses: false,
+        },
+        projections: vec![Projection {
+            expression: Expr::Property {
+                path: vec!["@objectAddress".into()],
+            },
+            alias: Some("id".into()),
+        }],
+        filter: Some(Expr::Binary {
+            left: Box::new(Expr::Property {
+                path: vec!["weight".into()],
+            }),
+            op: BinaryOp::Eq,
+            right: Box::new(Expr::Literal {
+                value: Literal::Integer("9223372036854775807".into()),
+            }),
+        }),
+        group_by: Vec::new(),
+        order_by: Vec::new(),
+        distinct: false,
+        limit: None,
+        offset: 0,
+    };
+    assert_eq!(
+        db.execute_ir(&query, &json!({})).unwrap()["items"][0]["id"],
+        (u64::MAX - 1).to_string()
+    );
+    let mut hostile = count.clone();
+    hostile.source = Source::Table {
+        name: "objects; DROP TABLE metadata".into(),
+    };
+    assert!(db.execute_ir(&hostile, &json!({})).is_err());
+    assert!(
+        db.query("sql", &json!({"sql":"DELETE FROM objects"}))
+            .is_err()
+    );
+    assert_eq!(
+        db.execute_ir(&count, &json!({})).unwrap()["items"][0]["n"],
+        "13"
+    );
+}
