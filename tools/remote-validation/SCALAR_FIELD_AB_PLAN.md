@@ -44,3 +44,7 @@ python3 scalar_field_ab.py --baseline FROZEN_Q2 --candidate FROZEN_Q3
 证据包含identity/runnerSHA、实际命令与环境、6项time/user/sys/RSS、内存与swap、7次DB哈希、全部stdout/stderr、每对gate/status/failure。不采perf，不下载17GB，不碰V1/V2/P2/Q2历史产物。报告给每对与中位数、分开user/sys；n=3与SHA-warm缓存限制明确。只有验证结果才能声明改进，不能从单字段实现直接推断倍数。
 
 本地纯测试命令：`python3 -m unittest discover -s tools/remote-validation -p test_scalar_field_ab.py -v`，4项通过；不启动subprocess、远程或大数据操作。
+
+## 正式冻结更新
+
+父调度已冻结Q3 source `906853c`，binary SHA `07399311a7b1687af18c48bd058f9abb2a897dc0d74cbc1a4fb18371bd01859c`，本地 `var/perf-q3-906853c/heapdump`。124项workspace测试、fmt、all-target clippy与release依赖/空PATH检查通过。准备态None已替换为精确常量；运行仍须正式window07有效lease。

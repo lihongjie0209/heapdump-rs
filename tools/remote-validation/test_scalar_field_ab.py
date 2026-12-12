@@ -44,7 +44,8 @@ class ScalarProtocol(unittest.TestCase):
         self.assertEqual(module.DB_BYTES, 16946302855)
         self.assertEqual(module.DB_SHA, '87f71154c750e344ac956894b22e869e390bdd709ea1bbdca56614243e0e6caa')
         self.assertEqual(module.WINDOW, 'root-h2-scalar-q3-ab-20261212-07')
-        self.assertIsNone(module.CANDIDATE_SHA)
+        self.assertEqual(module.CANDIDATE_SHA, '07399311a7b1687af18c48bd058f9abb2a897dc0d74cbc1a4fb18371bd01859c')
+        self.assertEqual(module.CANDIDATE_SOURCE, '906853c')
         ast.parse(FILE.read_text())
 
 

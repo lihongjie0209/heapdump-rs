@@ -13,8 +13,8 @@ from fresh_h2_large import GIB, QUERY, require
 from p2_ab import Guard, digest_range
 
 BASELINE_SHA='93732103052fe5b97cfd59bdd29c17c2df7c5a7abdcd8073ad0b72902433dc14'
-CANDIDATE_SHA=None  # Root must freeze Q3 and commit the exact SHA before execution.
-CANDIDATE_SOURCE=None
+CANDIDATE_SHA='07399311a7b1687af18c48bd058f9abb2a897dc0d74cbc1a4fb18371bd01859c'
+CANDIDATE_SOURCE='906853c'
 WINDOW='root-h2-scalar-q3-ab-20261212-07'
 DB_SHA='87f71154c750e344ac956894b22e869e390bdd709ea1bbdca56614243e0e6caa'
 DB_BYTES=16946302855
