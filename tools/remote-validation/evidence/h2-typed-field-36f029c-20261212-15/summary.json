@@ -1,0 +1,69 @@
+{
+  "medians": {
+    "a": {
+      "wall_seconds": 3.89,
+      "user_seconds": 2.92,
+      "system_seconds": 0.98,
+      "peak_rss_kib": 11036
+    },
+    "b": {
+      "wall_seconds": 3.52,
+      "user_seconds": 2.6,
+      "system_seconds": 0.98,
+      "peak_rss_kib": 11148
+    }
+  },
+  "individual": [
+    {
+      "pair": 0,
+      "arm": "a",
+      "wall_seconds": 3.89,
+      "user_seconds": 2.95,
+      "system_seconds": 0.98,
+      "peak_rss_kib": 11036
+    },
+    {
+      "pair": 0,
+      "arm": "b",
+      "wall_seconds": 3.56,
+      "user_seconds": 2.63,
+      "system_seconds": 0.98,
+      "peak_rss_kib": 11148
+    },
+    {
+      "pair": 1,
+      "arm": "b",
+      "wall_seconds": 3.5,
+      "user_seconds": 2.6,
+      "system_seconds": 0.91,
+      "peak_rss_kib": 11156
+    },
+    {
+      "pair": 1,
+      "arm": "a",
+      "wall_seconds": 3.85,
+      "user_seconds": 2.88,
+      "system_seconds": 0.96,
+      "peak_rss_kib": 11040
+    },
+    {
+      "pair": 2,
+      "arm": "a",
+      "wall_seconds": 3.94,
+      "user_seconds": 2.92,
+      "system_seconds": 1.01,
+      "peak_rss_kib": 10984
+    },
+    {
+      "pair": 2,
+      "arm": "b",
+      "wall_seconds": 3.52,
+      "user_seconds": 2.43,
+      "system_seconds": 1.09,
+      "peak_rss_kib": 11024
+    }
+  ],
+  "wall_reduction_percent": 9.511568123393321,
+  "all_results_identical": true,
+  "database_hashes_passed": 7
+}
