@@ -1,0 +1,26 @@
+{
+  "wall_seconds": 0.02,
+  "user_seconds": 0.01,
+  "system_seconds": 0.01,
+  "peak_rss_kib": 7164,
+  "exit_code": 0,
+  "command": [
+    "/root/code/heapdump-rs/var/perf-p0-54e0f53/heapdump",
+    "--catalog-dir",
+    "/tmp/heap-w1-ab-b684ff4-20261212/preflight/empty-catalog",
+    "--format",
+    "json",
+    "--quiet",
+    "refs",
+    "/tmp/heap-native-validation-6ef8d8a-20261212/02-large-0/independent-cwd/heap.heap",
+    "--id",
+    "2161268608",
+    "--direction",
+    "in",
+    "--limit",
+    "20"
+  ],
+  "observed_wall_seconds": 0.032182669994654134,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/w1-ab-b684ff4-20261212/preflight-baseline-refs-in.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/w1-ab-b684ff4-20261212/preflight-baseline-refs-in.stderr.log"
+}

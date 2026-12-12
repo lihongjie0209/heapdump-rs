@@ -1,0 +1,22 @@
+{
+  "wall_seconds": 22.27,
+  "user_seconds": 22.16,
+  "system_seconds": 0.1,
+  "peak_rss_kib": 9280,
+  "exit_code": 0,
+  "command": [
+    "/root/code/heapdump-rs/var/native-6ef8d8a/heapdump",
+    "--catalog-dir",
+    "/tmp/heap-p0-ab-54e0f53-20261212/01-null-count-baseline-catalog",
+    "--format",
+    "json",
+    "--quiet",
+    "query",
+    "/tmp/heap-native-validation-6ef8d8a-20261212/02-large-0/independent-cwd/heap.heap",
+    "--oql",
+    "SELECT count(*) AS value FROM ScaleFixture$Node n WHERE n.payload = null"
+  ],
+  "observed_wall_seconds": 22.3219345480029,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/p0-ab-54e0f53-20261212/01-null-count-baseline.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/p0-ab-54e0f53-20261212/01-null-count-baseline.stderr.log"
+}

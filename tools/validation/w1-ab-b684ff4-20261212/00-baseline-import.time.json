@@ -1,0 +1,24 @@
+{
+  "wall_seconds": 5.37,
+  "user_seconds": 3.72,
+  "system_seconds": 1.6,
+  "peak_rss_kib": 564316,
+  "exit_code": 0,
+  "command": [
+    "/root/code/heapdump-rs/var/perf-p0-54e0f53/heapdump",
+    "--catalog-dir",
+    "/tmp/heap-w1-ab-b684ff4-20261212/00-baseline/catalog",
+    "--format",
+    "json",
+    "--quiet",
+    "import",
+    "/tmp/heap-w1-ab-b684ff4-20261212/00-baseline/private.hprof",
+    "--output",
+    "/tmp/heap-w1-ab-b684ff4-20261212/00-baseline/heap.heap",
+    "--name",
+    "paired"
+  ],
+  "observed_wall_seconds": 5.384621986973798,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/w1-ab-b684ff4-20261212/00-baseline-import.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/w1-ab-b684ff4-20261212/00-baseline-import.stderr.log"
+}

@@ -1,0 +1,11 @@
+{
+  "recorded_at_utc": "2026-12-12T09:37:28Z",
+  "root_supplied_event": "Root removed305 verified *.o from this project old target/store/.../libduckdb-sys-e4db251dba78d465/out;2589661792bytes;duration0.08s; no archive/source/dump/DB/trace/evidence/unrelated project modified",
+  "observed_disk": {
+    "total": 527297863680,
+    "used": 517296787456,
+    "free": 4615589888
+  },
+  "samples_removed": false,
+  "w1_approved_protocol": "delete private source, MOVE unique snapshot into empty independent directory; retain all six final files; guard disk before each import"
+}
