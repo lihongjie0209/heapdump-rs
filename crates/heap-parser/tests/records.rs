@@ -1379,3 +1379,267 @@ fn native_storage_scan_preserves_bad_input_and_cancellation() {
     fixture.data.truncate(fixture.data.len() - 1);
     assert!(scan_file_for_native_storage_with_control(fixture.write().path(), &|| false).is_err());
 }
+
+#[test]
+fn compact_single_field_matches_paged_values_and_preserves_hidden_ordinals() {
+    use heap_model::compact::ObjectKind;
+    use heap_parser::compact::{read_field, read_fields, scan_file_with_control};
+    for width in [4, 8] {
+        let fixture = populated(width);
+        let file = fixture.write();
+        let bytes = fs::read(file.path()).unwrap();
+        let dump = scan_file_with_control(file.path(), &|| false).unwrap();
+        let snapshot = &dump.snapshots[0];
+        for object in &snapshot.objects {
+            let all = read_fields(
+                &mut std::io::Cursor::new(&bytes),
+                &dump.header,
+                &snapshot.metadata,
+                object,
+                0,
+                100,
+            )
+            .unwrap();
+            for (index, field) in all.iter().enumerate() {
+                assert_eq!(
+                    read_field(
+                        &mut std::io::Cursor::new(&bytes),
+                        &dump.header,
+                        &snapshot.metadata,
+                        object,
+                        index as u64
+                    )
+                    .unwrap(),
+                    Some(field.value.clone())
+                );
+            }
+            assert_eq!(
+                read_field(
+                    &mut std::io::Cursor::new(&bytes),
+                    &dump.header,
+                    &snapshot.metadata,
+                    object,
+                    all.len() as u64
+                )
+                .unwrap(),
+                None
+            );
+            if matches!(object.kind, ObjectKind::Instance | ObjectKind::Class) {
+                assert!(
+                    read_field(
+                        &mut std::io::Cursor::new(&bytes),
+                        &dump.header,
+                        &snapshot.metadata,
+                        object,
+                        all.len() as u64 + 1
+                    )
+                    .is_err()
+                );
+            }
+        }
+        let object = snapshot.objects.iter().find(|o| o.address == 1000).unwrap();
+        assert_eq!(
+            snapshot.metadata.layouts[&30]
+                .iter()
+                .map(|f| (f.declaring_class, f.name.as_str()))
+                .collect::<Vec<_>>(),
+            vec![(30, "hidden"), (30, "long_value"), (20, "hidden")]
+        );
+        assert_eq!(
+            read_field(
+                &mut std::io::Cursor::new(&bytes),
+                &dump.header,
+                &snapshot.metadata,
+                object,
+                1
+            )
+            .unwrap()
+            .unwrap()
+            .value,
+            i64::MIN.to_string()
+        );
+    }
+}
+
+#[test]
+fn compact_single_field_keeps_null_i64_extremes_and_selected_boolean_validation() {
+    use heap_parser::compact::{read_field, read_fields, scan_file_with_control};
+    let mut fixture = Fixture::new(8);
+    for (id, name) in [(101, "min"), (102, "max"), (103, "null"), (104, "flag")] {
+        fixture.string(id, name);
+    }
+    let mut heap = fixture.class(
+        10,
+        "example/Values",
+        0,
+        &[(101, 11), (102, 11), (103, 2), (104, 4)],
+        &[],
+    );
+    let mut payload = i64::MIN.to_be_bytes().to_vec();
+    payload.extend(i64::MAX.to_be_bytes());
+    payload.extend(fixture.id(0));
+    payload.push(1);
+    heap.extend(fixture.instance(99, 10, &payload));
+    fixture.record(0xc, &heap);
+    let file = fixture.write();
+    let bytes = fs::read(file.path()).unwrap();
+    let dump = scan_file_with_control(file.path(), &|| false).unwrap();
+    let snapshot = &dump.snapshots[0];
+    let object = snapshot.objects.iter().find(|o| o.address == 99).unwrap();
+    let all = read_fields(
+        &mut std::io::Cursor::new(&bytes),
+        &dump.header,
+        &snapshot.metadata,
+        object,
+        0,
+        100,
+    )
+    .unwrap();
+    assert_eq!(
+        all.iter()
+            .map(|f| f.value.value.as_str())
+            .collect::<Vec<_>>(),
+        vec!["-9223372036854775808", "9223372036854775807", "0", "true"]
+    );
+    for (ordinal, field) in all.iter().enumerate() {
+        assert_eq!(
+            read_field(
+                &mut std::io::Cursor::new(&bytes),
+                &dump.header,
+                &snapshot.metadata,
+                object,
+                ordinal as u64
+            )
+            .unwrap(),
+            Some(field.value.clone())
+        );
+    }
+    let mut malformed = bytes.clone();
+    malformed[(object.payload_offset + object.payload_len - 1) as usize] = 2;
+    assert!(
+        read_field(
+            &mut std::io::Cursor::new(&malformed),
+            &dump.header,
+            &snapshot.metadata,
+            object,
+            3
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn compact_single_field_rejects_invalid_prefix_tail_layout_and_short_tail_payload() {
+    use heap_parser::compact::{read_field, read_fields, scan_file_with_control};
+    let fixture = populated(8);
+    let file = fixture.write();
+    let bytes = fs::read(file.path()).unwrap();
+    let dump = scan_file_with_control(file.path(), &|| false).unwrap();
+    let snapshot = &dump.snapshots[0];
+    let object = snapshot.objects.iter().find(|o| o.address == 1000).unwrap();
+    for bad_index in [0, 2] {
+        let mut metadata = snapshot.metadata.clone();
+        metadata.layouts.get_mut(&30).unwrap()[bad_index].type_tag = 0x42;
+        assert!(
+            read_field(
+                &mut std::io::Cursor::new(&bytes),
+                &dump.header,
+                &metadata,
+                object,
+                0
+            )
+            .is_err()
+        );
+        assert!(
+            read_field(
+                &mut std::io::Cursor::new(&bytes),
+                &dump.header,
+                &metadata,
+                object,
+                2
+            )
+            .is_err()
+        );
+        assert!(
+            read_fields(
+                &mut std::io::Cursor::new(&bytes),
+                &dump.header,
+                &metadata,
+                object,
+                0,
+                100
+            )
+            .is_err()
+        );
+    }
+    let mut short = object.clone();
+    short.payload_len = 8;
+    let mut changed = bytes.clone();
+    let length_at = short.payload_offset as usize - 4;
+    changed[length_at..length_at + 4].copy_from_slice(&8u32.to_be_bytes());
+    // Old paging still permits a valid first page; ordinal reads validate the whole layout.
+    assert!(
+        read_fields(
+            &mut std::io::Cursor::new(&changed),
+            &dump.header,
+            &snapshot.metadata,
+            &short,
+            0,
+            1
+        )
+        .is_ok()
+    );
+    assert!(
+        read_field(
+            &mut std::io::Cursor::new(&changed),
+            &dump.header,
+            &snapshot.metadata,
+            &short,
+            0
+        )
+        .is_err()
+    );
+    assert!(
+        read_fields(
+            &mut std::io::Cursor::new(&changed),
+            &dump.header,
+            &snapshot.metadata,
+            &short,
+            0,
+            100
+        )
+        .is_err()
+    );
+    for change in 0..5 {
+        let mut fact = object.clone();
+        let mut data = bytes.clone();
+        match change {
+            0 => fact.address += 1,
+            1 => fact.class_address = Some(999),
+            2 => fact.payload_len += 1,
+            3 => fact.payload_offset += 1,
+            _ => data[fact.record_offset as usize] = 0x22,
+        }
+        assert!(
+            read_field(
+                &mut std::io::Cursor::new(&data),
+                &dump.header,
+                &snapshot.metadata,
+                &fact,
+                0
+            )
+            .is_err()
+        );
+        assert!(
+            read_fields(
+                &mut std::io::Cursor::new(&data),
+                &dump.header,
+                &snapshot.metadata,
+                &fact,
+                0,
+                1
+            )
+            .is_err()
+        );
+    }
+}

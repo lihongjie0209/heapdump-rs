@@ -83,3 +83,27 @@ snapshots, original warning ordering, equal object/edge facts and all metadata
 after diagnostic completion, plus bad input and immediate/mid-scan cancellation.
 The change removes duplicated work; no performance gain is claimed until a
 separate frozen-candidate measurement.
+
+### One field by layout ordinal
+
+`compact::read_field(source, header, metadata, object, ordinal: u64)` returns
+`Result<Option<HeapValue>, ParseError>` using the same generic Read+Seek source
+and record-relative offsets as paging. It shares record tag/ID, represented class,
+instance class/payload and boundary validation with `read_fields`. It returns only
+the selected typed value; it does not construct a field vector or clone field names.
+
+Instance ordinals follow the shared derived-to-base layout, including distinct
+hidden fields; static ordinals use represented-class static fields. Exactly the
+field count returns None after validation; larger ordinals remain a bounds error.
+Non-instance/class objects return None. Unlike a partial page, a single instance
+field validates every layout type width and accumulated width against payload,
+including malformed trailing fields, before one target seek/read. It decodes no
+unselected values; selected booleans/reference-null/i64 values retain existing
+`read_value` checks and exact representation. Existing paging semantics stay
+unchanged. Consumers resolve names/hidden-field precedence and ordinals separately.
+
+Regression fixtures compare single-field results with complete pages for4/8-byte
+IDs, static/instance fields and hidden inheritance, plus null/i64 extrema and
+selected boolean errors. Corrupt prefix/tail types, short trailing payload even
+when selecting first field, wrong tag/address/class/offset/length and ordinal
+bounds remain errors. No benchmark claim follows from this API change alone.

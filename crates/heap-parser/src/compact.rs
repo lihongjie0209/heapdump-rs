@@ -850,6 +850,82 @@ pub fn read_fields<R: Read + Seek>(
         return Ok(Vec::new());
     }
     let mut source = Reader::with_capacity(lazy_capacity(object)?, source)?;
+    let (fields, start) = validated_fields(&mut source, header, metadata, object, start)?;
+    let layout = match fields {
+        ValidatedFields::Static(fields) => {
+            return Ok(fields.iter().skip(start).take(limit).cloned().collect());
+        }
+        ValidatedFields::Instance(layout) => layout,
+    };
+    // Preserve paging's existing validation scope: preceding widths and selected values.
+    for field in layout.iter().take(start) {
+        source.skip(type_width(field.type_tag, header.id_size)?)?;
+    }
+    let mut values = Vec::new();
+    for field in layout.iter().skip(start).take(limit) {
+        values.push(FieldValue {
+            name: field.name.clone(),
+            declaring_class_id: field.declaring_class,
+            value: read_value(&mut source, field.type_tag, header.id_size)?,
+        });
+    }
+    Ok(values)
+}
+
+/// Read one typed field by flattened layout ordinal without cloning field names.
+///
+/// Class ordinals address represented-class static fields. Instance ordinals use
+/// derived-to-base layout order, retaining hidden fields as separate ordinals.
+/// Non-class/instance objects return `None`. Ordinal equal to field count returns
+/// `None` after validation; greater ordinals return the same bounds error as paging.
+/// All instance layout type tags and total width are checked against the payload,
+/// including fields after the target. Only the selected value is decoded.
+pub fn read_field<R: Read + Seek>(
+    source: &mut R,
+    header: &Header,
+    metadata: &SnapshotMetadata,
+    object: &ObjectFact,
+    ordinal: u64,
+) -> Result<Option<HeapValue>, ParseError> {
+    if !matches!(object.kind, ObjectKind::Instance | ObjectKind::Class) {
+        return Ok(None);
+    }
+    let mut source = Reader::with_capacity(lazy_capacity(object)?, source)?;
+    let (fields, ordinal) = validated_fields(&mut source, header, metadata, object, ordinal)?;
+    let layout = match fields {
+        ValidatedFields::Static(fields) => return Ok(fields.get(ordinal).map(|f| f.value.clone())),
+        ValidatedFields::Instance(layout) => layout,
+    };
+    let mut end = source.pos();
+    let mut target = end;
+    for (index, field) in layout.iter().enumerate() {
+        if index == ordinal {
+            target = end;
+        }
+        end = end
+            .checked_add(type_width(field.type_tag, header.id_size)?)
+            .filter(|&end| end <= source.limit())
+            .ok_or_else(|| invalid(end, "truncated record or invalid element count"))?;
+    }
+    let Some(field) = layout.get(ordinal) else {
+        return Ok(None);
+    };
+    source.seek(target)?;
+    read_value(&mut source, field.type_tag, header.id_size).map(Some)
+}
+
+enum ValidatedFields<'a> {
+    Static(&'a [FieldValue]),
+    Instance(&'a [FieldLayout]),
+}
+
+fn validated_fields<'a, R: Read + Seek>(
+    source: &mut Reader<R>,
+    header: &Header,
+    metadata: &'a SnapshotMetadata,
+    object: &ObjectFact,
+    start: u64,
+) -> Result<(ValidatedFields<'a>, usize), ParseError> {
     source.seek(object.record_offset)?;
     let tag = source.u8()?;
     if (object.kind == ObjectKind::Class && tag != 0x20)
@@ -891,7 +967,7 @@ pub fn read_fields<R: Read + Seek>(
                 "field page start exceeds length",
             ));
         }
-        return Ok(fields.iter().skip(start).take(limit).cloned().collect());
+        return Ok((ValidatedFields::Static(fields), start));
     }
     source.u32()?;
     let class = source.id(header.id_size)?;
@@ -923,18 +999,7 @@ pub fn read_fields<R: Read + Seek>(
             .checked_add(len)
             .ok_or_else(|| invalid(object.record_offset, "instance length overflow"))?,
     )?;
-    for field in layout.iter().take(start) {
-        source.skip(type_width(field.type_tag, header.id_size)?)?;
-    }
-    let mut values = Vec::new();
-    for field in layout.iter().skip(start).take(limit) {
-        values.push(FieldValue {
-            name: field.name.clone(),
-            declaring_class_id: field.declaring_class,
-            value: read_value(&mut source, field.type_tag, header.id_size)?,
-        });
-    }
-    Ok(values)
+    Ok((ValidatedFields::Instance(layout), start))
 }
 
 /// Decode a bounded array page from a file or container section implementing Read+Seek.
