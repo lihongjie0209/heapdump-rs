@@ -1,0 +1,20 @@
+{
+  "window": "root-h2-parser-memory-ab-20261212-12",
+  "baseline": "/root/heapdump-rs-validation/20261212/bin/heap-parse-probe-q4",
+  "baseline_sha256": "bd0d93a62a1773548916c4f76457558d17a4dd1e84b9a967f16b8135606d0fa2",
+  "baseline_source": "620849b",
+  "candidate": "/root/heapdump-rs-validation/20261212/bin/heap-parse-probe-packed",
+  "candidate_sha256": "e6dcb371d8a46fe41584cb938d2f88347db8ba03acf1b3eaa18f0bb8253cd0a1",
+  "candidate_source": "508ce2c",
+  "source": "/root/heapdump-rs-validation/20261212/large-generation/full-2120000/heap.hprof",
+  "source_bytes": 9974245298,
+  "source_sha256": "b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597",
+  "runner_sha256": "4d445b9fbfd5206bbffc8bb0565f74ca29de618f8de6c52ec168c5b46c2662b8",
+  "scope": "parser+resolve only; no writer/indexes/dominators/import",
+  "cpus": [
+    0,
+    1
+  ],
+  "planned_write_gib": 0,
+  "policy": "AB/BA/AB; full source SHA before each timed new process and after all; exact canonical fact+metadata hashes; all samples kept; no old sample pooling"
+}

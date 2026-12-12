@@ -1,0 +1,284 @@
+[
+  {
+    "pair": 0,
+    "arm": "a",
+    "metrics": {
+      "wall_seconds": 13.65,
+      "user_seconds": 8.31,
+      "system_seconds": 5.45,
+      "peak_rss_kib": 5580348
+    },
+    "probe": {
+      "canonical_hash_seconds": 2.874626019,
+      "header": {
+        "id_size": 8,
+        "timestamp_ms": "1797072005728",
+        "version": "JAVA PROFILE 1.0.2"
+      },
+      "packed_import": false,
+      "rss_after_hash": {
+        "VmHWM_kib": 5580348,
+        "VmRSS_kib": 5578468
+      },
+      "rss_after_scan": {
+        "VmHWM_kib": 5578304,
+        "VmRSS_kib": 5577444
+      },
+      "rss_before": {
+        "VmHWM_kib": 2164,
+        "VmRSS_kib": 2164
+      },
+      "scan_seconds": 10.458717183,
+      "scope": "parser+resolve only; no writer/indexes/dominators/import",
+      "snapshots": [
+        {
+          "deferred_reference_warning": 1,
+          "edge_capacity": 134217728,
+          "edge_sha256": "69c1ef6f697af894cc0a8cf78e5179baf7e6a61be2bc75270a9347022c343a91",
+          "edge_type_bytes": 40,
+          "edges": 77838532,
+          "metadata_sha256": "602cab7e95b9a72b2777c34ca04d5aeac6181ee8f54d35572af971e35b43266a",
+          "object_capacity": 33554432,
+          "object_sha256": "5f337ec30449af90a6b1cd056f8a530310cec0cc769b388fd02c35999fb971e3",
+          "object_type_bytes": 80,
+          "objects": 32336395
+        }
+      ]
+    }
+  },
+  {
+    "pair": 0,
+    "arm": "b",
+    "metrics": {
+      "wall_seconds": 11.69,
+      "user_seconds": 7.66,
+      "system_seconds": 4.07,
+      "peak_rss_kib": 3858768
+    },
+    "probe": {
+      "canonical_hash_seconds": 2.794163336,
+      "header": {
+        "id_size": 8,
+        "timestamp_ms": "1797072005728",
+        "version": "JAVA PROFILE 1.0.2"
+      },
+      "packed_import": true,
+      "rss_after_hash": {
+        "VmHWM_kib": 3858768,
+        "VmRSS_kib": 3857012
+      },
+      "rss_after_scan": {
+        "VmHWM_kib": 3856800,
+        "VmRSS_kib": 3855988
+      },
+      "rss_before": {
+        "VmHWM_kib": 2172,
+        "VmRSS_kib": 2172
+      },
+      "scan_seconds": 8.672565806,
+      "scope": "parser+resolve only; no writer/indexes/dominators/import",
+      "snapshots": [
+        {
+          "deferred_reference_warning": 1,
+          "edge_capacity": 134217728,
+          "edge_sha256": "69c1ef6f697af894cc0a8cf78e5179baf7e6a61be2bc75270a9347022c343a91",
+          "edge_type_bytes": 24,
+          "edges": 77838532,
+          "metadata_sha256": "602cab7e95b9a72b2777c34ca04d5aeac6181ee8f54d35572af971e35b43266a",
+          "object_capacity": 33554432,
+          "object_sha256": "5f337ec30449af90a6b1cd056f8a530310cec0cc769b388fd02c35999fb971e3",
+          "object_type_bytes": 64,
+          "objects": 32336395
+        }
+      ]
+    }
+  },
+  {
+    "pair": 1,
+    "arm": "b",
+    "metrics": {
+      "wall_seconds": 11.37,
+      "user_seconds": 7.43,
+      "system_seconds": 3.89,
+      "peak_rss_kib": 3858784
+    },
+    "probe": {
+      "canonical_hash_seconds": 2.83364946,
+      "header": {
+        "id_size": 8,
+        "timestamp_ms": "1797072005728",
+        "version": "JAVA PROFILE 1.0.2"
+      },
+      "packed_import": true,
+      "rss_after_hash": {
+        "VmHWM_kib": 3858784,
+        "VmRSS_kib": 3856988
+      },
+      "rss_after_scan": {
+        "VmHWM_kib": 3856836,
+        "VmRSS_kib": 3855964
+      },
+      "rss_before": {
+        "VmHWM_kib": 2160,
+        "VmRSS_kib": 2160
+      },
+      "scan_seconds": 8.313309251,
+      "scope": "parser+resolve only; no writer/indexes/dominators/import",
+      "snapshots": [
+        {
+          "deferred_reference_warning": 1,
+          "edge_capacity": 134217728,
+          "edge_sha256": "69c1ef6f697af894cc0a8cf78e5179baf7e6a61be2bc75270a9347022c343a91",
+          "edge_type_bytes": 24,
+          "edges": 77838532,
+          "metadata_sha256": "602cab7e95b9a72b2777c34ca04d5aeac6181ee8f54d35572af971e35b43266a",
+          "object_capacity": 33554432,
+          "object_sha256": "5f337ec30449af90a6b1cd056f8a530310cec0cc769b388fd02c35999fb971e3",
+          "object_type_bytes": 64,
+          "objects": 32336395
+        }
+      ]
+    }
+  },
+  {
+    "pair": 1,
+    "arm": "a",
+    "metrics": {
+      "wall_seconds": 13.75,
+      "user_seconds": 8.25,
+      "system_seconds": 5.34,
+      "peak_rss_kib": 5580368
+    },
+    "probe": {
+      "canonical_hash_seconds": 2.908907402,
+      "header": {
+        "id_size": 8,
+        "timestamp_ms": "1797072005728",
+        "version": "JAVA PROFILE 1.0.2"
+      },
+      "packed_import": false,
+      "rss_after_hash": {
+        "VmHWM_kib": 5580368,
+        "VmRSS_kib": 5578456
+      },
+      "rss_after_scan": {
+        "VmHWM_kib": 5578424,
+        "VmRSS_kib": 5577432
+      },
+      "rss_before": {
+        "VmHWM_kib": 2156,
+        "VmRSS_kib": 2156
+      },
+      "scan_seconds": 10.525396425,
+      "scope": "parser+resolve only; no writer/indexes/dominators/import",
+      "snapshots": [
+        {
+          "deferred_reference_warning": 1,
+          "edge_capacity": 134217728,
+          "edge_sha256": "69c1ef6f697af894cc0a8cf78e5179baf7e6a61be2bc75270a9347022c343a91",
+          "edge_type_bytes": 40,
+          "edges": 77838532,
+          "metadata_sha256": "602cab7e95b9a72b2777c34ca04d5aeac6181ee8f54d35572af971e35b43266a",
+          "object_capacity": 33554432,
+          "object_sha256": "5f337ec30449af90a6b1cd056f8a530310cec0cc769b388fd02c35999fb971e3",
+          "object_type_bytes": 80,
+          "objects": 32336395
+        }
+      ]
+    }
+  },
+  {
+    "pair": 2,
+    "arm": "a",
+    "metrics": {
+      "wall_seconds": 13.19,
+      "user_seconds": 8.09,
+      "system_seconds": 5.25,
+      "peak_rss_kib": 5580164
+    },
+    "probe": {
+      "canonical_hash_seconds": 2.819808177,
+      "header": {
+        "id_size": 8,
+        "timestamp_ms": "1797072005728",
+        "version": "JAVA PROFILE 1.0.2"
+      },
+      "packed_import": false,
+      "rss_after_hash": {
+        "VmHWM_kib": 5580164,
+        "VmRSS_kib": 5578500
+      },
+      "rss_after_scan": {
+        "VmHWM_kib": 5578180,
+        "VmRSS_kib": 5577420
+      },
+      "rss_before": {
+        "VmHWM_kib": 2176,
+        "VmRSS_kib": 2176
+      },
+      "scan_seconds": 10.055991405,
+      "scope": "parser+resolve only; no writer/indexes/dominators/import",
+      "snapshots": [
+        {
+          "deferred_reference_warning": 1,
+          "edge_capacity": 134217728,
+          "edge_sha256": "69c1ef6f697af894cc0a8cf78e5179baf7e6a61be2bc75270a9347022c343a91",
+          "edge_type_bytes": 40,
+          "edges": 77838532,
+          "metadata_sha256": "602cab7e95b9a72b2777c34ca04d5aeac6181ee8f54d35572af971e35b43266a",
+          "object_capacity": 33554432,
+          "object_sha256": "5f337ec30449af90a6b1cd056f8a530310cec0cc769b388fd02c35999fb971e3",
+          "object_type_bytes": 80,
+          "objects": 32336395
+        }
+      ]
+    }
+  },
+  {
+    "pair": 2,
+    "arm": "b",
+    "metrics": {
+      "wall_seconds": 11.93,
+      "user_seconds": 7.69,
+      "system_seconds": 4.05,
+      "peak_rss_kib": 3858908
+    },
+    "probe": {
+      "canonical_hash_seconds": 2.920507993,
+      "header": {
+        "id_size": 8,
+        "timestamp_ms": "1797072005728",
+        "version": "JAVA PROFILE 1.0.2"
+      },
+      "packed_import": true,
+      "rss_after_hash": {
+        "VmHWM_kib": 3858908,
+        "VmRSS_kib": 3857020
+      },
+      "rss_after_scan": {
+        "VmHWM_kib": 3856868,
+        "VmRSS_kib": 3855996
+      },
+      "rss_before": {
+        "VmHWM_kib": 2220,
+        "VmRSS_kib": 2220
+      },
+      "scan_seconds": 8.785328384,
+      "scope": "parser+resolve only; no writer/indexes/dominators/import",
+      "snapshots": [
+        {
+          "deferred_reference_warning": 1,
+          "edge_capacity": 134217728,
+          "edge_sha256": "69c1ef6f697af894cc0a8cf78e5179baf7e6a61be2bc75270a9347022c343a91",
+          "edge_type_bytes": 24,
+          "edges": 77838532,
+          "metadata_sha256": "602cab7e95b9a72b2777c34ca04d5aeac6181ee8f54d35572af971e35b43266a",
+          "object_capacity": 33554432,
+          "object_sha256": "5f337ec30449af90a6b1cd056f8a530310cec0cc769b388fd02c35999fb971e3",
+          "object_type_bytes": 64,
+          "objects": 32336395
+        }
+      ]
+    }
+  }
+]
