@@ -2,6 +2,18 @@
 
 最新方向已调整为 [Rust 重实现 MAT 快照索引](MAT_STORAGE_PLAN.md)。本文记录已完成的 DuckDB 原型验证，不能当作新存储的验收结果。
 
+## 原生实现当前状态
+
+产品源码 `0692c84`：DuckDB退出workspace、Cargo依赖、feature与CI；不提供旧文件读取或迁移。原生导入、单文件关闭重开、source移除后的字段/数组、内置分析命令、SQL/OQL共同IR执行已接通。原生页为固定宽记录，压缩/外排未完成。
+
+已通过 `cargo test --workspace --locked -j2` 共104项（analyzer21、CLI单元9、跨进程6、parser24、查询前端22、独立执行器13、snapshot9）；`cargo fmt --all --check` 与 `cargo clippy --workspace --all-targets --locked -j2 -- -D warnings`通过。路径16组随机图、多策略多预算与dense oracle交叉验证；孤立UTF16 surrogate与真实U+FFFD不再错误等同；取消贯通索引/弱分析/执行器。
+
+release及独立三规模新存储验收正在执行。结果将单列，不回填旧报告。原生设计边界见MAT_STORAGE_PLAN.md和crates/heap-snapshot/README.md。
+
+## 已拒绝的索引时机优化
+
+下述d4df122候选在六轮真实CLI交错实测中退化：中位32.48s，冻结27.29s，慢19.02%；文件大小不变，内存略增。产品改动已在 `6de54f3`撤回。完整证据见 [INDEX_AB_RESULT_D4DF122.md](../tools/validation/INDEX_AB_RESULT_D4DF122.md)。以下候选检查作为历史记录保留，不是仍待验收或已接受的优化。
+
 ## 冻结对照基线
 
 源码 `e2f079e4f7c0144ea134013d92fa9462718c7d46`，release SHA-256 `ba8aef13b2046f27c8644d3a73b8fa5aa11d4e59da980d3720971578189c8fe7`。完整环境、三个真实规模输入、MAT 对照、功能与失败证据见 [COMPARISON_REPORT.md](COMPARISON_REPORT.md)。基线尚未达到性能目标，后续源代码修复不能改变其原始结果。
@@ -23,7 +35,7 @@
 
 Rust 检查和构建使用同一环境：`CARGO_TARGET_DIR=/root/code/heapdump-rs/target/static`、`DUCKDB_LIB_DIR=/root/code/heapdump-rs/target/duckdb-static-v2.0.1`、`DUCKDB_STATIC=1`。官方归档的校验与可复跑构建见 `tools/build/release.sh`。这是 Linux 单二进制运行时验证，不是完全静态 libc 或跨平台发布验证；远程 CI 尚未执行。
 
-实际六轮交错性能和数据一致性复验正在执行，协议见 [INDEX_AB_PLAN.md](../tools/validation/INDEX_AB_PLAN.md)。尚未据此批准性能收益，也没有宣称快于 MAT。
+历史六轮交错性能和数据一致性复验已经完成并拒绝该优化，协议见 [INDEX_AB_PLAN.md](../tools/validation/INDEX_AB_PLAN.md)。该候选无实测性能收益，也没有宣称快于 MAT。
 
 ## 已知边界
 

@@ -4,7 +4,7 @@
 `parse_sql(&str) -> Result<Query, QueryError>`. Both return the frozen logical IR
 in `src/ir.rs`. The crate depends on serde, thiserror and Rust sqlparser; it has
 no DuckDB, HPROF, Java, Python or Node dependency. A successful parse is not an
-execution result. The store compiles the IR and binds snapshot/context separately.
+execution result. The native adapter binds snapshot/context separately; heap-query-exec interprets the IR without DuckDB.
 There is no raw SQL escape hatch, AST string execution, or fallback parser.
 
 ```rust
@@ -194,3 +194,8 @@ No MAT execution differential was added by these frontend changes. The tests pro
 IR construction and lowering semantics for the tested subset, not full MAT runtime
 compatibility. Shared extensions are coordinated and separately accepted by the
 parent workspace; no dependency on a running JVM is introduced here.
+# 原生执行器状态
+
+2026-12-12：SQL/OQL 前端与冻结逻辑 IR 继续使用；执行改由纯 Rust `heap-query-exec` 和原生快照适配器完成，不生成 DuckDB SQL。支持来源 objects/classes/refs/roots/histogram/dominators，以及类和对象地址来源；字段链按需读取嵌入数据。CLI默认扫描预算5000万行、保留缓冲10万行/64MiB、输出8MiB；有序非DISTINCT结果采用有界top-K，只物化最终页。预算失败显式报错，不能当作完整结果。
+
+数值比较/聚合保留精确整数与十进制；无限循环小数结果、exact与IEEE混合运算、NaN排序/分组等尚未冻结的语义显式Unsupported。类对象/classof、数组表达式、子查询和F/D字面量仍见后续协议计划。`toString`仅对已知布局且完整可解码的值有效；非法UTF16不会有损替换后用于比较。现有语法支持不代表MAT全部方法或SQL全部语义已实现。

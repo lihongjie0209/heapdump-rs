@@ -1,6 +1,6 @@
 # CLI V1 契约
 
-二进制名 heapdump。以下是实现契约，不是已完成声明。
+二进制名 heapdump。当前使用Rust原生单文件快照；不兼容旧实验数据库。功能验证与限制见VALIDATION.md。
 
 ```sh
 heapdump import app.hprof --name prod-20261212
@@ -21,15 +21,15 @@ heapdump report prod-20261212 --format json
 heapdump query prod-20261212 --sql 'SELECT * FROM histogram LIMIT 10'
 heapdump query prod-20261212 --oql 'SELECT * FROM java.lang.String s'
 heapdump query --explain-ir --oql 'SELECT * FROM java.lang.String s'
-heapdump register ./app.duckdb --name restored
+heapdump register ./app.heap --name restored
 heapdump remove restored
 ```
 
-全局 --catalog-dir PATH 覆盖默认 `$XDG_DATA_HOME/heapdump` 或 `$HOME/.local/share/heapdump`，--format table/json，--quiet。查询接受 dump ID/唯一名称或数据库路径；不依赖当前工作目录。--snapshot N（从0开始，默认0），多 snapshot 必须在结果元数据明确显示所选值。--include-weak 选择独立缓存策略；不触发原始 dump 再解析。
+全局 --catalog-dir PATH 覆盖默认 `$XDG_DATA_HOME/heapdump` 或 `$HOME/.local/share/heapdump`，--format table/json，--quiet。查询接受 dump ID/唯一名称或数据库路径；不依赖当前工作目录。--snapshot N（从0开始，默认0），多 snapshot 必须在结果元数据明确显示所选值。--include-weak 选择包含非强引用的图策略；从已存索引重算，不触发原始 dump 再解析。
 
-import --output PATH 可指定 DB 路径；默认 catalog-dir/dumps/<UUID>.duckdb。对相同内容 SHA-256 已完成且兼容的导入复用 DB，返回 reused=true；hash 文件扫描不是格式解析。--force 创建新临时数据库成功后替换目标，不先删除旧结果。--name 必须唯一，不用有歧义的名称静默选择。register 验证格式和版本并登记已有 DB；list 标明缺失 DB。remove 默认只取消登记，--delete-database 才删除该 DB，任何情况都不删除原始 dump。
+import --output PATH 可指定 DB 路径；默认 catalog-dir/dumps/<UUID>.heap。对相同内容 SHA-256 已完成且版本有效的导入复用 DB，返回 reused=true；hash 文件扫描不是格式解析。--force 创建新临时数据库成功后替换目标，不先删除旧结果。--name 必须唯一，不用有歧义的名称静默选择。register 验证格式和版本并登记已有 DB；list 标明缺失 DB。remove 默认只取消登记，--delete-database 才删除该 DB，任何情况都不删除原始 dump。
 
-catalog.json 使用原子写和进程锁，记录 dump_id、name、database_path、source_name、source_sha256、source_size、created_at。多个进程写目录不能丢条目。数据库内部保存元数据、所有 snapshots、对象/类/字段/边/roots/线程以及 primitive payload 和派生结果；关闭后查询无需源文件。临时/WAL/lock 文件不算另一个 dump DB，但完成关闭后交付数据必须汇聚在单个数据库文件内。
+catalog.json 使用原子写和进程锁，记录 dump_id、name、database_path、source_name、source_sha256、source_size、created_at。多个进程写目录不能丢条目。数据库内部保存元数据、所有 snapshots、对象/类/字段/边/roots/线程以及 primitive payload 和派生结果；关闭后查询无需源文件。临时/lock 文件不算另一个 dump DB，但完成关闭后交付数据必须汇聚在单个数据库文件内。
 
 ## 输出与退出
 
@@ -37,62 +37,22 @@ JSON 单个完整文档 `{code,message,data}`；64位ID/计数/偏移/字节用�
 
 退出：0成功（包括正常的“完整搜索后不可达”）；2参数/输入无效；1I/O/解析/存储/算法失败；3搜索预算/深度限制产生不完整结果；130用户取消。错误也有统一 JSON envelope（JSON模式写stdout），纯文本诊断走stderr。路径区分 found/unreachable/depth_limit/visit_limit/cancelled。CLI 帮助/版本按常规 stdout。
 
-## 冻结 Rust 边界
+## 原生 Rust 边界
 
-共享领域类型在 heap-model，不随 CLI 输出形状变化。解析器：
+主路径：`heap-cli → heap-parser::compact → heap-snapshot`；图计算使用 `heap-analyzer::dense`，查询使用 `heap-query → heap-query-exec → 原生适配器`。当前工作区不依赖DuckDB，不读取或迁移旧实验文件。
 
-```rust
-pub fn parse_file(path: &Path) -> Result<HeapDump, ParseError>;
-pub fn parse_file_with_control(path: &Path, cancelled: &dyn Fn() -> bool)
-    -> Result<HeapDump, ParseError>;
-pub fn read_array_elements(path: &Path, header: &Header, object: &HeapObject,
-    start: u64, limit: usize) -> Result<Vec<HeapValue>, ParseError>;
-```
+`compact::scan_file_with_control`输出类级schema和紧凑ObjectFact/EdgeFact，不构造每实例字段字符串。`SnapshotFile::create/open`构建/重开单文件；`snapshot(index)`提供有界对象、边、字段和数组分页。实际类型/API见 `crates/heap-model/src/compact.rs`、`crates/heap-snapshot/src/reader.rs` 和 [原生容器说明](../crates/heap-snapshot/README.md)。旧完整Snapshot解析/分析API只保留作开发oracle，不进入CLI导入。
 
-file_offset 是 heap 子记录 tag 的位置。原始数组按页函数只用于导入/开发；运行期持久化查询不能依赖源文件。解析器必须暴露可取消包装。分析器：
+所有原始地址仍为u64，内部稠密u32只在同一snapshot内有效。缺少真实类身份时不把类对象伪装成自身实例，也不伪造Java类地址；未知类型以None/sentinel及warnings说明。大小仍使用解析器已声明的布局估计。
 
-```rust
-pub fn analyze(snapshot: &Snapshot, options: &AnalysisOptions)
-    -> Result<AnalysisResult, AnalysisError>;
-pub fn analyze_with_control(snapshot: &Snapshot, options: &AnalysisOptions,
-    cancelled: &dyn Fn() -> bool) -> Result<AnalysisResult, AnalysisError>;
-pub fn shortest_root_path(snapshot: &Snapshot, options: &AnalysisOptions,
-    object_id: u64, max_depth: usize, max_visited: usize)
-    -> Result<RootPathResult, AnalysisError>;
-pub fn shortest_root_path_with_control(snapshot: &Snapshot, options: &AnalysisOptions,
-    object_id: u64, max_depth: usize, max_visited: usize, cancelled: &dyn Fn() -> bool)
-    -> Result<RootPathResult, AnalysisError>;
-```
-
-heap-store 对 CLI 暴露下述稳定门面（可额外提供 typed 内部 API）：
-
-```rust
-pub struct DatabaseMetadata {
-    pub schema_version: u32,
-    pub source_name: String,
-    pub source_sha256: String,
-    pub source_size: u64,
-    pub snapshot_count: usize,
-}
-pub struct Database { /* private */ }
-impl Database {
-    pub fn create(path: &Path, source: &Path, source_sha256: &str,
-        dump: &HeapDump, cancelled: &dyn Fn() -> bool) -> Result<Self, StoreError>;
-    pub fn open(path: &Path) -> Result<Self, StoreError>;
-    pub fn metadata(&self) -> Result<DatabaseMetadata, StoreError>;
-    pub fn query(&self, name: &str, params: &serde_json::Value)
-        -> Result<serde_json::Value, StoreError>;
-}
-```
-
-query name 为 summary/histogram/classes/instances/object/fields/array/refs/roots/threads/thread/dominators/path/report/sql。params 字段 snapshot_index(usize,默认0)、include_weak(bool默认false)、limit(usize默认50)、offset(u64默认0)、object_id(十进制字符串)、class_id(十进制字符串)、search、direction(in/out)、start(u64)、parent_id(字符串/省略虚拟根)、max_depth(默认256)、max_visited(默认100000)、thread_serial(u32)、sql。Store 校验参数和未知 name；返回 JSON 已处理所有大整数精度。page items,next_offset,truncated；array 也包含 total 字符串；summary 含 object_count/class_count/root_count/reachable_count/unreachable_count/shallow_size/warnings；path 含 status,truncated,reason,nodes,edges,root,visited_count。
-
-默认策略的 dominators/retained 在 import 时计算并持久化；更换策略可从 DB 重算并缓存，不读源文件。SQL/OQL 都必须通过 heap-query 解析/语义校验 → Query IR → Store 执行器，不能把原始 SQL 直接传 DuckDB。首版 SQL 只读、单语句；公开稳定视图 histogram、objects、classes、refs、roots、dominators，内部 schema 在 STORAGE.md 明确。遇到存储版本不兼容明确报错，不能自动清空重建。
+默认强引用分析在import计算并持久化；include-weak从原生索引只读重算，不依赖外部dump，也不写额外缓存文件。path直接对入引用分页反向BFS，不恢复全量旧Snapshot；达到预算时明确返回不完整状态。
 
 ## 独立查询层
 
-heap-query 的 ir.rs 定义 Query/Source/Expr 等逻辑表示，不依赖 DuckDB、HPROF 或 Java。查询 Agent 拥有前端 lexer/parser/验证及测试，Store 拥有 IR 的物理编译执行。公共函数 `parse_oql(&str)->Result<Query,QueryError>`、`parse_sql(&str)->Result<Query,QueryError>`；错误给出明确种类、位置和原因。不支持的语法/函数/节点不能静默降级。查询文本和 IR 均不嵌入 snapshot 隔离键，该值由执行上下文绑定。
+`heap-query::parse_oql/parse_sql`返回逻辑IR，不含原始SQL执行出口。`heap-query-exec::execute`通过QuerySource trait访问原生快照，snapshot与引用策略由适配器绑定。
 
-Store 增加 `Database::execute_ir(&heap_query::Query, &serde_json::Value) -> Result<serde_json::Value, StoreError>`，第二参数为 snapshot_index/include_weak/limit/offset 等执行上下文；分页/上下文限制必须实际应用。保留 query 门面供内置分析命令，但原始 SQL name 不得绕过 IR。
+支持的只读来源是objects、classes、refs、roots、histogram、dominators，以及OQL类名/正则/INSTANCEOF与FROM OBJECTS地址。支持标量投影、布尔/NULL、SQL IN/BETWEEN、完整匹配的OQL LIKE、1–16段字段链、聚合/分组/排序/DISTINCT及分页。具体支持和明确拒绝项见 [QUERY.md](QUERY.md) 与 [执行器说明](../crates/heap-query-exec/README.md)。
 
-OQL 初期：SELECT、DISTINCT、类名/类正则/INSTANCEOF、FROM OBJECTS 地址、别名、字段/特殊属性、WHERE比较和布尔/NULL、白名单函数。完整 MAT OQL 兼容是支持矩阵，不是初期承诺；任意 Java 方法、复杂子查询、集合展开暂不实现。SQL 可复用 Rust sqlparser 解析 AST，但只映射明确支持的只读单查询到相同 IR。
+查询limit默认50、最大1000；--offset相对查询自身LIMIT/OFFSET总窗口。结果同时给next_offset和next_cursor。执行扫描预算5000万行，缓冲上限10万行/64MiB、输出上限8MiB；预算不足显式报错，不把部分结果当成完整成功。普通聚合使用增量状态，有序非DISTINCT使用有界top-K。字段/数组按需读取，已知String布局完整解码后才能用于toString；非法UTF16不做有损替换后比较。
+
+classof/类对象结果协议、数组表达式、子查询和F/D字面量尚未实现；exact与IEEE混合数值语义、重复小数结果及NaN排序/分组等未冻结行为显式Unsupported。不是MAT全部OQL/插件或完整SQL数据库的兼容实现。

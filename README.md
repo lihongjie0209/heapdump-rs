@@ -1,9 +1,27 @@
 # Rust JVM Heap Analyzer
 
-当前目标：MAT 核心能力对标、命令行优先、单二进制运行；每个 dump 一个独立数据库，导入一次后直接查询，支持本地已导入列表。Web/HTTP/React 延后。当前正在实现，功能和性能是否通过以验收记录为准。
+当前实现：参考 MAT 的稠密对象 ID、双向引用索引和按需对象读取，使用纯 Rust 原生快照存储。每个 dump 一个自包含 `.heap` 文件，导入一次后可删除原始 dump，重开继续查询。默认构建不含 DuckDB，不需要 Java/Python/Node。Web/HTTP/React 延后；不兼容旧实验数据库格式。
+
+```sh
+cargo build -p heap-cli --release --locked
+target/release/heapdump import app.hprof --name app
+target/release/heapdump list
+target/release/heapdump histogram app --limit 20
+target/release/heapdump object app --id 0x1234
+target/release/heapdump path app --id 0x1234 --max-visited 2000000
+target/release/heapdump query app --oql 'SELECT * FROM java.lang.String LIMIT 10'
+target/release/heapdump query app --sql 'SELECT * FROM histogram ORDER BY shallow_size DESC LIMIT 10'
+```
+
+运行单元/集成测试：`cargo test --workspace --locked`；发布和动态依赖检查：`tools/build/release.sh`（输出 `target/native/release/heapdump`）。
 
 - [开发计划与任务拆分](docs/DEVELOPMENT_PLAN.md)
 - [CLI 命令和数据契约](docs/CLI.md)
+- [原生快照设计与任务状态](docs/MAT_STORAGE_PLAN.md)
+- [验证状态](docs/VALIDATION.md)
+- [性能瓶颈 Top 3](docs/PERFORMANCE_ANALYSIS.md)
+
+第一版索引使用固定宽记录与有界页缓存；压缩页、外排构建尚未实现。现有查询是明确的 SQL/OQL 子集，不宣称 MAT 全功能兼容。原型性能报告与新版本测量分别保留。
 
 下面保留早期存储选型实验；它不代表 Rust 全链路或对 MAT 的性能已经达标。
 
