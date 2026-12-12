@@ -68,6 +68,7 @@ fn oracle_reachable(
     let mut visited: BTreeSet<u64> = snapshot
         .roots
         .iter()
+        .filter(|root| root.kind != "unreachable")
         .map(|r| r.object_id)
         .filter(|id| Some(*id) != removed && snapshot.objects.contains_key(id))
         .collect();
@@ -414,5 +415,29 @@ fn all_unsigned_id_bits_are_preserved() -> Result<(), AnalysisError> {
     edge(&mut s, 0, u64::MAX, "strong");
     let result = analyze(&s, &AnalysisOptions::default())?;
     assert_eq!(result.immediate_dominators[&u64::MAX], Some(0));
+    Ok(())
+}
+
+#[test]
+fn unreachable_marker_is_not_a_root_under_either_reference_policy() -> Result<(), AnalysisError> {
+    let mut s = graph(3);
+    root(&mut s, 0);
+    s.roots.push(GcRoot {
+        object_id: 1,
+        kind: "unreachable".to_owned(),
+        thread_serial: None,
+        frame_number: None,
+    });
+    edge(&mut s, 1, 2, "strong");
+    for include_weak in [false, true] {
+        let options = AnalysisOptions { include_weak };
+        let result = analyze(&s, &options)?;
+        assert_eq!(result.reachable, vec![0]);
+        let marker = shortest_root_path(&s, &options, 1, 10, 10)?;
+        assert_eq!(marker.status, "unreachable");
+        let descendant = shortest_root_path(&s, &options, 2, 10, 10)?;
+        assert_eq!(descendant.status, "unreachable");
+        compare_with_removal_oracle(&s, include_weak)?;
+    }
     Ok(())
 }

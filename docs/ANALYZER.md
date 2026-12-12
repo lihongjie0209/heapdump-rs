@@ -6,7 +6,7 @@
 
 - Histogram 包含 snapshot 中全部对象，包括不可达对象。类身份使用 class_id，不合并同名 class loader 下的类；按 class_id 稳定排序。不将各实例的 retained size 相加作为类 retained size。
 - 默认仅遍历 `strength == "strong"` 的引用；`include_weak=true` 接纳所有输入引用，包括 weak/soft/phantom 等。引用强度由 parser 解释，本库不根据字段名再次猜测。重复边、自环保留其图语义。
-- snapshot.roots 中实际存在的对象组成虚拟根的子节点。重复 root 原因不产生重复图顶点；输入 root 记录保持不变。不存在对象的 root/edge 会忽略并在分析 warnings 中汇总数量，缺失类使用显式 unknown-class 名称。
+- snapshot.roots 中实际存在的对象组成虚拟根的子节点，但 kind="unreachable" 是格式标记，在所有策略下都排除。重复 root 原因不产生重复图顶点；输入 root 记录保持不变。不存在对象的 root/edge 会忽略并在分析 warnings 中汇总数量，缺失类使用显式 unknown-class 名称。
 - reachable、immediate_dominators、retained_sizes **只包含可达对象**；缺失 retained 项表示不可用，不是 0。直接受虚拟根支配的对象 idom 为 None，虚拟根本身不暴露为对象 ID。
 - Retained size 是该 dominator 子树所有已知 shallow_size 的和。大小准确性取决于 parser 的对象布局模型；溢出返回 typed error，不截断或饱和。
 - 原始对象 ID 保留全部 u64 位；紧凑编号仅在算法内部使用。
@@ -32,7 +32,7 @@
 
 ## 验证
 
-`CARGO_TARGET_DIR=/root/code/heapdump-rs/target/analyzer cargo test -p heap-analyzer -j 2`：17 个外部 API 集成测试通过，包括：
+`CARGO_TARGET_DIR=/root/code/heapdump-rs/target/analyzer cargo test -p heap-analyzer -j 2`：18 个外部 API 集成测试通过，包括：
 
 - 多根、菱形共享、环、自环、平行边、弱边、不可达；以“删除对象后失去哪些可达对象”的独立定义比较 idom 和 retained。
 - 240 个固定种子小随机图 × 强引用/全部引用两种策略，逐对象比较独立 oracle。

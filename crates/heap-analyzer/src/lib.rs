@@ -323,6 +323,9 @@ impl Graph {
         let mut dangling_roots = 0_usize;
         for root in &snapshot.roots {
             control.tick()?;
+            if root.kind == "unreachable" {
+                continue;
+            }
             if let Some(&vertex) = index.get(&root.object_id) {
                 if !is_root[vertex] {
                     roots.push(vertex);
@@ -511,7 +514,7 @@ fn search_path(
     if let Some(root) = snapshot
         .roots
         .iter()
-        .find(|root| root.object_id == object_id)
+        .find(|root| root.object_id == object_id && root.kind != "unreachable")
     {
         *visited = 1;
         let mut result = path_outcome("found", 1);
@@ -547,7 +550,9 @@ fn search_path(
     let mut root_indices = HashMap::with_capacity(snapshot.roots.len());
     for (root_index, root) in snapshot.roots.iter().enumerate() {
         control.tick()?;
-        root_indices.entry(root.object_id).or_insert(root_index);
+        if root.kind != "unreachable" {
+            root_indices.entry(root.object_id).or_insert(root_index);
+        }
     }
     let mut seen = vec![false; ids.len()];
     let mut next_edge = vec![usize::MAX; ids.len()];
