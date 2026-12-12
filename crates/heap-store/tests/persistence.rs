@@ -702,3 +702,31 @@ fn cancellation_during_import_rolls_back_and_removes_partial_database() {
     assert!(!path.exists());
     assert!(source.exists());
 }
+
+#[test]
+fn oql_group_by_direct_field_has_consistent_projection_semantics() {
+    let (_dir, _source, path) = create();
+    let db = Database::open(&path).unwrap();
+    let mut query = class_query(vec![
+        project("number"),
+        Projection {
+            expression: Expr::Function {
+                name: Function::Count,
+                arguments: vec![Expr::Wildcard],
+            },
+            alias: Some("n".into()),
+        },
+    ]);
+    query.source = Source::Objects {
+        ids: vec!["1".into(), "2".into()],
+    };
+    query.group_by = vec![prop("number")];
+    query.order_by = vec![heap_query::OrderBy {
+        expression: prop("number"),
+        descending: false,
+    }];
+    assert_eq!(
+        db.execute_ir(&query, &json!({})).unwrap()["items"],
+        json!([{"number":"7","n":"1"},{"number":"42","n":"1"}])
+    );
+}

@@ -63,6 +63,7 @@ struct Context {
 }
 struct Compiler {
     bindings: Vec<SqlValue>,
+    parameter_indices: HashMap<String, usize>,
     context: Context,
     aliases: Vec<String>,
     field_types: HashMap<String, Vec<String>>,
@@ -91,6 +92,7 @@ fn compile(
     };
     let mut compiler = Compiler {
         bindings: Vec::new(),
+        parameter_indices: HashMap::new(),
         context: Context {
             object_source,
             object_columns,
@@ -176,8 +178,14 @@ fn compile(
 
 impl Compiler {
     fn bind(&mut self, value: SqlValue) -> String {
+        let key = format!("{value:?}");
+        if let Some(index) = self.parameter_indices.get(&key) {
+            return format!("${index}");
+        }
         self.bindings.push(value);
-        "?".into()
+        let index = self.bindings.len();
+        self.parameter_indices.insert(key, index);
+        format!("${index}")
     }
     fn source(&mut self, source: &Source, snapshot: u64, weak: bool) -> Result<String, StoreError> {
         let object_rel = format!(
@@ -517,6 +525,7 @@ fn field_types(
     }
     let mut compiler = Compiler {
         bindings: Vec::new(),
+        parameter_indices: HashMap::new(),
         context: Context {
             object_source: true,
             object_columns: true,
