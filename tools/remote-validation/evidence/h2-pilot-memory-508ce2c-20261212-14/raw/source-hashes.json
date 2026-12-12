@@ -1,0 +1,44 @@
+[
+  {
+    "tag": "00-a-before-import",
+    "sha256": "a7be7684844866b2c4265163ef1b2d0200280bc7c5a3dbb9852e7ced86c2245b",
+    "bytes": 242407538,
+    "elapsed_seconds": 0.2641043980001996
+  },
+  {
+    "tag": "00-b-before-import",
+    "sha256": "a7be7684844866b2c4265163ef1b2d0200280bc7c5a3dbb9852e7ced86c2245b",
+    "bytes": 242407538,
+    "elapsed_seconds": 0.2668169320004381
+  },
+  {
+    "tag": "01-b-before-import",
+    "sha256": "a7be7684844866b2c4265163ef1b2d0200280bc7c5a3dbb9852e7ced86c2245b",
+    "bytes": 242407538,
+    "elapsed_seconds": 0.36320764099946246
+  },
+  {
+    "tag": "01-a-before-import",
+    "sha256": "a7be7684844866b2c4265163ef1b2d0200280bc7c5a3dbb9852e7ced86c2245b",
+    "bytes": 242407538,
+    "elapsed_seconds": 0.4442687840000872
+  },
+  {
+    "tag": "02-a-before-import",
+    "sha256": "a7be7684844866b2c4265163ef1b2d0200280bc7c5a3dbb9852e7ced86c2245b",
+    "bytes": 242407538,
+    "elapsed_seconds": 0.5593734619997122
+  },
+  {
+    "tag": "02-b-before-import",
+    "sha256": "a7be7684844866b2c4265163ef1b2d0200280bc7c5a3dbb9852e7ced86c2245b",
+    "bytes": 242407538,
+    "elapsed_seconds": 0.6574159530009638
+  },
+  {
+    "tag": "after-all-imports",
+    "sha256": "a7be7684844866b2c4265163ef1b2d0200280bc7c5a3dbb9852e7ced86c2245b",
+    "bytes": 242407538,
+    "elapsed_seconds": 0.6993604710005457
+  }
+]

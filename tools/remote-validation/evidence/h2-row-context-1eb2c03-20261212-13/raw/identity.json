@@ -1,0 +1,21 @@
+{
+  "window": "root-h2-row-context-ab-20261212-13",
+  "baseline": "/root/heapdump-rs-validation/20261212/bin/heapdump-packed-integer-508ce2c",
+  "baseline_sha256": "17d9a90cddc1113fa9066b7c690772fbc38fe03e4203721e76469c4c36ba53e7",
+  "baseline_source": "508ce2c",
+  "candidate": "/root/heapdump-rs-validation/20261212/bin/heapdump-row-context-1eb2c03",
+  "candidate_sha256": "7394c0698ebd38ec031b28e6b2a02fbd1a840b3ed8c850240aa86ff71a0641bf",
+  "candidate_source": "1eb2c03",
+  "database": "/root/heapdump-rs-validation/20261212/runs/h2-p2-ab-3c88be6-20261212-05/00-b/independent/heap.native",
+  "database_bytes": 16946302855,
+  "database_sha256": "87f71154c750e344ac956894b22e869e390bdd709ea1bbdca56614243e0e6caa",
+  "min_free_gib": 80,
+  "planned_write_gib": 0,
+  "query": "SELECT v.@objectAddress AS address, v.value AS value FROM org.h2.value.ValueBigint v WHERE v.value = 9223372036854775807L",
+  "cpus": [
+    0,
+    1
+  ],
+  "runner_sha256": "ee9cbca7a9576cc4aaa5173065b9f0efe8e0c51f5b64ddb6e816f4a766f06546",
+  "policy": "AB/BA/AB new processes, same immutable existing DB; full DB SHA-warm before EACH timed query; no imports/copies/graph analysis/cache flush/query warmup; no prior-sample pooling"
+}

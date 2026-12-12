@@ -1,0 +1,44 @@
+[
+  {
+    "tag": "00-a-before-query",
+    "sha256": "87f71154c750e344ac956894b22e869e390bdd709ea1bbdca56614243e0e6caa",
+    "bytes": 16946302855,
+    "elapsed_seconds": 10.61418357399998
+  },
+  {
+    "tag": "00-b-before-query",
+    "sha256": "87f71154c750e344ac956894b22e869e390bdd709ea1bbdca56614243e0e6caa",
+    "bytes": 16946302855,
+    "elapsed_seconds": 10.18359201900057
+  },
+  {
+    "tag": "01-b-before-query",
+    "sha256": "87f71154c750e344ac956894b22e869e390bdd709ea1bbdca56614243e0e6caa",
+    "bytes": 16946302855,
+    "elapsed_seconds": 10.247793759999695
+  },
+  {
+    "tag": "01-a-before-query",
+    "sha256": "87f71154c750e344ac956894b22e869e390bdd709ea1bbdca56614243e0e6caa",
+    "bytes": 16946302855,
+    "elapsed_seconds": 10.345200625999496
+  },
+  {
+    "tag": "02-a-before-query",
+    "sha256": "87f71154c750e344ac956894b22e869e390bdd709ea1bbdca56614243e0e6caa",
+    "bytes": 16946302855,
+    "elapsed_seconds": 10.564625158000126
+  },
+  {
+    "tag": "02-b-before-query",
+    "sha256": "87f71154c750e344ac956894b22e869e390bdd709ea1bbdca56614243e0e6caa",
+    "bytes": 16946302855,
+    "elapsed_seconds": 10.362565245999576
+  },
+  {
+    "tag": "after-all-queries",
+    "sha256": "87f71154c750e344ac956894b22e869e390bdd709ea1bbdca56614243e0e6caa",
+    "bytes": 16946302855,
+    "elapsed_seconds": 10.136478886000987
+  }
+]

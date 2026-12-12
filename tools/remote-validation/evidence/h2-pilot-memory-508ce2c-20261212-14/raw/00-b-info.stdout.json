@@ -1,0 +1,1 @@
+{"code":"OK","data":{"database_path":"/root/heapdump-rs-validation/20261212/runs/h2-pilot-memory-508ce2c-20261212-14/00-b/only-file/heap.native","schema_version":2,"snapshot_count":1,"source_name":"heap.hprof","source_sha256":"a7be7684844866b2c4265163ef1b2d0200280bc7c5a3dbb9852e7ced86c2245b","source_size":"242407538"},"message":"success"}

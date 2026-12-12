@@ -1,0 +1,9 @@
+{
+  "status": "three-pair-pilot-memory-import-pass",
+  "complete_import_samples": 6,
+  "wholefile_checks": 6,
+  "source_hash_checks": 7,
+  "no_mat_claim": true,
+  "no_query_timing_claim": true,
+  "old_artifacts_deleted": false
+}
