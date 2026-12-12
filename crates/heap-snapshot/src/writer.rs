@@ -2,7 +2,7 @@ use crate::{Result, SnapshotFile, SnapshotFileMetadata, check, format::*, invali
 use heap_model::{HistogramRow, compact::*};
 use sha2::{Digest, Sha256};
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::BTreeMap,
     fs::{self, File, OpenOptions},
     io::{BufWriter, Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
@@ -164,6 +164,74 @@ struct MappedEdge {
     target: u32,
     strength: EdgeStrength,
 }
+/// Compact directory over the existing sorted/validated address column. Small
+/// snapshots use fewer radix bits; no address or per-object mapping is copied.
+struct AddressIndex<'a> {
+    addresses: &'a [u64],
+    minimum: u64,
+    maximum: u64,
+    shift: u32,
+    offsets: Vec<u32>,
+}
+impl<'a> AddressIndex<'a> {
+    fn new(addresses: &'a [u64], cancel: &dyn Fn() -> bool) -> Result<Self> {
+        check(cancel)?;
+        let minimum = addresses.first().copied().unwrap_or(0);
+        let maximum = addresses.last().copied().unwrap_or(0);
+        if addresses.is_empty() {
+            return Ok(Self {
+                addresses,
+                minimum,
+                maximum,
+                shift: 0,
+                offsets: Vec::new(),
+            });
+        }
+        let count = u32::try_from(addresses.len())
+            .map_err(|_| invalid("address index exceeds dense u32 capacity"))?;
+        let bits = (usize::BITS - addresses.len().leading_zeros()).min(16);
+        let shift = (u64::BITS - (maximum - minimum).leading_zeros()).saturating_sub(bits);
+        let buckets = 1usize << bits;
+        let mut offsets = vec![0u32; buckets + 1];
+        // Upstream object validation guarantees strictly increasing addresses.
+        for (index, &address) in addresses.iter().enumerate() {
+            if index % BUILD_STEP == 0 {
+                check(cancel)?;
+            }
+            let bucket = ((address - minimum) >> shift) as usize;
+            offsets[bucket + 1] += 1;
+        }
+        for bucket in 0..buckets {
+            if bucket % BUILD_STEP == 0 {
+                check(cancel)?;
+            }
+            offsets[bucket + 1] += offsets[bucket];
+        }
+        if offsets[buckets] != count {
+            return Err(invalid("inconsistent address directory count"));
+        }
+        check(cancel)?;
+        Ok(Self {
+            addresses,
+            minimum,
+            maximum,
+            shift,
+            offsets,
+        })
+    }
+    fn get(&self, address: u64) -> Option<u32> {
+        if self.addresses.is_empty() || address < self.minimum || address > self.maximum {
+            return None;
+        }
+        let bucket = ((address - self.minimum) >> self.shift) as usize;
+        let start = self.offsets[bucket];
+        let end = self.offsets[bucket + 1];
+        self.addresses[start as usize..end as usize]
+            .binary_search(&address)
+            .ok()
+            .map(|position| start + position as u32)
+    }
+}
 const UNKNOWN: u32 = u32::MAX;
 const BUILD_STEP: usize = 4096;
 fn write_snapshot(
@@ -295,13 +363,7 @@ fn write_snapshot(
     // Release parser facts before allocating the address map. Only dense scalar
     // columns and class-level metadata survive this phase.
     drop(objects);
-    let mut ids = HashMap::with_capacity(n);
-    for (index, &address) in graph.addresses.iter().enumerate() {
-        if index % BUILD_STEP == 0 {
-            check(cancel)?;
-        }
-        ids.insert(address, index as u32);
-    }
+    let ids = AddressIndex::new(&graph.addresses, cancel)?;
     let edge_section = section(file, edges.len() as u64, EDGE_SIZE)?;
     let mut mapped = Vec::with_capacity(edges.len());
     let mut dangling = 0u64;
@@ -315,12 +377,12 @@ fn write_snapshot(
         let source = match last_source {
             Some((address, id)) if address == edge.source => id,
             _ => {
-                let id = ids.get(&edge.source).copied().unwrap_or(UNKNOWN);
+                let id = ids.get(edge.source).unwrap_or(UNKNOWN);
                 last_source = Some((edge.source, id));
                 id
             }
         };
-        let target = ids.get(&edge.target).copied().unwrap_or(UNKNOWN);
+        let target = ids.get(edge.target).unwrap_or(UNKNOWN);
         if deferred_reference_warning.is_some() && target == UNKNOWN {
             missing_targets += 1;
         }
@@ -350,7 +412,7 @@ fn write_snapshot(
         if root.kind == "unreachable" {
             continue;
         }
-        if let Some(&id) = ids.get(&root.object_id) {
+        if let Some(id) = ids.get(root.object_id) {
             graph.roots.push(id);
         } else {
             missing_roots += 1;
@@ -567,6 +629,7 @@ fn write_numbers(
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::MappedEdge;
     #[test]
@@ -574,5 +637,191 @@ mod tests {
         // This construction-only buffer replaces raw EdgeFact values before CSR
         // allocation. Growing it to raw-address width defeats that memory bound.
         assert!(std::mem::size_of::<MappedEdge>() <= 12);
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod address_index_tests {
+    use super::AddressIndex;
+    use std::{cell::Cell, collections::HashMap};
+    fn random(state: &mut u64) -> u64 {
+        *state ^= *state << 13;
+        *state ^= *state >> 7;
+        *state ^= *state << 17;
+        *state
+    }
+    #[test]
+    fn compact_directory_matches_random_state_hashmap_across_full_u64_and_skew() {
+        let mut rng = 0x9e3779b97f4a7c15;
+        let mut uniform: Vec<u64> = (0..8192).map(|_| random(&mut rng)).collect();
+        uniform.extend([0, u64::MAX]);
+        uniform.sort_unstable();
+        uniform.dedup();
+        let mut concentrated: Vec<u64> = (0..8192).map(|i| 0x300000000 + i * 8).collect();
+        concentrated.push(u64::MAX);
+        for addresses in [
+            vec![],
+            vec![u64::MAX],
+            vec![0, 1, 3, 1 << 32, 1 << 63, u64::MAX - 1, u64::MAX],
+            (0..8192).map(|i| 1024 + i * 8).collect(),
+            (0..8192).map(|i| u64::MAX - 100000 + i * 8).collect(),
+            concentrated,
+            uniform,
+        ] {
+            let reference: HashMap<u64, u32> = addresses
+                .iter()
+                .enumerate()
+                .map(|(id, &a)| (a, id as u32))
+                .collect();
+            let index = AddressIndex::new(&addresses, &|| false).unwrap();
+            assert!(index.offsets.len() <= 65537);
+            if addresses.is_empty() {
+                assert!(index.offsets.is_empty());
+            }
+            if addresses.len() == 1 {
+                assert_eq!(index.offsets.len(), 3);
+            }
+            for &address in &addresses {
+                assert_eq!(index.get(address), reference.get(&address).copied());
+                assert_eq!(
+                    index.get(address.wrapping_add(1)),
+                    reference.get(&address.wrapping_add(1)).copied()
+                );
+            }
+            for _ in 0..10000 {
+                let address = random(&mut rng);
+                assert_eq!(index.get(address), reference.get(&address).copied());
+            }
+            for address in [0, 1, u64::MAX - 1, u64::MAX] {
+                assert_eq!(index.get(address), reference.get(&address).copied());
+            }
+        }
+    }
+    #[test]
+    fn address_directory_build_is_cancellable_and_adapts_to_tiny_snapshots() {
+        let addresses: Vec<u64> = (0..20000).map(|i| i * 16).collect();
+        assert!(matches!(
+            AddressIndex::new(&addresses, &|| true),
+            Err(crate::SnapshotError::Cancelled)
+        ));
+        let calls = Cell::new(0);
+        assert!(matches!(
+            AddressIndex::new(&addresses, &|| {
+                let n = calls.get();
+                calls.set(n + 1);
+                n >= 3
+            }),
+            Err(crate::SnapshotError::Cancelled)
+        ));
+        for count in 1..64 {
+            let values: Vec<u64> = (0..count).map(|i| u64::MAX - 1000 + i * 8).collect();
+            let index = AddressIndex::new(&values, &|| false).unwrap();
+            assert_eq!(
+                index.offsets.len(),
+                (1usize << (usize::BITS - values.len().leading_zeros())) + 1
+            );
+        }
+    }
+    #[test]
+    #[ignore = "local release address-mapping microbenchmark; not dump performance"]
+    fn address_mapping_release_microbenchmark() {
+        use std::{hint::black_box, time::Instant};
+        let n = 262144usize;
+        let mut state = 0x123456789abcdef1;
+        let dense: Vec<u64> = (0..n).map(|i| 0x300000000 + i as u64 * 8).collect();
+        let high: Vec<u64> = (0..n)
+            .map(|i| u64::MAX - (n as u64 + 1) * 32 + i as u64 * 32)
+            .collect();
+        let clustered: Vec<u64> = (0..n)
+            .map(|i| 0x300000000 + (i as u64 / 8) * 8192 + (i as u64 % 8) * 24)
+            .collect();
+        let mut outlier = clustered.clone();
+        outlier.push(u64::MAX);
+        let mut uniform: Vec<u64> = (0..n).map(|_| random(&mut state)).collect();
+        uniform.extend([0, u64::MAX]);
+        uniform.sort_unstable();
+        uniform.dedup();
+        let mut hostile: Vec<u64> = (0..n).map(|i| i as u64 * 2).collect();
+        hostile.push(u64::MAX);
+        println!(
+            "case,n,queries,hashmap_capacity,radix_bytes,hash_build_ns,radix_build_ns,round,hash_lookup_ns,radix_lookup_ns"
+        );
+        for (name, addresses) in [
+            ("dense", dense),
+            ("high-uniform", high),
+            ("h2-clustered", clustered),
+            ("h2-clustered-outlier", outlier),
+            ("full-u64-random", uniform),
+            ("adversarial-concentrated", hostile),
+        ] {
+            let start = Instant::now();
+            let mut reference = HashMap::with_capacity(addresses.len());
+            for (id, &a) in addresses.iter().enumerate() {
+                reference.insert(a, id as u32);
+            }
+            let hash_build = start.elapsed().as_nanos();
+            let start = Instant::now();
+            let index = AddressIndex::new(&addresses, &|| false).unwrap();
+            let radix_build = start.elapsed().as_nanos();
+            let queries: Vec<u64> = (0..n * 2)
+                .map(|i| {
+                    let hit = addresses[(random(&mut state) as usize) % addresses.len()];
+                    if i % 2 == 0 {
+                        hit
+                    } else if name == "full-u64-random" {
+                        random(&mut state)
+                    } else {
+                        hit.wrapping_add(1)
+                    }
+                })
+                .collect();
+            // Validate every hit/miss before timing; no checksum-only correctness.
+            for &query in &queries {
+                assert_eq!(index.get(query), reference.get(&query).copied());
+            }
+            let hash_lookup = || {
+                let start = Instant::now();
+                let mut sum = 0u64;
+                for &q in &queries {
+                    sum = sum.wrapping_add(
+                        black_box(reference.get(&black_box(q)).copied()).unwrap_or(u32::MAX) as u64,
+                    );
+                }
+                black_box(sum);
+                (start.elapsed().as_nanos(), sum)
+            };
+            let radix_lookup = || {
+                let start = Instant::now();
+                let mut sum = 0u64;
+                for &q in &queries {
+                    sum =
+                        sum.wrapping_add(
+                            black_box(index.get(black_box(q))).unwrap_or(u32::MAX) as u64
+                        );
+                }
+                black_box(sum);
+                (start.elapsed().as_nanos(), sum)
+            };
+            for round in 0..3 {
+                let (h, r) = if round % 2 == 0 {
+                    (hash_lookup(), radix_lookup())
+                } else {
+                    let r = radix_lookup();
+                    let h = hash_lookup();
+                    (h, r)
+                };
+                assert_eq!(h.1, r.1);
+                println!(
+                    "{name},{},{},{},{},{hash_build},{radix_build},{round},{},{}",
+                    addresses.len(),
+                    queries.len(),
+                    reference.capacity(),
+                    index.offsets.capacity() * 4,
+                    h.0,
+                    r.0
+                );
+            }
+        }
     }
 }

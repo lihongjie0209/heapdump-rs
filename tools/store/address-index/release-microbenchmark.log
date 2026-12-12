@@ -1,0 +1,53 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.230
+   Compiling version_check v0.9.5
+   Compiling generic-array v0.14.7
+   Compiling syn v3.0.10
+   Compiling zmij v1.0.23
+   Compiling serde v1.0.230
+   Compiling typenum v1.20.1
+   Compiling serde_json v1.0.157
+   Compiling serde_derive v1.0.230
+   Compiling thiserror v2.0.21
+   Compiling memchr v2.8.4
+   Compiling itoa v1.0.19
+   Compiling thiserror-impl v2.0.21
+   Compiling heap-model v0.1.0 (/root/code/heapdump-rs-worktrees/backend-api/crates/heap-model)
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling digest v0.10.7
+   Compiling cpufeatures v0.2.17
+   Compiling cfg-if v1.0.5
+   Compiling heap-analyzer v0.1.0 (/root/code/heapdump-rs-worktrees/backend-api/crates/heap-analyzer)
+   Compiling sha2 v0.10.9
+   Compiling heap-parser v0.1.0 (/root/code/heapdump-rs-worktrees/backend-api/crates/heap-parser)
+   Compiling heap-snapshot v0.1.0 (/mnt/wsl-cache/heapdump-rs/store-native-check)
+    Finished `release` profile [optimized] target(s) in 29.99s
+     Running unittests /root/code/heapdump-rs-worktrees/backend-api/crates/heap-snapshot/src/lib.rs (/mnt/wsl-cache/heapdump-rs/store-v2/release/deps/heap_snapshot-cd220533a40a5df4)
+
+running 1 test
+case,n,queries,hashmap_capacity,radix_bytes,hash_build_ns,radix_build_ns,round,hash_lookup_ns,radix_lookup_ns
+dense,262144,524288,458752,262148,38053682,1645653,0,109230523,33572550
+dense,262144,524288,458752,262148,38053682,1645653,1,93555246,34898353
+dense,262144,524288,458752,262148,38053682,1645653,2,85765676,8841988
+high-uniform,262144,524288,458752,262148,24477785,1149242,0,73336931,13030628
+high-uniform,262144,524288,458752,262148,24477785,1149242,1,90319900,12406212
+high-uniform,262144,524288,458752,262148,24477785,1149242,2,87108369,24514394
+h2-clustered,262144,524288,458752,262148,14020456,843556,0,51875380,13646514
+h2-clustered,262144,524288,458752,262148,14020456,843556,1,50172725,17192777
+h2-clustered,262144,524288,458752,262148,14020456,843556,2,51823849,8448452
+h2-clustered-outlier,262145,524288,458752,262148,15494035,1582157,0,63463881,68989392
+h2-clustered-outlier,262145,524288,458752,262148,15494035,1582157,1,41660923,61680958
+h2-clustered-outlier,262145,524288,458752,262148,15494035,1582157,2,44490134,53282124
+full-u64-random,262146,524288,458752,262148,12503532,2486235,0,47143093,20057385
+full-u64-random,262146,524288,458752,262148,12503532,2486235,1,50895057,14685654
+full-u64-random,262146,524288,458752,262148,12503532,2486235,2,47409820,12781108
+adversarial-concentrated,262145,524288,458752,262148,11949468,1264291,0,66431920,72546967
+adversarial-concentrated,262145,524288,458752,262148,11949468,1264291,1,73773880,72478401
+adversarial-concentrated,262145,524288,458752,262148,11949468,1264291,2,110137153,108574210
+test writer::address_index_tests::address_mapping_release_microbenchmark ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 3.03s
+

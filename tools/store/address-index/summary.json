@@ -1,0 +1,68 @@
+{
+  "adversarial-concentrated": {
+    "n": 262145,
+    "queries": 524288,
+    "hashmap_capacity": 458752,
+    "radix_directory_bytes": 262148,
+    "hash_build_ms": 11.949468,
+    "radix_build_ms": 1.264291,
+    "median_hash_lookup_ms": 73.77388,
+    "median_radix_lookup_ms": 72.546967,
+    "radix_over_hash_lookup_ratio": 0.9833692764973185
+  },
+  "dense": {
+    "n": 262144,
+    "queries": 524288,
+    "hashmap_capacity": 458752,
+    "radix_directory_bytes": 262148,
+    "hash_build_ms": 38.053682,
+    "radix_build_ms": 1.645653,
+    "median_hash_lookup_ms": 93.555246,
+    "median_radix_lookup_ms": 33.57255,
+    "radix_over_hash_lookup_ratio": 0.35885267192819953
+  },
+  "full-u64-random": {
+    "n": 262146,
+    "queries": 524288,
+    "hashmap_capacity": 458752,
+    "radix_directory_bytes": 262148,
+    "hash_build_ms": 12.503532,
+    "radix_build_ms": 2.486235,
+    "median_hash_lookup_ms": 47.40982,
+    "median_radix_lookup_ms": 14.685654,
+    "radix_over_hash_lookup_ratio": 0.30975975019521274
+  },
+  "h2-clustered": {
+    "n": 262144,
+    "queries": 524288,
+    "hashmap_capacity": 458752,
+    "radix_directory_bytes": 262148,
+    "hash_build_ms": 14.020456,
+    "radix_build_ms": 0.843556,
+    "median_hash_lookup_ms": 51.823849,
+    "median_radix_lookup_ms": 13.646514,
+    "radix_over_hash_lookup_ratio": 0.26332497997205884
+  },
+  "h2-clustered-outlier": {
+    "n": 262145,
+    "queries": 524288,
+    "hashmap_capacity": 458752,
+    "radix_directory_bytes": 262148,
+    "hash_build_ms": 15.494035,
+    "radix_build_ms": 1.582157,
+    "median_hash_lookup_ms": 44.490134,
+    "median_radix_lookup_ms": 61.680958,
+    "radix_over_hash_lookup_ratio": 1.3863963187883408
+  },
+  "high-uniform": {
+    "n": 262144,
+    "queries": 524288,
+    "hashmap_capacity": 458752,
+    "radix_directory_bytes": 262148,
+    "hash_build_ms": 24.477785,
+    "radix_build_ms": 1.149242,
+    "median_hash_lookup_ms": 87.108369,
+    "median_radix_lookup_ms": 13.030628,
+    "radix_over_hash_lookup_ratio": 0.14959099968913434
+  }
+}

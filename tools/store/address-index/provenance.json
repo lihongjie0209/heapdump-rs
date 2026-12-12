@@ -1,0 +1,18 @@
+{
+  "scope": "one local pure-address release microbenchmark, not import or query performance",
+  "kernel": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.96.0 (ac68faa20 2026-05-25)\nbinary: rustc\ncommit-hash: ac68faa20c58cbccd01ee7208bf3b6e93a7d7f96\ncommit-date: 2026-05-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.96.0\nLLVM version: 22.1.2\n",
+  "writer_sha256": "b9c749288fb255a604a56bc60262f8bca636a125b1cc1a4621e5a1efbcfd7e33",
+  "command": "CARGO_TARGET_DIR=/mnt/wsl-cache/heapdump-rs/store-v2 cargo test --release --manifest-path /mnt/wsl-cache/heapdump-rs/store-native-check/Cargo.toml --lib -j2 address_mapping_release_microbenchmark -- --ignored --nocapture",
+  "method": [
+    "std HashMap default RandomState preserved",
+    "build order hash then radix, one build measurement each",
+    "same deterministic mixed hit/miss input, every result verified before timing",
+    "lookup order alternates across three in-process rounds",
+    "no CPU isolation/page-cache clearing/RSS allocator measurement; jitter visible",
+    "known clustered-plus-outlier regression retained"
+  ],
+  "sources": {
+    "writer": "crates/heap-snapshot/src/writer.rs"
+  }
+}
