@@ -607,3 +607,340 @@ fn thread_names_are_resolved_from_thread_fields_when_start_thread_record_is_abse
     let dump = parse_file(f.write().path()).unwrap();
     assert_eq!(dump.snapshots[0].threads[&7].name, "worker");
 }
+
+fn compact_label(
+    edge: &heap_model::compact::EdgeFact,
+    snapshot: &heap_model::compact::CompactSnapshot,
+) -> String {
+    use heap_model::compact::ReferenceSite;
+    match edge.site {
+        ReferenceSite::InstanceField(slot) => {
+            let object = snapshot
+                .objects
+                .iter()
+                .find(|o| o.address == edge.source)
+                .unwrap();
+            let field = &snapshot.metadata.layouts[&object.class_address.unwrap()][slot as usize];
+            format!(
+                "{}.{}",
+                snapshot.metadata.classes[&field.declaring_class].name, field.name
+            )
+        }
+        ReferenceSite::StaticField(slot) => {
+            let class = &snapshot.metadata.classes[&edge.source];
+            format!("{}.{}", class.name, class.static_fields[slot as usize].name)
+        }
+        ReferenceSite::ArrayElement(slot) => format!("[{slot}]"),
+        ReferenceSite::Class => "<class>".into(),
+        ReferenceSite::Superclass => "<super>".into(),
+        ReferenceSite::ClassLoader => "<class_loader>".into(),
+        ReferenceSite::Signers => "<signers>".into(),
+        ReferenceSite::ProtectionDomain => "<protectionDomain>".into(),
+        ReferenceSite::ConstantPool(slot) => format!("<constant_pool[{slot}]>"),
+        ReferenceSite::Reserved(slot) => format!("<reserved{}>", slot + 1),
+    }
+}
+
+#[test]
+fn compact_facts_and_typed_lazy_pages_match_legacy_without_source_path() {
+    use heap_model::compact::{EdgeStrength, ObjectKind};
+    for width in [4, 8] {
+        let f = populated(width);
+        let file = f.write();
+        let legacy = parse_file(file.path()).unwrap();
+        let compact = heap_parser::compact::scan_file_with_control(file.path(), &|| false).unwrap();
+        assert_eq!(compact.snapshots.len(), legacy.snapshots.len());
+        let snapshot = &compact.snapshots[0];
+        let oracle = &legacy.snapshots[0];
+        assert_eq!(snapshot.objects.len(), oracle.objects.len());
+        assert_eq!(snapshot.metadata.layouts.len(), 4);
+        let mut expected: Vec<_> = oracle
+            .references
+            .iter()
+            .map(|r| (r.source, r.target, r.label.clone(), r.strength.clone()))
+            .collect();
+        let mut actual: Vec<_> = snapshot
+            .edges
+            .iter()
+            .map(|r| {
+                (
+                    r.source,
+                    r.target,
+                    compact_label(r, snapshot),
+                    if r.strength == EdgeStrength::Strong {
+                        "strong".to_owned()
+                    } else {
+                        "weak".to_owned()
+                    },
+                )
+            })
+            .collect();
+        expected.sort();
+        actual.sort();
+        assert_eq!(actual, expected);
+        assert_eq!(
+            serde_json::to_value(&snapshot.metadata.roots).unwrap(),
+            serde_json::to_value(&oracle.roots).unwrap()
+        );
+        let bytes = fs::read(file.path()).unwrap();
+        file.close().unwrap();
+        let mut source = std::io::Cursor::new(bytes);
+        for fact in &snapshot.objects {
+            let old = &oracle.objects[&fact.address];
+            assert_eq!(fact.record_offset, old.file_offset);
+            assert_eq!(fact.shallow_size, old.shallow_size);
+            match fact.kind {
+                ObjectKind::Instance | ObjectKind::Class => {
+                    let fields = heap_parser::compact::read_fields(
+                        &mut source,
+                        &compact.header,
+                        &snapshot.metadata,
+                        fact,
+                        0,
+                        1000,
+                    )
+                    .unwrap();
+                    assert_eq!(
+                        serde_json::to_value(&fields).unwrap(),
+                        serde_json::to_value(&old.fields).unwrap()
+                    );
+                }
+                ObjectKind::ObjectArray | ObjectKind::PrimitiveArray => {
+                    let values = heap_parser::compact::read_array(
+                        &mut source,
+                        &compact.header,
+                        fact,
+                        0,
+                        1000,
+                    )
+                    .unwrap();
+                    if fact.address == 2000 {
+                        assert_eq!(
+                            values.iter().map(|v| v.value.as_str()).collect::<Vec<_>>(),
+                            vec!["1001", "0", "1001"]
+                        );
+                    }
+                    if fact.address == 3000 {
+                        assert_eq!(
+                            values.iter().map(|v| v.value.as_str()).collect::<Vec<_>>(),
+                            vec!["-128", "-1", "0", "127"]
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn compact_missing_metaclass_does_not_classify_class_objects_as_their_own_instances() {
+    use heap_model::compact::ObjectKind;
+    let mut f = Fixture::new(8);
+    let mut heap = f.class(10, "example/Node", 0, &[], &[]);
+    heap.extend(f.instance(99, 10, &[]));
+    f.record(0xc, &heap);
+    let compact =
+        heap_parser::compact::scan_file_with_control(f.write().path(), &|| false).unwrap();
+    let s = &compact.snapshots[0];
+    assert_eq!(
+        s.objects.iter().find(|o| o.address == 10).unwrap().kind,
+        ObjectKind::Class
+    );
+    assert_eq!(
+        s.objects
+            .iter()
+            .find(|o| o.address == 10)
+            .unwrap()
+            .class_address,
+        None
+    );
+    assert_eq!(
+        s.objects
+            .iter()
+            .find(|o| o.address == 99)
+            .unwrap()
+            .class_address,
+        Some(10)
+    );
+    assert!(
+        s.metadata
+            .warnings
+            .iter()
+            .any(|w| w.contains("metaclass identity"))
+    );
+    let mut f = Fixture::new(8);
+    let mut heap = f.class(10, "example/Node", 0, &[], &[]);
+    heap.extend(f.class(20, "java/lang/Class", 0, &[], &[]));
+    f.record(0xc, &heap);
+    let compact =
+        heap_parser::compact::scan_file_with_control(f.write().path(), &|| false).unwrap();
+    assert_eq!(
+        compact.snapshots[0]
+            .objects
+            .iter()
+            .find(|o| o.address == 10)
+            .unwrap()
+            .class_address,
+        Some(20)
+    );
+}
+
+#[test]
+fn compact_all_primitives_preserve_bits_nulls_and_class_identity() {
+    let mut f = Fixture::new(8);
+    let mut heap = Vec::new();
+    let values = [
+        (4, vec![0, 1]),
+        (5, [0u16.to_be_bytes(), 0xd83eu16.to_be_bytes()].concat()),
+        (
+            6,
+            [
+                f32::NAN.to_bits().to_be_bytes(),
+                f32::INFINITY.to_bits().to_be_bytes(),
+            ]
+            .concat(),
+        ),
+        (
+            7,
+            [
+                f64::NEG_INFINITY.to_bits().to_be_bytes(),
+                (-0.0f64).to_bits().to_be_bytes(),
+            ]
+            .concat(),
+        ),
+        (8, vec![128, 127]),
+        (9, [i16::MIN.to_be_bytes(), i16::MAX.to_be_bytes()].concat()),
+        (
+            10,
+            [i32::MIN.to_be_bytes(), i32::MAX.to_be_bytes()].concat(),
+        ),
+        (
+            11,
+            [i64::MIN.to_be_bytes(), i64::MAX.to_be_bytes()].concat(),
+        ),
+    ];
+    for (tag, payload) in &values {
+        heap.extend(f.primitive_array(u64::from(*tag), *tag, 2, payload));
+    }
+    f.record(0xc, &heap);
+    let file = f.write();
+    let compact = heap_parser::compact::scan_file_with_control(file.path(), &|| false).unwrap();
+    let legacy = parse_file(file.path()).unwrap();
+    let mut source = std::io::Cursor::new(f.data);
+    assert_eq!(
+        compact.snapshots[0].metadata.classes.len(),
+        0,
+        "no invented primitive class address"
+    );
+    for fact in &compact.snapshots[0].objects {
+        assert_eq!(fact.class_address, None);
+        let old = read_array_elements(
+            file.path(),
+            &legacy.header,
+            &legacy.snapshots[0].objects[&fact.address],
+            0,
+            100,
+        )
+        .unwrap();
+        assert_eq!(
+            heap_parser::compact::read_array(&mut source, &compact.header, fact, 0, 100).unwrap(),
+            old
+        );
+    }
+}
+
+#[test]
+fn compact_bad_input_cancellation_and_tampered_lazy_metadata_fail_safely() {
+    let f = populated(8);
+    let file = f.write();
+    assert!(matches!(
+        heap_parser::compact::scan_file_with_control(file.path(), &|| true),
+        Err(ParseError::Cancelled)
+    ));
+    for end in 0..f.data.len() {
+        fs::write(file.path(), &f.data[..end]).unwrap();
+        assert!(
+            heap_parser::compact::scan_file_with_control(file.path(), &|| false).is_err(),
+            "prefix {end}"
+        );
+    }
+    fs::write(file.path(), &f.data).unwrap();
+    let compact = heap_parser::compact::scan_file_with_control(file.path(), &|| false).unwrap();
+    let s = &compact.snapshots[0];
+    let mut instance = s
+        .objects
+        .iter()
+        .find(|o| o.address == 1000)
+        .unwrap()
+        .clone();
+    instance.payload_len += 1;
+    let mut source = std::io::Cursor::new(f.data.clone());
+    assert!(
+        heap_parser::compact::read_fields(
+            &mut source,
+            &compact.header,
+            &s.metadata,
+            &instance,
+            0,
+            100
+        )
+        .is_err()
+    );
+    let mut array = s
+        .objects
+        .iter()
+        .find(|o| o.address == 2000)
+        .unwrap()
+        .clone();
+    array.address += 1;
+    assert!(
+        heap_parser::compact::read_array(&mut source, &compact.header, &array, 0, 100).is_err()
+    );
+    let mut malformed = Fixture::new(8);
+    let mut symbol = malformed.id(100);
+    symbol.push(0xff);
+    malformed.record(1, &symbol);
+    malformed.record(0xc, &[]);
+    assert!(
+        heap_parser::compact::scan_file_with_control(malformed.write().path(), &|| false).is_err()
+    );
+}
+
+#[test]
+fn compact_split_snapshots_root_context_and_weak_policy_match_legacy() {
+    use heap_model::compact::EdgeStrength;
+    let mut f = Fixture::new(4);
+    f.string(100, "referent");
+    let mut heap = f.class(10, "java/lang/Object", 0, &[], &[]);
+    heap.extend(f.class(20, "java/lang/ref/Reference", 10, &[(100, 2)], &[]));
+    heap.extend(f.class(30, "java/lang/ref/WeakReference", 20, &[], &[]));
+    heap.extend(f.instance(99, 10, &[]));
+    heap.extend(f.instance(1000, 30, &f.id(99)));
+    for tag in [
+        0xff, 1, 2, 3, 4, 5, 6, 7, 8, 0x89, 0x8a, 0x8b, 0x8c, 0x8d, 0x8e, 0x90,
+    ] {
+        heap.extend(f.root(tag, 1000));
+    }
+    f.record(0x1c, &heap);
+    f.record(0x1c, &[]);
+    f.record(0x2c, &[]);
+    f.record(0xc, &[]);
+    let file = f.write();
+    let compact = heap_parser::compact::scan_file_with_control(file.path(), &|| false).unwrap();
+    let legacy = parse_file(file.path()).unwrap();
+    assert_eq!(compact.snapshots.len(), 2);
+    assert!(compact.snapshots[1].objects.is_empty());
+    assert_eq!(
+        serde_json::to_value(&compact.snapshots[0].metadata.roots).unwrap(),
+        serde_json::to_value(&legacy.snapshots[0].roots).unwrap()
+    );
+    assert_eq!(
+        compact.snapshots[0]
+            .edges
+            .iter()
+            .find(|e| e.source == 1000 && e.target == 99)
+            .unwrap()
+            .strength,
+        EdgeStrength::Weak
+    );
+}

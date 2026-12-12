@@ -2,6 +2,9 @@
 //! No JVM, HTTP server, or database is needed to use this crate.
 mod reader;
 
+/// Compact import facts and bounded on-demand decoding for native snapshot indexes.
+pub mod compact;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
 use std::path::Path;
@@ -968,7 +971,11 @@ fn type_name_width(name: &str) -> Result<u64, ParseError> {
         _ => return Err(invalid(0, "unknown primitive name")),
     })
 }
-fn read_value(input: &mut Reader, tag: u8, id_size: u32) -> Result<HeapValue, ParseError> {
+fn read_value<R: std::io::Read + std::io::Seek>(
+    input: &mut Reader<R>,
+    tag: u8,
+    id_size: u32,
+) -> Result<HeapValue, ParseError> {
     let type_name = type_name(tag)?.to_owned();
     let value = match tag {
         2 => input.id(id_size)?.to_string(),
@@ -1002,8 +1009,8 @@ pub fn read_array_elements(
     read_array(&mut input, header, object, start, limit)
 }
 
-fn read_array(
-    input: &mut Reader,
+fn read_array<R: std::io::Read + std::io::Seek>(
+    input: &mut Reader<R>,
     header: &Header,
     object: &HeapObject,
     start: u64,

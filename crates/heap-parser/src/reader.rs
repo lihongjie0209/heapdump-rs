@@ -2,15 +2,16 @@ use super::{ParseError, invalid};
 use std::fs::File;
 use std::io::{BufReader, Read, Seek, SeekFrom};
 
-pub(crate) struct Reader {
-    source: BufReader<File>,
+pub(crate) struct Reader<R: Read + Seek = File> {
+    source: BufReader<R>,
     position: u64,
     length: u64,
     boundary: u64,
 }
-impl Reader {
-    pub(crate) fn new(file: File) -> Result<Self, ParseError> {
-        let length = file.metadata()?.len();
+impl<R: Read + Seek> Reader<R> {
+    pub(crate) fn new(mut file: R) -> Result<Self, ParseError> {
+        let length = file.seek(SeekFrom::End(0))?;
+        file.seek(SeekFrom::Start(0))?;
         Ok(Self {
             source: BufReader::with_capacity(1024 * 1024, file),
             position: 0,
