@@ -1,0 +1,430 @@
+//! Command orchestration: import is explicit, every subsequent query opens only a database.
+use std::fs::{self, File};
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use heap_store::Database;
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use uuid::Uuid;
+
+use crate::args::{Cli, Command, ImportArgs, LanguageArgs, QueryArgs};
+use crate::catalog::{Entry, LockedCatalog, default_directory, timestamp};
+use crate::error::{CliError, Result};
+
+pub struct Outcome {
+    pub data: Value,
+    pub incomplete: bool,
+}
+
+pub fn run(cli: &Cli, cancelled: &AtomicBool) -> Result<Outcome> {
+    let directory = match &cli.catalog_dir {
+        Some(path) => path.clone(),
+        None => default_directory()?,
+    };
+    let data = match &cli.command {
+        Command::Import(args) => import(&directory, args, cli.quiet, cancelled)?,
+        Command::List { search } => {
+            let catalog = LockedCatalog::open(&directory)?;
+            let items: Vec<_> = catalog
+                .entries()
+                .iter()
+                .filter(|entry| {
+                    search
+                        .as_ref()
+                        .is_none_or(|s| entry.name.contains(s) || entry.source_name.contains(s))
+                })
+                .map(|entry| {
+                    let mut value = serde_json::to_value(entry)?;
+                    value["status"] = json!(if entry.database_path.is_file() {
+                        "ready"
+                    } else {
+                        "missing"
+                    });
+                    Ok(value)
+                })
+                .collect::<Result<Vec<_>>>()?;
+            json!({"items":items})
+        }
+        Command::Info { dump } => {
+            let path = resolve(&directory, dump)?;
+            let database = Database::open(&path).map_err(store_error)?;
+            let m = database.metadata().map_err(store_error)?;
+            json!({"database_path":path,"schema_version":m.schema_version,
+                "source_name":m.source_name,"source_sha256":m.source_sha256,
+                "source_size":m.source_size.to_string(),"snapshot_count":m.snapshot_count})
+        }
+        Command::Register { database, name } => register(&directory, database, name.as_deref())?,
+        Command::Remove {
+            dump,
+            delete_database,
+        } => remove(&directory, dump, *delete_database)?,
+        Command::Query(args) => language_query(&directory, args)?,
+        command => {
+            let (name, args) = builtin(command)?;
+            let params = query_params(name, args)?;
+            let path = resolve(&directory, &args.dump)?;
+            let database = Database::open(&path).map_err(store_error)?;
+            database.query(name, &params).map_err(store_error)?
+        }
+    };
+    if cancelled.load(Ordering::Relaxed) {
+        return Err(CliError::cancelled());
+    }
+    let incomplete = data.get("truncated").and_then(Value::as_bool) == Some(true)
+        && matches!(
+            data.get("status").and_then(Value::as_str),
+            Some("depth_limit" | "visit_limit")
+        );
+    Ok(Outcome { data, incomplete })
+}
+
+fn builtin(command: &Command) -> Result<(&'static str, &QueryArgs)> {
+    let pair = match command {
+        Command::Summary(a) => ("summary", a),
+        Command::Histogram(a) => ("histogram", a),
+        Command::Classes(a) => ("classes", a),
+        Command::Instances(a) => ("instances", a),
+        Command::Object(a) => ("object", a),
+        Command::Fields(a) => ("fields", a),
+        Command::Array(a) => ("array", a),
+        Command::Refs(a) => ("refs", a),
+        Command::Roots(a) => ("roots", a),
+        Command::Threads(a) => ("threads", a),
+        Command::Thread(a) => ("thread", a),
+        Command::Dominators(a) => ("dominators", a),
+        Command::Path(a) => ("path", a),
+        Command::Report(a) => ("report", a),
+        _ => return Err(CliError::invalid("not a built-in analysis command")),
+    };
+    Ok(pair)
+}
+
+fn query_params(name: &str, args: &QueryArgs) -> Result<Value> {
+    if matches!(name, "object" | "fields" | "array" | "refs" | "path") && args.id.is_none() {
+        return Err(CliError::invalid(format!("{name} requires --id")));
+    }
+    if name == "instances" && args.class_id.is_none() {
+        return Err(CliError::invalid("instances requires --class-id"));
+    }
+    if name == "thread" && args.thread_serial.is_none() {
+        return Err(CliError::invalid("thread requires --thread-serial"));
+    }
+    if args.max_visited == 0 {
+        return Err(CliError::invalid("--max-visited must be positive"));
+    }
+    let mut params = json!({"snapshot_index":args.snapshot,"include_weak":args.include_weak,
+        "limit":args.limit,"offset":args.offset,"direction":args.direction,"start":args.start,
+        "max_depth":args.max_depth,"max_visited":args.max_visited});
+    for (key, value) in [
+        ("object_id", &args.id),
+        ("class_id", &args.class_id),
+        ("parent_id", &args.parent_id),
+    ] {
+        if let Some(value) = value {
+            params[key] = json!(parse_id(value)?.to_string());
+        }
+    }
+    if let Some(value) = &args.search {
+        params["search"] = json!(value);
+    }
+    if let Some(value) = args.thread_serial {
+        params["thread_serial"] = json!(value);
+    }
+    Ok(params)
+}
+
+fn language_query(directory: &Path, args: &LanguageArgs) -> Result<Value> {
+    let query = if let Some(text) = &args.sql {
+        heap_query::parse_sql(text)
+    } else if let Some(text) = &args.oql {
+        heap_query::parse_oql(text)
+    } else {
+        return Err(CliError::invalid("provide --sql or --oql"));
+    }
+    .map_err(|error| CliError::new("QUERY_ERROR", error.to_string(), 2))?;
+    if args.explain_ir {
+        return Ok(serde_json::to_value(&query)?);
+    }
+    let path = resolve(directory, &args.dump)?;
+    let database = Database::open(&path).map_err(store_error)?;
+    database
+        .execute_ir(
+            &query,
+            &json!({"snapshot_index":args.snapshot,
+        "include_weak":args.include_weak,"limit":args.limit,"offset":args.offset}),
+        )
+        .map_err(store_error)
+}
+
+pub fn parse_id(text: &str) -> Result<u64> {
+    let result = if let Some(hex) = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")) {
+        u64::from_str_radix(hex, 16)
+    } else {
+        text.parse()
+    };
+    result
+        .map_err(|_| CliError::invalid(format!("invalid unsigned 64-bit object address {text:?}")))
+}
+
+fn resolve(directory: &Path, selector: &str) -> Result<PathBuf> {
+    let candidate = Path::new(selector);
+    if candidate.is_file() {
+        return Ok(candidate.canonicalize()?);
+    }
+    let catalog = LockedCatalog::open(directory)?;
+    let entry = catalog.resolve(selector)?;
+    if !entry.database_path.is_file() {
+        return Err(CliError::not_found(format!(
+            "database is missing: {}",
+            entry.database_path.display()
+        )));
+    }
+    Ok(entry.database_path.clone())
+}
+
+fn hash_source(path: &Path, cancelled: &AtomicBool) -> Result<(String, u64)> {
+    let mut file = File::open(path)?;
+    if !file.metadata()?.is_file() {
+        return Err(CliError::invalid("input must be a regular HPROF file"));
+    }
+    let mut hash = Sha256::new();
+    let mut bytes = 0_u64;
+    let mut buffer = vec![0_u8; 1024 * 1024];
+    loop {
+        if cancelled.load(Ordering::Relaxed) {
+            return Err(CliError::cancelled());
+        }
+        let count = file.read(&mut buffer)?;
+        if count == 0 {
+            break;
+        }
+        hash.update(&buffer[..count]);
+        bytes = bytes
+            .checked_add(count as u64)
+            .ok_or_else(|| CliError::invalid("file size overflow"))?;
+    }
+    Ok((format!("{:x}", hash.finalize()), bytes))
+}
+
+struct TemporaryDatabase(PathBuf);
+impl Drop for TemporaryDatabase {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.0);
+        let mut wal = self.0.as_os_str().to_os_string();
+        wal.push(".wal");
+        let _ = fs::remove_file(PathBuf::from(wal));
+    }
+}
+
+fn import(
+    directory: &Path,
+    args: &ImportArgs,
+    quiet: bool,
+    cancelled: &AtomicBool,
+) -> Result<Value> {
+    let source = args.source.canonicalize()?;
+    if !quiet {
+        eprintln!("Hashing {}", source.display());
+    }
+    let (hash, size) = hash_source(&source, cancelled)?;
+    let (id, name, destination, previous) = {
+        let catalog = LockedCatalog::open(directory)?;
+        let existing = catalog.by_hash(&hash).cloned();
+        if !args.force
+            && let Some(entry) = &existing
+        {
+            // Validate schema and metadata before advertising a successful reuse.
+            let db = Database::open(&entry.database_path).map_err(store_error)?;
+            if db.metadata().map_err(store_error)?.source_sha256 != hash {
+                return Err(CliError::conflict(
+                    "catalog fingerprint differs from database",
+                ));
+            }
+            return Ok(json!({"reused":true,"dump":entry}));
+        }
+        let id = existing
+            .as_ref()
+            .map(|e| e.id.clone())
+            .unwrap_or_else(|| Uuid::new_v4().to_string());
+        let name = args
+            .name
+            .clone()
+            .or_else(|| existing.as_ref().map(|e| e.name.clone()))
+            .unwrap_or_else(|| {
+                format!(
+                    "{}-{}",
+                    source.file_name().unwrap_or_default().to_string_lossy(),
+                    &id[..8]
+                )
+            });
+        catalog.ensure_name(&name, existing.as_ref().map(|e| e.id.as_str()))?;
+        let destination = args
+            .output
+            .clone()
+            .or_else(|| existing.as_ref().map(|e| e.database_path.clone()))
+            .unwrap_or_else(|| directory.join("dumps").join(format!("{id}.duckdb")));
+        (id, name, destination, existing)
+    };
+    let destination = absolute_output(&destination)?;
+    if destination == source {
+        return Err(CliError::invalid("output cannot overwrite the source dump"));
+    }
+    if destination.exists() {
+        if !args.force {
+            return Err(CliError::conflict("output exists; use --force to rebuild"));
+        }
+        Database::open(&destination).map_err(|_| {
+            CliError::conflict("refusing to replace a file that is not a valid heap database")
+        })?;
+    }
+    let temporary =
+        TemporaryDatabase(destination.with_file_name(format!(".import-{}.duckdb", Uuid::new_v4())));
+    if !quiet {
+        eprintln!("Parsing HPROF and constructing object graph");
+    }
+    let dump = heap_parser::parse_file_with_control(&source, &|| cancelled.load(Ordering::Relaxed))
+        .map_err(|error| {
+            if cancelled.load(Ordering::Relaxed) {
+                CliError::cancelled()
+            } else {
+                CliError::new("PARSE_ERROR", error.to_string(), 1)
+            }
+        })?;
+    if !quiet {
+        eprintln!(
+            "Analyzing and persisting {} snapshot(s)",
+            dump.snapshots.len()
+        );
+    }
+    let database = Database::create(&temporary.0, &source, &hash, &dump, &|| {
+        cancelled.load(Ordering::Relaxed)
+    })
+    .map_err(|error| {
+        if cancelled.load(Ordering::Relaxed) {
+            CliError::cancelled()
+        } else {
+            store_error(error)
+        }
+    })?;
+    drop(database);
+    drop(dump);
+    if cancelled.load(Ordering::Relaxed) {
+        return Err(CliError::cancelled());
+    }
+    // Confirm source stability: hashing a changed file must never label mixed parsed/payload data ready.
+    let (final_hash, final_size) = hash_source(&source, cancelled)?;
+    if final_hash != hash || final_size != size {
+        return Err(CliError::conflict("source changed during import"));
+    }
+    let mut catalog = LockedCatalog::open(directory)?;
+    if !args.force
+        && let Some(entry) = catalog.by_hash(&hash)
+    {
+        return Ok(json!({"reused":true,"dump":entry}));
+    }
+    catalog.ensure_name(&name, previous.as_ref().map(|e| e.id.as_str()))?;
+    if catalog
+        .entries()
+        .iter()
+        .any(|e| e.database_path == destination && e.id != id)
+    {
+        return Err(CliError::conflict(
+            "output database is registered under another dump ID",
+        ));
+    }
+    if destination.exists() && !args.force {
+        return Err(CliError::conflict("output appeared during import"));
+    }
+    fs::rename(&temporary.0, &destination)?;
+    #[cfg(unix)]
+    if let Some(parent) = destination.parent() {
+        File::open(parent)?.sync_all()?;
+    }
+    let entry = Entry {
+        id,
+        name,
+        database_path: destination,
+        source_name: source
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned(),
+        source_sha256: hash,
+        source_size: size,
+        created_at: timestamp(),
+    };
+    catalog.insert(entry.clone())?;
+    Ok(json!({"reused":false,"dump":entry}))
+}
+
+fn absolute_output(path: &Path) -> Result<PathBuf> {
+    let path = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        std::env::current_dir()?.join(path)
+    };
+    let parent = path
+        .parent()
+        .ok_or_else(|| CliError::invalid("database needs a parent directory"))?;
+    fs::create_dir_all(parent)?;
+    let file = path
+        .file_name()
+        .ok_or_else(|| CliError::invalid("database path needs a filename"))?;
+    Ok(parent.canonicalize()?.join(file))
+}
+
+fn register(directory: &Path, path: &Path, name: Option<&str>) -> Result<Value> {
+    let path = path.canonicalize()?;
+    let database = Database::open(&path).map_err(store_error)?;
+    let meta = database.metadata().map_err(store_error)?;
+    let mut catalog = LockedCatalog::open(directory)?;
+    if let Some(entry) = catalog.entries().iter().find(|e| e.database_path == path) {
+        return Ok(json!({"reused":true,"dump":entry}));
+    }
+    let id = Uuid::new_v4().to_string();
+    let entry = Entry {
+        id: id.clone(),
+        name: name
+            .map(str::to_owned)
+            .unwrap_or_else(|| format!("{}-{}", meta.source_name, &id[..8])),
+        database_path: path,
+        source_name: meta.source_name,
+        source_sha256: meta.source_sha256,
+        source_size: meta.source_size,
+        created_at: timestamp(),
+    };
+    catalog.insert(entry.clone())?;
+    Ok(json!({"reused":false,"dump":entry}))
+}
+
+fn remove(directory: &Path, selector: &str, delete: bool) -> Result<Value> {
+    let mut catalog = LockedCatalog::open(directory)?;
+    let entry = catalog.resolve(selector)?.clone();
+    if delete && entry.database_path.exists() {
+        // Validate the registered file before honoring explicit database deletion.
+        let database = Database::open(&entry.database_path).map_err(store_error)?;
+        drop(database);
+        fs::remove_file(&entry.database_path)?;
+    }
+    catalog.remove(selector)?;
+    Ok(json!({"removed":true,"database_deleted":delete,"dump":entry}))
+}
+
+fn store_error(error: impl std::fmt::Display) -> CliError {
+    CliError::new("STORAGE_ERROR", error.to_string(), 1)
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+    #[test]
+    fn addresses_are_not_rounded_through_f64() {
+        assert_eq!(parse_id("0xffffffffffffffff").unwrap(), u64::MAX);
+        assert_eq!(parse_id("9007199254740993").unwrap(), 9007199254740993);
+        assert!(parse_id("18446744073709551616").is_err());
+        assert!(parse_id("-1").is_err());
+    }
+}

@@ -1,0 +1,225 @@
+//! Cross-process tests prove queries reuse self-contained databases, not parser memory.
+#![allow(clippy::unwrap_used)]
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+use serde_json::Value;
+use tempfile::TempDir;
+
+const NODE: u64 = 0x8000_0000_0000_1000;
+const CHILD: u64 = NODE + 16;
+const ARRAY: u64 = NODE + 32;
+
+fn record(bytes: &mut Vec<u8>, tag: u8, payload: &[u8]) {
+    bytes.push(tag);
+    bytes.extend_from_slice(&0_u32.to_be_bytes());
+    bytes.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+    bytes.extend_from_slice(payload);
+}
+
+fn fixture(path: &Path) {
+    let mut b = b"JAVA PROFILE 1.0.2\0".to_vec();
+    b.extend_from_slice(&8_u32.to_be_bytes());
+    b.extend_from_slice(&0_u64.to_be_bytes());
+    for (id, text) in [
+        (1_u64, "example.Node"),
+        (2, "number"),
+        (3, "child"),
+        (4, "payload"),
+    ] {
+        let mut p = id.to_be_bytes().to_vec();
+        p.extend_from_slice(text.as_bytes());
+        record(&mut b, 1, &p);
+    }
+    let mut load = 1_u32.to_be_bytes().to_vec();
+    load.extend_from_slice(&100_u64.to_be_bytes());
+    load.extend_from_slice(&0_u32.to_be_bytes());
+    load.extend_from_slice(&1_u64.to_be_bytes());
+    record(&mut b, 2, &load);
+    let mut heap = vec![0xff];
+    heap.extend_from_slice(&NODE.to_be_bytes());
+    heap.push(0x20);
+    heap.extend_from_slice(&100_u64.to_be_bytes());
+    heap.extend_from_slice(&0_u32.to_be_bytes());
+    for _ in 0..6 {
+        heap.extend_from_slice(&0_u64.to_be_bytes());
+    }
+    heap.extend_from_slice(&24_u32.to_be_bytes());
+    heap.extend_from_slice(&0_u16.to_be_bytes());
+    heap.extend_from_slice(&1_u16.to_be_bytes());
+    heap.extend_from_slice(&4_u64.to_be_bytes());
+    heap.push(2);
+    heap.extend_from_slice(&ARRAY.to_be_bytes());
+    heap.extend_from_slice(&2_u16.to_be_bytes());
+    heap.extend_from_slice(&2_u64.to_be_bytes());
+    heap.push(10);
+    heap.extend_from_slice(&3_u64.to_be_bytes());
+    heap.push(2);
+    for (id, n, child) in [(NODE, 42_i32, CHILD), (CHILD, 7, NODE)] {
+        heap.push(0x21);
+        heap.extend_from_slice(&id.to_be_bytes());
+        heap.extend_from_slice(&0_u32.to_be_bytes());
+        heap.extend_from_slice(&100_u64.to_be_bytes());
+        heap.extend_from_slice(&12_u32.to_be_bytes());
+        heap.extend_from_slice(&n.to_be_bytes());
+        heap.extend_from_slice(&child.to_be_bytes());
+    }
+    heap.push(0x23);
+    heap.extend_from_slice(&ARRAY.to_be_bytes());
+    heap.extend_from_slice(&0_u32.to_be_bytes());
+    heap.extend_from_slice(&3_u32.to_be_bytes());
+    heap.push(8);
+    heap.extend_from_slice(&[0, 255, 127]);
+    record(&mut b, 0x1c, &heap);
+    record(&mut b, 0x2c, &[]);
+    fs::write(path, b).unwrap();
+}
+
+struct Harness {
+    _dir: TempDir,
+    catalog: PathBuf,
+    source: PathBuf,
+}
+impl Harness {
+    fn new() -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("source.hprof");
+        fixture(&source);
+        Self {
+            catalog: dir.path().join("catalog"),
+            source,
+            _dir: dir,
+        }
+    }
+    fn command(&self, args: &[&str]) -> Output {
+        // No Java/Python/Node or DuckDB executable can be found by the child.
+        Command::new(env!("CARGO_BIN_EXE_heapdump"))
+            .arg("--catalog-dir")
+            .arg(&self.catalog)
+            .args(["--format", "json", "--quiet"])
+            .args(args)
+            .env("PATH", "/nonexistent-runtime-environment")
+            .output()
+            .unwrap()
+    }
+    fn ok(&self, args: &[&str]) -> Value {
+        let output = self.command(args);
+        assert!(
+            output.status.success(),
+            "args={args:?} stdout={} stderr={}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let value: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(value["code"], "OK");
+        value["data"].clone()
+    }
+    fn import(&self) -> Value {
+        self.ok(&["import", self.source.to_str().unwrap(), "--name", "prod"])
+    }
+}
+
+#[test]
+fn import_reopen_query_arrays_without_source_or_runtime_environment() {
+    let h = Harness::new();
+    let imported = h.import();
+    assert_eq!(imported["reused"], false);
+    let listed = h.ok(&["list"]);
+    assert_eq!(listed["items"].as_array().unwrap().len(), 1);
+    fs::remove_file(&h.source).unwrap();
+    let info = h.ok(&["info", "prod"]);
+    assert_eq!(info["snapshot_count"], 1);
+    let histogram = h.ok(&["histogram", "prod"]);
+    assert!(
+        histogram["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|row| row["class_name"] == "example.Node")
+    );
+    let object = h.ok(&["object", "prod", "--id", &format!("0x{NODE:x}")]);
+    assert!(object.to_string().contains(&NODE.to_string()));
+    let fields = h.ok(&["fields", "prod", "--id", &NODE.to_string()]);
+    assert!(fields.to_string().contains("42"));
+    let array = h.ok(&["array", "prod", "--id", &ARRAY.to_string()]);
+    let text = array.to_string();
+    assert!(text.contains("127"));
+    assert!(text.contains("-1"));
+    let path = h.ok(&["path", "prod", "--id", &CHILD.to_string()]);
+    assert_eq!(path["status"], "found");
+    h.ok(&["dominators", "prod"]);
+    h.ok(&["summary", "prod"]);
+    let database = imported["dump"]["database_path"].as_str().unwrap();
+    h.ok(&["summary", database]);
+    h.ok(&["remove", "prod"]);
+    assert!(Path::new(database).is_file());
+    h.ok(&["register", database, "--name", "restored"]);
+    h.ok(&["summary", "restored"]);
+}
+
+#[test]
+fn repeated_import_reuses_database_and_bad_force_preserves_old_results() {
+    let h = Harness::new();
+    let first = h.import();
+    let second = h.import();
+    assert_eq!(second["reused"], true);
+    assert_eq!(first["dump"]["id"], second["dump"]["id"]);
+    let path = first["dump"]["database_path"].as_str().unwrap();
+    fs::write(&h.source, b"invalid HPROF").unwrap();
+    let output = h.command(&[
+        "import",
+        h.source.to_str().unwrap(),
+        "--force",
+        "--output",
+        path,
+    ]);
+    assert!(!output.status.success());
+    assert!(Path::new(path).exists());
+    h.ok(&["summary", "prod"]);
+    let list = h.ok(&["list"]);
+    assert_eq!(list["items"].as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn query_languages_reach_common_ir_and_errors_keep_envelope() {
+    let h = Harness::new();
+    h.import();
+    h.ok(&["query", "prod", "--sql", "SELECT * FROM histogram LIMIT 10"]);
+    h.ok(&["query", "prod", "--oql", "SELECT * FROM example.Node"]);
+    let ir = h.ok(&[
+        "query",
+        "missing",
+        "--sql",
+        "SELECT * FROM objects",
+        "--explain-ir",
+    ]);
+    assert_eq!(ir["source"]["kind"], "table");
+    let output = h.command(&["query", "prod", "--sql", "DELETE FROM objects"]);
+    assert!(!output.status.success());
+    let value: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_ne!(value["code"], "OK");
+    assert!(value["data"].is_null());
+    let output = h.command(&["object", "prod"]);
+    assert_eq!(output.status.code(), Some(2));
+    let value: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(value["code"], "INVALID_ARGUMENTS");
+}
+
+#[test]
+fn depth_limits_are_explicit_and_do_not_mean_unreachable() {
+    let h = Harness::new();
+    h.import();
+    let output = h.command(&[
+        "path",
+        "prod",
+        "--id",
+        &CHILD.to_string(),
+        "--max-depth",
+        "0",
+    ]);
+    assert_eq!(output.status.code(), Some(3));
+    let value: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(value["code"], "QUERY_TRUNCATED");
+    assert_eq!(value["data"]["status"], "depth_limit");
+}
