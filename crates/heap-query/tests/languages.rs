@@ -120,7 +120,7 @@ fn unsupported_oql_and_malformed_inputs_are_diagnostic() {
         "SELECT * FROM C WHERE",
         "SELECT * FROM C WHERE x =",
         "SELECT 'unterminated FROM C",
-        "SELECT x.a.b FROM C x",
+        "SELECT x.a.@unknown FROM C x",
         "SELECT arbitrary(x) FROM C x",
         "SELECT x.@unknown FROM C x",
         "SELECT * FROM (SELECT * FROM C)",
@@ -181,7 +181,7 @@ fn wildcard_function_arity_and_dereferences_are_rejected() {
         "SELECT classof() FROM C",
         "SELECT toString(x, y) FROM C",
         "SELECT @class FROM C",
-        "SELECT x.a.b FROM C x",
+        "SELECT x.a.@unknown FROM C x",
     ] {
         assert!(parse_oql(s).is_err(), "{s}");
     }
@@ -502,4 +502,92 @@ fn oql_decimal_long_suffix_is_exact_and_bounded() {
             QueryErrorKind::Unsupported
         );
     }
+}
+
+#[test]
+fn oql_ordinary_field_chains_resolve_aliases_in_all_clauses() {
+    let q = parse_oql("SELECT o.child.value, toString(o.child.name) FROM C o WHERE o.child.age >= 1 GROUP BY o.child.value ORDER BY o.child.value").unwrap();
+    let path = Expr::Property {
+        path: vec!["child".into(), "value".into()],
+    };
+    assert_eq!(q.projections[0].expression, path);
+    assert_eq!(q.group_by, vec![path.clone()]);
+    assert_eq!(q.order_by[0].expression, path);
+    let Some(Expr::Binary { left, .. }) = q.filter else {
+        panic!()
+    };
+    assert_eq!(
+        *left,
+        Expr::Property {
+            path: vec!["child".into(), "age".into()]
+        }
+    );
+    let q = parse_oql("SELECT child.value FROM C").unwrap();
+    assert_eq!(
+        q.projections[0].expression,
+        Expr::Property {
+            path: vec!["child".into(), "value".into()]
+        }
+    );
+}
+
+#[test]
+fn oql_chain_limit_counts_fields_after_source_alias_and_allows_cycles() {
+    for length in [1, 2, 16] {
+        let chain = vec!["next"; length].join(".");
+        for expression in [chain.clone(), format!("o.{chain}")] {
+            let q = parse_oql(&format!("SELECT {expression} FROM C o")).unwrap();
+            assert_eq!(
+                q.projections[0].expression,
+                Expr::Property {
+                    path: vec!["next".into(); length]
+                }
+            );
+        }
+    }
+    for expression in [
+        vec!["next"; 17].join("."),
+        format!("o.{}", vec!["next"; 17].join(".")),
+    ] {
+        assert_eq!(
+            parse_oql(&format!("SELECT {expression} FROM C o"))
+                .unwrap_err()
+                .kind,
+            QueryErrorKind::Unsupported
+        );
+    }
+}
+
+#[test]
+fn oql_clazz_name_normalizes_to_canonical_root_metadata() {
+    for alias in ["", "o."] {
+        let clazz = parse_oql(&format!("SELECT {alias}@clazz.name FROM C o WHERE {alias}@clazz.name = 'C' ORDER BY {alias}@clazz.name")).unwrap();
+        let class = parse_oql(&format!("SELECT {alias}@class.name FROM C o WHERE {alias}@class.name = 'C' ORDER BY {alias}@class.name")).unwrap();
+        assert_eq!(clazz, class);
+        assert_eq!(
+            clazz.projections[0].expression,
+            Expr::Property {
+                path: vec!["@class".into(), "name".into()]
+            }
+        );
+    }
+    for expression in [
+        "@clazz",
+        "@clazz.id",
+        "@class.id",
+        "@class.name.value",
+        "@objectAddress.value",
+        "child.@clazz.name",
+        "child.@class.name",
+        "child.@usedHeapSize",
+        "child[0]",
+        "child.value()",
+        "classof(o)",
+    ] {
+        assert!(
+            parse_oql(&format!("SELECT {expression} FROM C o")).is_err(),
+            "{expression}"
+        );
+    }
+    assert!(parse_sql("SELECT o.child.value FROM objects o").is_err());
 }

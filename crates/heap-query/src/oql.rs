@@ -219,6 +219,7 @@ pub(crate) fn resolve(
                             "@usedHeapSize",
                             "@retainedHeapSize",
                             "@class",
+                            "@clazz",
                         ]
                         .contains(&p.as_str())
                 }) {
@@ -228,21 +229,36 @@ pub(crate) fn resolve(
                         "unsupported special attribute",
                     ));
                 }
-                if oql && path == &["@class"] {
-                    return Err(QueryError::new(
-                        Unsupported,
-                        0..len,
-                        "use @class.name; class objects are unsupported",
-                    ));
+                if oql && path == &["@clazz", "name"] {
+                    path[0] = "@class".into();
                 }
                 if path.is_empty() {
                     *e = Expr::Wildcard;
-                } else if oql && path.len() > 1 && path != &["@class", "name"] {
-                    return Err(QueryError::new(
-                        Unsupported,
-                        0..len,
-                        "complex object dereferences are unsupported",
-                    ));
+                } else if oql && path != &["@class", "name"] {
+                    if path.first().is_some_and(|p| p.starts_with('@')) {
+                        if path.len() != 1 || matches!(path[0].as_str(), "@class" | "@clazz") {
+                            return Err(QueryError::new(
+                                Unsupported,
+                                0..len,
+                                "metadata traversal supports only @class.name / @clazz.name",
+                            ));
+                        }
+                    } else {
+                        if path.len() > 16 {
+                            return Err(QueryError::new(
+                                Unsupported,
+                                0..len,
+                                "ordinary field chains support at most 16 segments after alias resolution",
+                            ));
+                        }
+                        if path.iter().any(|p| p.starts_with('@')) {
+                            return Err(QueryError::new(
+                                Unsupported,
+                                0..len,
+                                "metadata properties are supported only at the source object",
+                            ));
+                        }
+                    }
                 }
             }
             Expr::Binary { left, right, .. } => {

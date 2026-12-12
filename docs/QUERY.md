@@ -22,8 +22,8 @@ let histogram = parse_sql("SELECT class_name, count FROM histogram ORDER BY coun
 | Source | Java class name (including `$` and `[]`), double-quoted class regex, optional INSTANCEOF | Exactly one of objects, classes, refs, roots, histogram, dominators; logical table names case insensitive |
 | Explicit objects | `FROM OBJECTS 0x123, 0xffffffffffffffff` | Not a source form; filter objects by address column |
 | Source aliases | Bare or AS; removed from property paths in IR | Bare or AS; removed; unresolved qualifiers rejected |
-| Direct instance fields | `s.field` or `field` | Logical table columns; no implicit join into instance fields |
-| Heap attributes | `@objectAddress`, `@usedHeapSize`, `@retainedHeapSize`, `@class.name`, with optional source alias | Quoted column identifiers accepted by SQL syntax; execution uses the store's documented table columns |
+| Instance fields | `s.field`, `field`, or ordinary reference chains of 1–16 field segments after alias resolution | Logical table columns; no implicit join into instance fields |
+| Heap attributes | `@objectAddress`, `@usedHeapSize`, `@retainedHeapSize`, `@class.name` (also MAT `@clazz.name`, normalized), with optional source alias | Quoted column identifiers accepted by SQL syntax; execution uses the store's documented table columns |
 | Comparisons | `=`, `==`, `!=`, `<>`, `<`, `<=`, `>`, `>=`, regex LIKE / NOT LIKE | `=`, `!=`, `<>`, `<`, `<=`, `>`, `>=`, LIKE / NOT LIKE (no ESCAPE) |
 | Boolean / NULL | AND, OR, NOT; `&&`, `||`, `!`; IS NULL / IS NOT NULL; TRUE/FALSE/NULL | AND, OR, NOT; IS NULL / IS NOT NULL; TRUE/FALSE/NULL |
 | Membership / range predicates | MAT collection/subquery IN remains unsupported; no SQL list syntax substituted | IN/NOT IN value lists and BETWEEN/NOT BETWEEN; exact lowering preserves SQL UNKNOWN |
@@ -34,7 +34,8 @@ let histogram = parse_sql("SELECT class_name, count FROM histogram ORDER BY coun
 | Whitespace / comments | Unicode whitespace, `--`, `//`, `/* ... */` | sqlparser GenericDialect whitespace and comments |
 | Strings | Single/double quotes; doubled delimiter; `\\`, `\'`, `\"`, `\n`, `\r`, `\t` escapes | SQL single quotes and doubled quote escaping; double quotes identify columns |
 | Joins, multiple sources, CTE, nested SELECT, UNION/INTERSECT/EXCEPT | Unsupported | Unsupported |
-| Object traversal / array indexing / Java method invocation | Unsupported, except `@class.name` | Unsupported |
+| Object traversal | Ordinary reference chains through 16 fields; root metadata @class.name / @clazz.name | SQL columns only; no implicit object traversal |
+| Array indexing / Java method invocation | Unsupported | Unsupported |
 | MAT SELECT OBJECTS, AS RETAINED SET, eval, environment variables, collections, @objectId, decimal OBJECTS IDs, classof | Unsupported | Not supported |
 | Mutation, DDL, external files, table functions | Unsupported | Unsupported (including SELECT INTO and locks) |
 | HAVING, window functions, DISTINCT ON, aggregate DISTINCT/FILTER/ORDER BY, casts, CASE, parameters, NULLS FIRST/LAST | Unsupported | Unsupported |
@@ -53,11 +54,27 @@ Java object display. The store may return an explicit unsupported error or NULL
 when decoded display is unavailable. Parsing a function does not promise that
 all source/value types have an executable implementation.
 
-Only direct field access and the exact `@class.name` path are accepted in OQL;
-`o.child.name`, `o.array[0]`, and arbitrary methods cannot silently become SQL
-column paths. Backends still validate column names, field types, grouping rules,
-function/source compatibility and supported regex semantics against persisted
-data. The frontend does not access a snapshot to resolve those facts.
+OQL ordinary field paths contain 1–16 field segments after source alias resolution,
+e.g. `o.child.owner.name` lowers to `Property(["child", "owner", "name"])`.
+Each nonterminal must be an object-reference field. A zero reference propagates
+NULL through the remaining path; a missing field on a live object, a nonzero
+dangling reference, or a primitive intermediate field is an explicit execution
+error. The final field preserves primitive/reference typing. Repeated field names
+and finite cycles are allowed; the 16-segment input limit bounds traversal rather
+than treating a cycle as an error. The store preserves first-ordinal hidden-field
+selection and snapshot isolation.
+
+Root metadata `@clazz.name` is accepted as a pure metadata alias and canonicalized
+to `@class.name`; neither form requests a JVM class object. Nested metadata paths
+such as `o.child.@clazz.name`, arbitrary class-object attributes, array indexing,
+arbitrary methods, subqueries and classof remain rejected pending their own
+contracts. SQL compound columns still do not enable implicit object traversal.
+
+The frontend validates path shape and alias resolution; runtime field/reference
+checks belong to the store. Parent integrated field-chain store commit 501658e as
+b898e68; combined execution validation is pending its profiling CPU window. Parser
+regressions alone do not prove execution behavior. Backends also validate column
+names, field types, grouping rules and function/regex compatibility.
 
 OQL class regex strings use double quotes; a literal regex backslash must be
 escaped, e.g. `FROM "java\\.lang\\..*"`. Regex text is preserved for the store,
@@ -139,7 +156,9 @@ edge addresses, patterns/arrays/heap attributes, Unicode/escaping/comments,
 malformed input and spans, mutation/multi-statement/external-source rejection,
 function arity, MAT regex/null/internal-ID/class-object compatibility regressions,
 all six table sources, SQL IN/BETWEEN three-valued NULL truth tables, exact signed
-Long boundaries, nesting/size/expansion budgets, and 1,000 deterministic
+Long boundaries, 1/16/17-segment ordinary chains, alias removal in every clause,
+root @clazz.name normalization and nested metadata rejection,
+nesting/size/expansion budgets, and 1,000 deterministic
 mixed malformed inputs. OQL and SQL equivalence tests substitute the logical
 source deliberately: OQL class sources and SQL table sources have different IR
 source variants by contract.
@@ -156,7 +175,7 @@ store changes; this frontend worktree does not change that contract unilaterally
 | --- | --- | --- |
 | SQL IN/NOT IN value lists, BETWEEN/NOT BETWEEN | Implemented frontend lowering | Reuses Eq/Or/And/comparisons/Not; SQL NULL remains UNKNOWN; store must execute existing operators faithfully. |
 | Decimal OQL Long L/l | Implemented frontend | Exact signed i64 values including -9223372036854775808L; no f64 conversion. |
-| Direct object reference chains | Feasible, unimplemented | Resolve each path component against persisted fields/object identity; parent coordinates store support before frontend accepts paths. |
+| Ordinary object reference chains | Frontend implemented; store integrated, combined execution checks pending | 1–16 fields after alias resolution; object-reference intermediates, NULL propagation, explicit missing/dangling/primitive-intermediate errors, typed final values. |
 | Array indexing/slicing/length | Feasible, unimplemented | Extend IR and persistent array access; enforce bounds and budgets. |
 | MAT collection IN, SELECT OBJECTS, AS RETAINED SET | Feasible, unimplemented | Typed collection/object-set IR and graph execution; SQL value lists do not replace MAT collection semantics. |
 | Subqueries, joins, CTE, set operations | Feasible, unimplemented | Extend relational IR and planner, with cancellation/resource limits. |
