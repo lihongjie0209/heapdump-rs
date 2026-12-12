@@ -818,3 +818,74 @@ fn owned_creation_supports_empty_snapshot_indexes() {
     assert!(view.analysis(true).unwrap().reachable.is_empty());
     assert!(view.histogram().unwrap().is_empty());
 }
+
+#[test]
+fn repeated_source_mapping_preserves_unknown_parallel_weak_and_snapshot_scope() {
+    let mut f = fixture();
+    let e = |source, target, site, strength| EdgeFact {
+        source,
+        target,
+        site,
+        strength,
+    };
+    let edges = vec![
+        e(
+            BIG,
+            20,
+            ReferenceSite::InstanceField(1),
+            EdgeStrength::Strong,
+        ),
+        e(BIG, 20, ReferenceSite::InstanceField(1), EdgeStrength::Weak),
+        e(8888, 30, ReferenceSite::Reserved(1), EdgeStrength::Strong),
+        e(8888, 20, ReferenceSite::Reserved(2), EdgeStrength::Weak),
+        e(
+            20,
+            BIG,
+            ReferenceSite::ArrayElement(0),
+            EdgeStrength::Strong,
+        ),
+        e(BIG, 9999, ReferenceSite::Reserved(3), EdgeStrength::Strong),
+        e(8888, 30, ReferenceSite::Reserved(4), EdgeStrength::Strong),
+        e(8888, 9999, ReferenceSite::Reserved(5), EdgeStrength::Weak),
+        e(BIG, 20, ReferenceSite::Class, EdgeStrength::Strong),
+    ];
+    f.dump.snapshots[0].edges = edges.clone();
+    let mut second = f.dump.snapshots[0].clone();
+    second.objects.retain(|o| o.address != 30);
+    second.edges = vec![e(
+        BIG,
+        20,
+        ReferenceSite::InstanceField(1),
+        EdgeStrength::Strong,
+    )];
+    f.dump.snapshots.push(second);
+    let file =
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap();
+    let view = file.snapshot(0).unwrap();
+    assert_eq!(view.edges(0, 100).unwrap(), edges);
+    let id = view.find_object(20).unwrap().unwrap();
+    let incoming: Vec<_> = edges.iter().filter(|e| e.target == 20).copied().collect();
+    assert_eq!(view.references(id, true, 0, 100, true).unwrap(), incoming);
+    assert_eq!(view.reference_count(id, true, false).unwrap(), 2);
+    let graph = view.graph(false).unwrap();
+    assert_eq!(graph.out_targets.len(), 3);
+    assert_eq!(
+        view.analysis(false).unwrap().reachable,
+        vec![true, false, true]
+    );
+    assert_eq!(
+        view.analysis(true).unwrap().reachable,
+        vec![true, false, true]
+    );
+    assert!(
+        view.analysis(false)
+            .unwrap()
+            .warnings
+            .iter()
+            .any(|w| w.starts_with("5 dangling"))
+    );
+    let second = file.snapshot(1).unwrap();
+    assert_eq!(second.find_object(BIG).unwrap(), Some(1));
+    assert_eq!(second.graph(false).unwrap().out_targets, vec![0]);
+    assert_eq!(second.analysis(false).unwrap().reachable, vec![true, true]);
+}

@@ -252,12 +252,20 @@ fn write_snapshot(
     let edge_section = section(file, edges.len() as u64, EDGE_SIZE)?;
     let mut mapped = Vec::with_capacity(edges.len());
     let mut dangling = 0u64;
+    let mut last_source: Option<(u64, u32)> = None;
     for (index, edge) in edges.iter().enumerate() {
         if index % BUILD_STEP == 0 {
             check(cancel)?;
         }
         file.write_all(&encode_edge(edge))?;
-        let source = ids.get(&edge.source).copied().unwrap_or(UNKNOWN);
+        let source = match last_source {
+            Some((address, id)) if address == edge.source => id,
+            _ => {
+                let id = ids.get(&edge.source).copied().unwrap_or(UNKNOWN);
+                last_source = Some((edge.source, id));
+                id
+            }
+        };
         let target = ids.get(&edge.target).copied().unwrap_or(UNKNOWN);
         if source == UNKNOWN || target == UNKNOWN {
             dangling += 1;
