@@ -203,6 +203,12 @@ fn reopen_without_source_preserves_exact_payload_and_paged_indexes() {
     assert_eq!(file.metadata().snapshot_count, 1);
     let s = file.snapshot(0).unwrap();
     assert_eq!(s.object_count(), 3);
+    assert_eq!(s.edge_count(), 5);
+    assert_eq!(s.edges(0, 100).unwrap(), f.dump.snapshots[0].edges);
+    assert_eq!(s.edges(4, 2).unwrap()[0].source, 8888);
+    assert!(s.edges(5, 2).unwrap().is_empty());
+    assert!(s.edges(u64::MAX, 2).unwrap().is_empty());
+    assert!(s.edges(0, 65537).is_err());
     assert_eq!(s.find_object(BIG).unwrap(), Some(2));
     assert_eq!(s.find_object(123).unwrap(), None);
     assert_eq!(s.objects(1, 1).unwrap()[0].address, 30);
@@ -341,4 +347,185 @@ fn rejects_truncation_version_checksum_and_forged_section_bounds() {
     bytes.extend_from_slice(&footer);
     fs::write(&f.destination, bytes).unwrap();
     assert!(SnapshotFile::open(&f.destination).is_err());
+}
+
+#[test]
+fn compact_scan_to_reopened_container_matches_parser_oracle() {
+    let f = fixture();
+    let original = fs::read(&f.source).unwrap();
+    let header_len = b"JAVA PROFILE 1.0.2\0".len() + 12;
+    let mut bytes = original[..header_len].to_vec();
+    fn record(bytes: &mut Vec<u8>, tag: u8, payload: &[u8]) {
+        bytes.push(tag);
+        bytes.extend(0u32.to_be_bytes());
+        bytes.extend((payload.len() as u32).to_be_bytes());
+        bytes.extend(payload);
+    }
+    for (id, name) in [
+        (101u64, "number"),
+        (102, "child"),
+        (103, "STATIC"),
+        (104, "example/Node"),
+    ] {
+        let mut payload = id.to_be_bytes().to_vec();
+        payload.extend(name.as_bytes());
+        record(&mut bytes, 1, &payload);
+    }
+    let mut load = 1u32.to_be_bytes().to_vec();
+    load.extend(900u64.to_be_bytes());
+    load.extend(0u32.to_be_bytes());
+    load.extend(104u64.to_be_bytes());
+    record(&mut bytes, 2, &load);
+    let mut heap = vec![0x20];
+    heap.extend(900u64.to_be_bytes());
+    heap.extend(0u32.to_be_bytes());
+    for _ in 0..6 {
+        heap.extend(0u64.to_be_bytes());
+    }
+    heap.extend(24u32.to_be_bytes());
+    heap.extend(0u16.to_be_bytes());
+    heap.extend(1u16.to_be_bytes());
+    heap.extend(103u64.to_be_bytes());
+    heap.push(2);
+    heap.extend(BIG.to_be_bytes());
+    heap.extend(2u16.to_be_bytes());
+    heap.extend(101u64.to_be_bytes());
+    heap.push(10);
+    heap.extend(102u64.to_be_bytes());
+    heap.push(2);
+    heap.extend(&original[header_len..]);
+    heap.push(0xff);
+    heap.extend(BIG.to_be_bytes());
+    heap.push(5);
+    heap.extend(900u64.to_be_bytes());
+    record(&mut bytes, 0x0c, &heap);
+    fs::write(&f.source, &bytes).unwrap();
+    let sha = format!("{:x}", Sha256::digest(&bytes));
+    let dump = heap_parser::compact::scan_file_with_control(&f.source, &|| false).unwrap();
+    let legacy = heap_parser::parse_file(&f.source).unwrap();
+    drop(SnapshotFile::create(&f.destination, &f.source, &sha, &dump, &|| false).unwrap());
+    fs::remove_file(&f.source).unwrap();
+    let reopened = SnapshotFile::open(&f.destination).unwrap();
+    let s = reopened.snapshot(0).unwrap();
+    assert_eq!(s.object_count(), 4);
+    for fact in &dump.snapshots[0].objects {
+        let id = s.find_object(fact.address).unwrap().unwrap();
+        assert_eq!(s.object(id).unwrap(), *fact);
+        match fact.kind {
+            ObjectKind::Class | ObjectKind::Instance => assert_eq!(
+                serde_json::to_value(s.field_values(id, 0, 100).unwrap()).unwrap(),
+                serde_json::to_value(&legacy.snapshots[0].objects[&fact.address].fields).unwrap()
+            ),
+            ObjectKind::ObjectArray | ObjectKind::PrimitiveArray => assert_eq!(
+                s.array_values(id, 0, 100).unwrap(),
+                heap_parser::compact::read_array(
+                    &mut std::io::Cursor::new(&bytes),
+                    &dump.header,
+                    fact,
+                    0,
+                    100
+                )
+                .unwrap()
+            ),
+        }
+        let expected: Vec<_> = dump.snapshots[0]
+            .edges
+            .iter()
+            .filter(|edge| edge.source == fact.address)
+            .copied()
+            .collect();
+        assert_eq!(s.references(id, false, 0, 100, true).unwrap(), expected);
+    }
+    assert_eq!(
+        s.field_values(s.find_object(900).unwrap().unwrap(), 0, 100)
+            .unwrap()
+            .len(),
+        1,
+        "static fields are not duplicated"
+    );
+    assert!(s.analysis(false).unwrap().reachable.iter().all(|v| *v));
+}
+
+#[test]
+fn large_payload_pages_cross_cache_boundaries_without_source() {
+    let mut f = fixture();
+    let mut bytes = vec![0x23];
+    bytes.extend(30u64.to_be_bytes());
+    bytes.extend(0u32.to_be_bytes());
+    bytes.extend(300000u32.to_be_bytes());
+    bytes.push(10);
+    let payload = bytes.len() as u64;
+    for value in 0..300000i32 {
+        bytes.extend(value.to_be_bytes());
+    }
+    fs::write(&f.source, &bytes).unwrap();
+    f.sha = format!("{:x}", Sha256::digest(&bytes));
+    f.dump.snapshots[0].edges.clear();
+    f.dump.snapshots[0].metadata.roots.clear();
+    f.dump.snapshots[0].objects = vec![ObjectFact {
+        address: 30,
+        class_address: None,
+        record_offset: 0,
+        payload_offset: payload,
+        payload_len: 1200000,
+        array_len: Some(300000),
+        kind: ObjectKind::PrimitiveArray,
+        primitive_type: Some(10),
+        shallow_size: 1200016,
+    }];
+    let file = SnapshotFile::create(&f.destination, &f.source, &f.sha, &f.dump, &|| false).unwrap();
+    fs::remove_file(&f.source).unwrap();
+    let s = file.snapshot(0).unwrap();
+    let histogram = s.histogram().unwrap();
+    assert_eq!(histogram[0].class_id, 0);
+    assert_eq!(histogram[0].class_name, "<unknown class: int[]>");
+    assert!(
+        s.metadata()
+            .warnings
+            .iter()
+            .any(|w| w.contains("unknown class identity"))
+    );
+    for start in [0u64, 4090, 130000, 299990, 1, 200000] {
+        let values = s.array_values(0, start, 10).unwrap();
+        assert_eq!(values[0].value, start.to_string());
+        assert_eq!(values[9].value, (start + 9).to_string());
+    }
+    let other = SnapshotFile::open(&f.destination).unwrap();
+    assert_eq!(
+        other
+            .snapshot(0)
+            .unwrap()
+            .array_values(0, 299999, 1)
+            .unwrap()[0]
+            .value,
+        "299999"
+    );
+}
+
+#[test]
+fn cancellation_at_every_build_checkpoint_never_publishes_partial_file() {
+    let f = fixture();
+    let calls = Cell::new(0);
+    drop(
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, &f.dump, &|| {
+            calls.set(calls.get() + 1);
+            false
+        })
+        .unwrap(),
+    );
+    fs::remove_file(&f.destination).unwrap();
+    for stop in 0..calls.get() {
+        let current = Cell::new(0);
+        let result = SnapshotFile::create(&f.destination, &f.source, &f.sha, &f.dump, &|| {
+            let count = current.get();
+            current.set(count + 1);
+            count >= stop
+        });
+        assert!(
+            matches!(result, Err(SnapshotError::Cancelled)),
+            "checkpoint {stop}"
+        );
+        assert!(!f.destination.exists());
+        assert_eq!(fs::read_dir(&f.dir).unwrap().count(), 1);
+    }
 }

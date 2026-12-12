@@ -26,8 +26,10 @@ read-only. The source fingerprint is verified while copying.
 Opening loads only the bounded directory, including class/root/thread metadata,
 histogram and warnings. Object/edge/payload reads use at most 32 cached 16-KiB
 pages (512 KiB) per file. Public record pages are limited to 65,536 entries and
-larger requests fail explicitly. Graph/analysis methods return full dense arrays
-and therefore allocate memory proportional to the requested graph. Weak-policy
+larger requests fail explicitly. Payload prefetch is capped to 16 KiB and the
+current object's payload end, avoiding the scanner's 1-MiB buffer fetching
+unrelated object records for each small field query. Graph/analysis methods return full dense arrays
+and therefore allocate memory proportional to the requested graph. Policy-filtered
 reference pagination currently scans preceding adjacency entries to count policy
 filtered offsets. There is no unbounded decoded-object cache.
 

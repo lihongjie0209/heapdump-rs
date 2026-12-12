@@ -224,6 +224,25 @@ impl SnapshotView<'_> {
             Ok(None)
         }
     }
+    /// Total raw edges, including weak, parallel and dangling references.
+    pub fn edge_count(&self) -> u64 {
+        self.dir().edges.count
+    }
+    /// Original import order, independent of either adjacency index.
+    pub fn edges(&self, start: u64, limit: usize) -> Result<Vec<EdgeFact>> {
+        page_limit(limit)?;
+        let count = self.edge_count().saturating_sub(start).min(limit as u64) as usize;
+        if count == 0 {
+            return Ok(Vec::new());
+        }
+        let bytes = self
+            .file
+            .read_at(self.dir().edges.at(start)?, count * EDGE_SIZE as usize)?;
+        bytes
+            .chunks_exact(EDGE_SIZE as usize)
+            .map(decode_edge)
+            .collect()
+    }
     fn edge(&self, id: u64) -> Result<EdgeFact> {
         decode_edge(
             &self
@@ -394,6 +413,10 @@ impl SnapshotView<'_> {
         let mut source = SectionReader {
             file: self.file,
             section: &self.file.directory.raw,
+            read_end: object
+                .payload_offset
+                .checked_add(object.payload_len)
+                .ok_or_else(|| invalid("payload end overflow"))?,
             pos: 0,
         };
         Ok(heap_parser::compact::read_fields(
@@ -411,6 +434,10 @@ impl SnapshotView<'_> {
         let mut source = SectionReader {
             file: self.file,
             section: &self.file.directory.raw,
+            read_end: object
+                .payload_offset
+                .checked_add(object.payload_len)
+                .ok_or_else(|| invalid("payload end overflow"))?,
             pos: 0,
         };
         Ok(heap_parser::compact::read_array(
@@ -469,10 +496,17 @@ struct SectionReader<'a> {
     file: &'a SnapshotFile,
     section: &'a Section,
     pos: u64,
+    read_end: u64,
 }
 impl Read for SectionReader<'_> {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        let count = (self.section.count.saturating_sub(self.pos)).min(buf.len() as u64) as usize;
+        let count = self
+            .section
+            .count
+            .min(self.read_end)
+            .saturating_sub(self.pos)
+            .min(PAGE)
+            .min(buf.len() as u64) as usize;
         if count == 0 {
             return Ok(0);
         }

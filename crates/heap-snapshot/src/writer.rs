@@ -288,7 +288,13 @@ fn write_snapshot(
         .filter_map(|r| ids.get(&r.object_id).copied())
         .collect();
     check(cancel)?;
-    let mut analysis = heap_analyzer::analyze_dense(&graph, cancel)?;
+    let mut analysis = heap_analyzer::analyze_dense(&graph, cancel).map_err(|error| {
+        if matches!(error, heap_analyzer::AnalysisError::Cancelled) {
+            crate::SnapshotError::Cancelled
+        } else {
+            crate::SnapshotError::Analysis(error)
+        }
+    })?;
     if dangling != 0 {
         analysis.warnings.push(format!("{dangling} dangling reference(s) retained in reference indexes and excluded from analysis"));
     }
@@ -318,10 +324,29 @@ fn write_snapshot(
         b[8..16].copy_from_slice(&analysis.retained_sizes[i].unwrap_or(0).to_le_bytes());
         file.write_all(&b)?;
     }
-    let mut histogram: BTreeMap<u64, (u64, u64)> = BTreeMap::new();
+    let mut histogram = BTreeMap::<(Option<u64>, Option<u8>, u8), (u64, u64)>::new();
+    let mut unknown_count = 0u64;
     for object in &objects {
+        let unknown = object.class_address.is_none();
+        if unknown {
+            unknown_count += 1;
+        }
+        let kind = if unknown {
+            match object.kind {
+                ObjectKind::Class => 1,
+                ObjectKind::Instance => 2,
+                ObjectKind::ObjectArray => 3,
+                ObjectKind::PrimitiveArray => 4,
+            }
+        } else {
+            0
+        };
         let entry = histogram
-            .entry(object.class_address.unwrap_or(0))
+            .entry((
+                object.class_address,
+                if unknown { object.primitive_type } else { None },
+                kind,
+            ))
             .or_default();
         entry.0 += 1;
         entry.1 = entry
@@ -331,21 +356,54 @@ fn write_snapshot(
     }
     let mut histogram: Vec<HistogramRow> = histogram
         .into_iter()
-        .map(|(class_id, (count, shallow_size))| HistogramRow {
-            class_id,
-            class_name: snapshot
-                .metadata
-                .classes
-                .get(&class_id)
-                .map(|c| c.name.clone())
-                .unwrap_or_else(|| "<unknown>".into()),
-            count,
-            shallow_size,
+        .map(|((class, primitive, kind), (count, shallow_size))| {
+            let class_name = match class {
+                Some(id) => snapshot
+                    .metadata
+                    .classes
+                    .get(&id)
+                    .map(|c| c.name.clone())
+                    .unwrap_or_else(|| format!("<unknown class @0x{id:x}>")),
+                None => match kind {
+                    1 => "<unknown metaclass>".into(),
+                    3 => "<unknown object-array class>".into(),
+                    4 => format!(
+                        "<unknown class: {}[]>",
+                        match primitive {
+                            Some(4) => "boolean",
+                            Some(5) => "char",
+                            Some(6) => "float",
+                            Some(7) => "double",
+                            Some(8) => "byte",
+                            Some(9) => "short",
+                            Some(10) => "int",
+                            Some(11) => "long",
+                            _ => "unknown primitive",
+                        }
+                    ),
+                    _ => "<unknown instance class>".into(),
+                },
+            };
+            HistogramRow {
+                class_id: class.unwrap_or(0),
+                class_name,
+                count,
+                shallow_size,
+            }
         })
         .collect();
-    histogram.sort_by_key(|r| (std::cmp::Reverse(r.shallow_size), r.class_id));
+    histogram.sort_by(|a, b| {
+        b.shallow_size
+            .cmp(&a.shallow_size)
+            .then(a.class_id.cmp(&b.class_id))
+            .then(a.class_name.cmp(&b.class_name))
+    });
+    let mut metadata = snapshot.metadata.clone();
+    if unknown_count != 0 {
+        metadata.warnings.push(format!("{unknown_count} object(s) have unknown class identity; histogram class_id 0 is a sentinel, primitive array names describe element type only"));
+    }
     Ok(SnapshotDirectory {
-        metadata: snapshot.metadata.clone(),
+        metadata,
         objects: object_section,
         edges: edge_section,
         out_offsets,
