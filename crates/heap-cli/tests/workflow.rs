@@ -207,6 +207,41 @@ fn query_languages_reach_common_ir_and_errors_keep_envelope() {
 }
 
 #[test]
+fn extended_query_frontends_execute_against_reopened_storage_without_source() {
+    let h = Harness::new();
+    h.import();
+    fs::remove_file(&h.source).unwrap();
+    let chain = h.ok(&[
+        "query",
+        "prod",
+        "--oql",
+        "SELECT n.child.number AS value FROM OBJECTS 0x8000000000001000, 0x8000000000001010 n WHERE n.child.number > 9L ORDER BY n.child.number",
+    ]);
+    assert_eq!(chain["items"], serde_json::json!([{"value":"42"}]));
+    let regex = h.ok(&[
+        "query",
+        "prod",
+        "--oql",
+        "SELECT * FROM example.Node n WHERE n.@clazz.name LIKE 'Node'",
+    ]);
+    assert_eq!(regex["items"], serde_json::json!([]));
+    let sql = h.ok(&[
+        "query",
+        "prod",
+        "--sql",
+        "SELECT id FROM objects WHERE id IN (9223372036854779904, NULL) AND id BETWEEN 9223372036854779904 AND 9223372036854779920",
+    ]);
+    assert_eq!(sql["items"], serde_json::json!([{"id":NODE.to_string()}]));
+    let unknown = h.ok(&[
+        "query",
+        "prod",
+        "--sql",
+        "SELECT id FROM objects WHERE id NOT IN (9223372036854779904, NULL)",
+    ]);
+    assert_eq!(unknown["items"], serde_json::json!([]));
+}
+
+#[test]
 fn depth_limits_are_explicit_and_do_not_mean_unreachable() {
     let h = Harness::new();
     h.import();
