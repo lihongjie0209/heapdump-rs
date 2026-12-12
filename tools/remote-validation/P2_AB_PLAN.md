@@ -29,7 +29,7 @@ format; do not normalize away a failed comparison. Additional bounded class-inde
 bucket/member samples remain; both format2 directory/footer checks apply.
 
 Use new explicit80GiB budgeted lease contract in LEASE_CONTRACT_V2.md, requiring
-controller initial190GiB and planned110GiB. Default controllers/consumers stay160.
+controller initial195GiB and planned115GiB. Default controllers/consumers stay160.
 Guest >=120GiB/30GiB start,6GiB runtime/swapgrowth1GiB. Keep controller logs locally
 and all remote outputs, partials and old snapshots. No old sample pooling and no
 rerunning outliers. At reported200.1GiB D free nominal sixDB output94.7GiB leaves
@@ -39,7 +39,7 @@ stop near capacity. Do not replace these arithmetic limits with a promise.
 Future command AFTER approval/deployment and valid same-window lease:
 
 ```text
-python3 /root/heapdump-rs-validation/20261212/tools/remote-validation/p2_ab.py --window NEW-WINDOW --baseline /root/heapdump-rs-validation/20261212/bin/heapdump-v2-e0726bd --baseline-sha256 38e74d1ac698f2cf0eee960698047b12ae1bcddf493725dd6b5afadb2159ca27 --baseline-source e0726bd --candidate ROOT-FROZEN-P2-PATH --candidate-sha256 ROOT-FROZEN-P2-SHA --candidate-source ROOT-FROZEN-P2-COMMIT --dump /root/heapdump-rs-validation/20261212/large-generation/full-2120000/heap.hprof --work-dir NEW-WORK --evidence-dir NEW-EVIDENCE --min-free-gib 80 --planned-write-gib 110
+python3 /root/heapdump-rs-validation/20261212/tools/remote-validation/p2_ab.py --window NEW-WINDOW --baseline /root/heapdump-rs-validation/20261212/bin/heapdump-v2-e0726bd --baseline-sha256 38e74d1ac698f2cf0eee960698047b12ae1bcddf493725dd6b5afadb2159ca27 --baseline-source e0726bd --candidate ROOT-FROZEN-P2-PATH --candidate-sha256 ROOT-FROZEN-P2-SHA --candidate-source ROOT-FROZEN-P2-COMMIT --dump /root/heapdump-rs-validation/20261212/large-generation/full-2120000/heap.hprof --work-dir NEW-WORK --evidence-dir NEW-EVIDENCE --min-free-gib 80 --planned-write-gib 115
 ```
 
 All paths absolute/new owned; new window lowercase unique; reviewed sibling

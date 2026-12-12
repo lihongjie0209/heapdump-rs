@@ -151,13 +151,13 @@ def main():
     for name in ['baseline-sha256', 'candidate-sha256', 'baseline-source', 'candidate-source']:
         parser.add_argument('--' + name, required=True)
     parser.add_argument('--min-free-gib', type=int, choices=[80,160], required=True)
-    parser.add_argument('--planned-write-gib', type=int, choices=[110])
+    parser.add_argument('--planned-write-gib', type=int, choices=[115])
     args = parser.parse_args()
     import re
     require(re.fullmatch(r'[a-z0-9][a-z0-9-]{0,95}', args.window), 'invalid window')
     for value in [args.baseline_sha256, args.candidate_sha256]:
         require(re.fullmatch(r'[0-9a-f]{64}', value), 'invalid root-approved binary SHA')
-    require(args.min_free_gib != 80 or args.planned_write_gib == 110, '80GiB mode requires planned-write-gib110')
+    require(args.min_free_gib != 80 or args.planned_write_gib == 115, '80GiB mode requires planned-write-gib115')
     work, evidence = args.work_dir.resolve(), args.evidence_dir.resolve()
     require(not work.exists() and not evidence.exists() and work != evidence
             and work not in evidence.parents and evidence not in work.parents, 'fresh distinct directories required')

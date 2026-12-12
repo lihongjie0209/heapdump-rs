@@ -32,11 +32,11 @@ class BudgetGuardTests(unittest.TestCase):
         self.assertFalse(valid_lease(dict(state,free_bytes=80*GIB-1),'budget-local-test',**kw))
         with self.assertRaises(ValueError):validate(self.payload(81*GIB),'budget-local-test')
 
-    def test_initial_budget190_then_runtime80(self):
-        self.assertFalse(host_guard.budget_allows(190*GIB-1,80,110,True))
-        self.assertTrue(host_guard.budget_allows(190*GIB,80,110,True))
-        self.assertTrue(host_guard.budget_allows(80*GIB,80,110,False))
-        self.assertFalse(host_guard.budget_allows(80*GIB-1,80,110,False))
+    def test_initial_budget195_then_runtime80(self):
+        self.assertFalse(host_guard.budget_allows(195*GIB-1,80,115,True))
+        self.assertTrue(host_guard.budget_allows(195*GIB,80,115,True))
+        self.assertTrue(host_guard.budget_allows(80*GIB,80,115,False))
+        self.assertFalse(host_guard.budget_allows(80*GIB-1,80,115,False))
         with self.assertRaises(ValueError):host_guard.budget_allows(200*GIB,80,None,True)
         self.assertTrue(host_guard.budget_allows(160*GIB,160,None,True))
 
@@ -45,10 +45,10 @@ class BudgetGuardTests(unittest.TestCase):
             log=Path(directory)/'log.jsonl';received=[]
             def fake_run(argv,**kwargs):
                 if argv[-2]=='home-windows':
-                    return SimpleNamespace(stdout=json.dumps(dict(drive='D',free_bytes=189*GIB)))
+                    return SimpleNamespace(stdout=json.dumps(dict(drive='D',free_bytes=194*GIB)))
                 received.append(json.loads(kwargs['input']))
                 return SimpleNamespace(stdout=json.dumps(dict(window='budget-local-test',status='stop')))
-            args=['host_guard.py','--window','budget-local-test','--log',str(log),'--done-file',str(Path(directory)/'done'),'--min-free-gib','80','--planned-write-gib','110']
+            args=['host_guard.py','--window','budget-local-test','--log',str(log),'--done-file',str(Path(directory)/'done'),'--min-free-gib','80','--planned-write-gib','115']
             with patch('sys.argv',args),patch.object(host_guard.subprocess,'run',fake_run):host_guard.main()
             self.assertEqual(len(received),1)
             self.assertEqual(received[0]['status'],'stop')
