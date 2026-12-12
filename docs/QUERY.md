@@ -1,0 +1,119 @@
+# Independent query frontends (L-01)
+
+`heap-query` exports `parse_oql(&str) -> Result<Query, QueryError>` and
+`parse_sql(&str) -> Result<Query, QueryError>`. Both return the frozen logical IR
+in `src/ir.rs`. The crate depends on serde, thiserror and Rust sqlparser; it has
+no DuckDB, HPROF, Java, Python or Node dependency. A successful parse is not an
+execution result. The store compiles the IR and binds snapshot/context separately.
+There is no raw SQL escape hatch, AST string execution, or fallback parser.
+
+```rust
+use heap_query::{parse_oql, parse_sql};
+let objects = parse_oql("SELECT s.@objectAddress FROM java.lang.String s WHERE s.@usedHeapSize > 24 LIMIT 10")?;
+let histogram = parse_sql("SELECT class_name, count FROM histogram ORDER BY count DESC LIMIT 10")?;
+# Ok::<(), heap_query::QueryError>(())
+```
+
+## Language support
+
+| Construct | OQL | SQL |
+| --- | --- | --- |
+| SELECT / DISTINCT / `*` | Yes; expression projections, optional `AS name` | Yes; expression projections, aliases, qualified source wildcard |
+| Source | Java class name (including `$` and `[]`), double-quoted class regex, optional INSTANCEOF | Exactly one of objects, classes, refs, roots, histogram, dominators; logical table names case insensitive |
+| Explicit objects | `FROM OBJECTS 0x123, 0xffffffffffffffff` | Not a source form; filter objects by address column |
+| Source aliases | Bare or AS; removed from property paths in IR | Bare or AS; removed; unresolved qualifiers rejected |
+| Direct instance fields | `s.field` or `field` | Logical table columns; no implicit join into instance fields |
+| Heap attributes | `@objectId`, `@objectAddress`, `@usedHeapSize`, `@retainedHeapSize`, `@class.name`, with optional source alias | Quoted column identifiers accepted by SQL syntax; execution uses the store's documented table columns |
+| Comparisons | `=`, `==`, `!=`, `<>`, `<`, `<=`, `>`, `>=`, LIKE | `=`, `!=`, `<>`, `<`, `<=`, `>`, `>=`, LIKE / NOT LIKE (no ESCAPE) |
+| Boolean / NULL | AND, OR, NOT; `&&`, `||`, `!`; IS NULL / IS NOT NULL; TRUE/FALSE/NULL | AND, OR, NOT; IS NULL / IS NOT NULL; TRUE/FALSE/NULL |
+| Arithmetic / precedence | `+ - * / %`, unary +/-; parentheses; NOT below comparisons | Same IR operators; mature SQL parser precedence |
+| Functions | count, sum, min, max, avg, toString, classof, shallowSize, retainedSize | Same case-insensitive whitelist |
+| Group/order/pagination | GROUP BY, ORDER BY ASC/DESC, LIMIT, OFFSET (tool extensions to MAT OQL) | GROUP BY, ORDER BY ASC/DESC, LIMIT, OFFSET |
+| Literals | Exact decimal integer/decimal/exponent text; hex u64 normalized to decimal text; quoted strings | Exact integer/decimal/exponent text; standard single-quoted strings |
+| Whitespace / comments | Unicode whitespace, `--`, `//`, `/* ... */` | sqlparser GenericDialect whitespace and comments |
+| Strings | Single/double quotes; doubled delimiter; `\\`, `\'`, `\"`, `\n`, `\r`, `\t` escapes | SQL single quotes and doubled quote escaping; double quotes identify columns |
+| Joins, multiple sources, CTE, nested SELECT, UNION/INTERSECT/EXCEPT | Unsupported | Unsupported |
+| Object traversal / array indexing / Java method invocation | Unsupported, except `@class.name` | Unsupported |
+| MAT SELECT OBJECTS, AS RETAINED SET, eval, environment variables, collections | Unsupported | Not supported |
+| Mutation, DDL, external files, table functions | Unsupported | Unsupported (including SELECT INTO and locks) |
+| HAVING, window functions, DISTINCT ON, aggregate DISTINCT/FILTER/ORDER BY, casts, IN/BETWEEN/CASE, parameters, NULLS FIRST/LAST | Unsupported | Unsupported |
+| Java numeric suffixes, octal, character/unicode escape literals | Unsupported; do not assume Java literal compatibility | Not part of the mapped subset |
+
+Function calls require exactly one argument. `count(*)` is supported; sum/min/max/avg
+require a scalar. A bare source alias denotes the current object, represented by
+`Expr::Wildcard` (also used as the argument in `classof(s)` / `toString(s)`). The
+store must interpret wildcard in this function context as the source object.
+`classof` produces the class name. `toString` requests actual persisted decoded
+display data; it must never silently stringify an object ID as a substitute for a
+Java object display. The store may return an explicit unsupported error or NULL
+when decoded display is unavailable. Parsing a function does not promise that
+all source/value types have an executable implementation.
+
+Only direct field access and the exact `@class.name` path are accepted in OQL;
+`o.child.name`, `o.array[0]`, and arbitrary methods cannot silently become SQL
+column paths. Backends still validate column names, field types, grouping rules,
+function/source compatibility and supported regex semantics against persisted
+data. The frontend does not access a snapshot to resolve those facts.
+
+OQL class regex strings use double quotes; a literal regex backslash must be
+escaped, e.g. `FROM "java\\.lang\\..*"`. Regex text is preserved for the store,
+not compiled by the frontend. Ordinary OQL strings can use either quote style.
+Keywords/functions are case insensitive; field names and source aliases preserve
+case. Output aliases are retained; references to output aliases are not rewritten.
+
+Addresses in `Source::Objects.ids` are canonical decimal u64 strings. **Decimal
+FROM OBJECTS numbers are this tool's address extension, not MAT dense object IDs.**
+MAT differentiates decimal object IDs from hex object addresses; the frozen IR
+represents addresses only. Use hex for portable intent. Decimal numeric scalar
+literals retain their original text, including values larger than u64; pagination
+and object source addresses must fit u64. Values never pass through f64.
+
+## Diagnostics and resource bounds
+
+`QueryError` exposes stable `kind`, `span: Range<usize>` and `message` fields.
+Kinds are Syntax, Unsupported, InvalidLiteral and ResourceLimit. Spans are
+half-open UTF-8 byte ranges in the original input; EOF is `len..len`. OQL lexical
+and syntax errors point to the offending token; SQL lexical/syntax errors map the
+upstream line/column to a character byte span. SQL AST validation and OQL
+post-resolution semantic errors currently identify the entire query. Messages
+name the rejected construct; callers should branch on kind, not upstream SQL
+message wording. SQL parser wording can change with a dependency upgrade.
+
+Both entry points cap input at 64 KiB and 512 non-whitespace tokens. OQL expression
+recursion and sqlparser recursion are capped at 64. The token cap also bounds
+left-associative IR tree depth and recursive drop/serialization cost. This is an
+intentional small-query boundary, not an unbounded general SQL service. Queries
+with an unsupported valid AST node return Unsupported; malformed attempts at an
+unsupported grammar can return Syntax. No input gets an executable partial IR.
+
+## Upstream evidence and licensing
+
+References were read as specifications/comparison material. No Java EPL/GPL code,
+or Rust upstream implementation code, was copied into these frontends.
+
+| Upstream | Exact reviewed revision / license | Inspected files and assessment |
+| --- | --- | --- |
+| [Eclipse MAT](https://github.com/eclipse-mat/mat) | `61b76295aecbb137dbdd4d635c5b3f8c43db8274`; Eclipse Public License 2.0 (`LICENSE`) | Reused existing ignored checkout at `/root/code/heapdump-rs-worktrees/backend-engine/references/mat`. `plugins/org.eclipse.mat.parser/src/org/eclipse/mat/parser/internal/oql/parser/OQLParser.jj`: SelectStatement/SelectList/SelectItem, FromClause/FromItem/ClassName/ObjectAddress/ObjectId, expression grammar. MAT supports more forms than this implementation, notably retained sets, calls, decimal internal IDs, nested selects and unions. |
+| [hprof-analyzer](https://github.com/parttimenerd/hprof-analyzer) ([docs.rs query module](https://docs.rs/hprof-analyzer/latest/hprof_analyzer/query/index.html)) | `5b6693e986043ce95b646e5974d8155be48702a6`; MIT (`Cargo.toml`, LICENSE) | Cloned independently to `/tmp/query-hprof-reference`; read `src/query/parse.rs`, `ast.rs`, `plan.rs`. Uses logos/chumsky/ariadne, supports a considerably broader MAT-like surface and tool extensions, with planning tied to scan/carry/graph stages. Its AST, diagnostic and execution contracts differ from the frozen independent IR. MIT permits reuse, but adoption would require substantial extraction/adaptation plus extra parser dependencies; no code/dependency adopted. docs.rs describes a partial supported query surface, not full MAT equivalence. |
+| [sqlparser-rs](https://github.com/sqlparser-rs/sqlparser-rs) | crate 0.46.0; upstream git `a86c58b1c93960d50476713ff56e02bf94d41436` from `.cargo_vcs_info.json`; Apache-2.0 | Direct Rust dependency; GenericDialect AST parser with recursion guard. Every query, SELECT, source, expression, function and wildcard modifier field is explicitly accepted or rejected. No backend SQL is emitted. |
+
+Reference reading is **not** a MAT execution differential test. No Java/MAT runtime
+was run for L-01; no execution semantics or performance superiority is claimed.
+
+## Validation and integration
+
+Run `CARGO_TARGET_DIR=/root/code/heapdump-rs/target/query tools/query/check.sh`.
+It copies this crate to a temporary standalone manifest, runs tests with two jobs,
+clippy on all targets with warnings denied, and checks formatting of owned files.
+This avoids editing the parent-owned workspace manifest/lockfile or frozen ir.rs.
+The parent must regenerate Cargo.lock to include sqlparser 0.46.0 and log before
+running workspace `--locked` checks. Temporary-manifest checks validate this crate,
+not integration with the store or CLI.
+
+Tests cover equivalent SQL/OQL scalar IR, precedence, exact >2^53 values and u64
+edge addresses, patterns/arrays/heap attributes, Unicode/escaping/comments,
+malformed input and spans, mutation/multi-statement/external-source rejection,
+function arity, all six table sources, nesting/size budgets, and 1,000 deterministic
+mixed malformed inputs. OQL and SQL equivalence tests substitute the logical
+source deliberately: OQL class sources and SQL table sources have different IR
+source variants by contract.
