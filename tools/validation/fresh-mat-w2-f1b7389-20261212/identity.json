@@ -1,0 +1,24 @@
+{
+  "native": "/root/code/heapdump-rs/var/perf-w2-f1b7389/heapdump",
+  "native_sha256": "975b7158f074d3a89a02cc7c44e780fe1f544666c3e4fffb6f99c7c5c1cb50b7",
+  "native_source": "f1b738976ea51a6726952121a50698bb34673686",
+  "mat_home": "/root/code/heapdump-rs-worktrees/cli-analyzer/references/mat-1.17.0/mat",
+  "mat_archive_sha256": "e1ea80a7984d411e4c4d7dfbab092da9255f7b772d681a256a61049bcc883767",
+  "mat_api_plugin_sha256": "931ee74426b71efa24d66c53a5a117add7294e72b0f62d9f2250e7c0809a71e9",
+  "java": "openjdk version \"21.0.11\" 2026-04-21 LTS\nOpenJDK Runtime Environment Temurin-21.0.11+10 (build 21.0.11+10-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.11+10 (build 21.0.11+10-LTS, mixed mode, sharing)\n",
+  "source": "/tmp/heap-independent-validation-20261212/large.hprof",
+  "source_sha256": "f33b9f07eae3da2d69d0c637fe7994c41630a138839f9d41c7620517253d7273",
+  "source_bytes": 71374818,
+  "cpus": [
+    0,
+    1
+  ],
+  "order": "native/MAT;MAT/native;native/MAT, separately for workflow and query",
+  "mat_flags": "keep_unreachable_objects;histogram ScaleFixture.*;format=txt;unzip;limit100000;Xmx2g;ActiveProcessorCount2;headless;en_US",
+  "cache": "SHA-warmed source before every fresh workflow; no cache drop; query reopens newly built indexes/snapshots, no query warmup",
+  "runner_sha256": "f07520e2c4cc440cc1b8beabfb725811ca51e7847b75cedbbdc2ddaadc40c73f",
+  "helper_sha256": "1a0ed5de1b92ac4602abef110402dc6ffda89b9a3217abc2215204e8c09e7dcf",
+  "meminfo": "MemTotal:       16208176 kB\nMemFree:          131132 kB\nMemAvailable:   10796896 kB\nBuffers:          493932 kB\nCached:          9621728 kB\nSwapCached:        18608 kB\nActive:          9073812 kB\nInactive:        5340060 kB\nActive(anon):     905820 kB\nInactive(anon):  3411052 kB\nActive(file):    8167992 kB\nInactive(file):  1929008 kB\nUnevictable:          80 kB\nMlocked:              80 kB\nSwapTotal:       4194304 kB\nSwapFree:         696568 kB\nDirty:             63808 kB\nWriteback:             0 kB\nAnonPages:       4281852 kB\nMapped:          1061416 kB\nShmem:             17808 kB\nKReclaimable:     816796 kB\nSlab:            1069456 kB\nSReclaimable:     816796 kB\nSUnreclaim:       252660 kB\nKernelStack:       42364 kB\nPageTables:        86296 kB\nSecPageTables:         0 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:    12298392 kB\nCommitted_AS:   25071944 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:       77756 kB\nVmallocChunk:          0 kB\nPercpu:            26880 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:         0 kB\nShmemHugePages:        0 kB\nShmemPmdMapped:        0 kB\nFileHugePages:     28672 kB\nFilePmdMapped:         0 kB\nBalloon:               0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\nDirectMap4k:      142336 kB\nDirectMap2M:    15415296 kB\nDirectMap1G:     9437184 kB\n",
+  "loadavg": "8.00 6.33 5.49 9/2613 3507768\n",
+  "storage": "all benchmark data remains original root ext4 /tmp; build cache separately migrated before window"
+}

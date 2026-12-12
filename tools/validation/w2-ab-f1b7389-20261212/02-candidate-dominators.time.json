@@ -1,0 +1,22 @@
+{
+  "wall_seconds": 1.06,
+  "user_seconds": 0.97,
+  "system_seconds": 0.09,
+  "peak_rss_kib": 34632,
+  "exit_code": 0,
+  "command": [
+    "/root/code/heapdump-rs/var/perf-w2-f1b7389/heapdump",
+    "--catalog-dir",
+    "/tmp/heap-w2-ab-f1b7389-20261212/02-candidate/independent/empty-catalog",
+    "--format",
+    "json",
+    "--quiet",
+    "query",
+    "/tmp/heap-w2-ab-f1b7389-20261212/02-candidate/independent/heap.heap",
+    "--sql",
+    "SELECT object_id, parent_id, retained_size FROM dominators ORDER BY object_id LIMIT 20"
+  ],
+  "observed_wall_seconds": 1.1181469110015314,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/w2-ab-f1b7389-20261212/02-candidate-dominators.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/w2-ab-f1b7389-20261212/02-candidate-dominators.stderr.log"
+}

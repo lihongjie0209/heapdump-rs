@@ -1,0 +1,11 @@
+{
+  "recorded_at_utc": "2026-12-12T10:00:33Z",
+  "all_observations_retained": true,
+  "binary_sha_unchanged": true,
+  "exact_cores": "6 incremental+3 fresh native",
+  "application_counts": "all3 fresh MAT and native match1m Node+1 Node[]",
+  "representative_query": "all6 exact full-class long-max values; MAT reopening proven",
+  "stages_not_pooled": true,
+  "cpu_released": true,
+  "profile_during_measurement": false
+}

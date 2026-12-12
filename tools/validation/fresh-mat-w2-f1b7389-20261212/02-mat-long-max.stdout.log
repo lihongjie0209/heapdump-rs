@@ -1,0 +1,20 @@
+
+[INFO] Started opening dump /tmp/heap-fresh-mat-w2-f1b7389-20261212/02-mat/fixture.hprof at 2026-12-12T09:52:32.81807706Z[UTC]
+[Task: Reopening parsed heap dump file
+[.........]
+
+Subtask: Single Query
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+SELECT n.number FROM ScaleFixture$Node n WHERE (n.number = 9223372036854775807L)
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+SELECT n.number FROM ScaleFixture$Node n WHERE (n.number = 9223372036854775807L): Collecting objects of classes
+[
+Subtask: Test 'Query Command' of section 'Single Query'
+SELECT n.number FROM ScaleFixture$Node n WHERE (n.number = 9223372036854775807L): Collecting objects of classes: Checking class ScaleFixture$Node
+[

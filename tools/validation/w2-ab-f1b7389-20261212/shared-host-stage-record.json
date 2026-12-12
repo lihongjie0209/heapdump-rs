@@ -1,0 +1,13 @@
+{
+  "recorded_at_utc": "2026-12-12T09:49:15Z",
+  "loadavg": "7.49 5.13 5.02 5/2588 3496507\n",
+  "meminfo": "MemTotal:       16208176 kB\nMemFree:          118476 kB\nMemAvailable:   11061856 kB\nBuffers:          554664 kB\nCached:          9815628 kB\nSwapCached:        20052 kB\nActive:          9836216 kB\nInactive:        4620324 kB\nActive(anon):     861756 kB\nInactive(anon):  3242596 kB\nActive(file):    8974460 kB\nInactive(file):  1377728 kB\nUnevictable:          80 kB\nMlocked:              80 kB\nSwapTotal:       4194304 kB\nSwapFree:         759700 kB\nDirty:            188068 kB\nWriteback:             0 kB\nAnonPages:       4068788 kB\nMapped:           847640 kB\nShmem:             17756 kB\nKReclaimable:     839224 kB\nSlab:            1092332 kB\nSReclaimable:     839224 kB\nSUnreclaim:       253108 kB\nKernelStack:       41600 kB\nPageTables:        85464 kB\nSecPageTables:         0 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:    12298392 kB\nCommitted_AS:   24649520 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:       76928 kB\nVmallocChunk:          0 kB\nPercpu:            26880 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:         0 kB\nShmemHugePages:        0 kB\nShmemPmdMapped:        0 kB\nFileHugePages:     24576 kB\nFilePmdMapped:         0 kB\nBalloon:               0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\nDirectMap4k:      142336 kB\nDirectMap2M:    15415296 kB\nDirectMap1G:     9437184 kB\n",
+  "disk": {
+    "total": 527297863680,
+    "used": 508467200000,
+    "free": 13445177344
+  },
+  "root_reported_prior_event": "Build cache14GiB moved to /mnt/wsl-cache/cargo-target after previous window; root/target symlink; benchmark data remained original root ext4; unrelated host load remains uncontrolled",
+  "timed_stage_complete": true,
+  "mat_not_yet_run": true
+}

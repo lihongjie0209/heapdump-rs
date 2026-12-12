@@ -1,0 +1,12 @@
+{
+  "recorded_at_utc": "2026-12-12T09:58:32Z",
+  "loadavg": "22.59 22.85 13.72 6/2805 3566263\n",
+  "meminfo": "MemTotal:       16208176 kB\nMemFree:          754624 kB\nMemAvailable:   12582096 kB\nBuffers:          548488 kB\nCached:         10750348 kB\nSwapCached:        18476 kB\nActive:          9682000 kB\nInactive:        4229312 kB\nActive(anon):     998492 kB\nInactive(anon):  1632432 kB\nActive(file):    8683508 kB\nInactive(file):  2596880 kB\nUnevictable:          80 kB\nMlocked:              80 kB\nSwapTotal:       4194304 kB\nSwapFree:         763328 kB\nDirty:            300960 kB\nWriteback:             0 kB\nAnonPages:       2597308 kB\nMapped:           590804 kB\nShmem:             17564 kB\nKReclaimable:     795116 kB\nSlab:            1047032 kB\nSReclaimable:     795116 kB\nSUnreclaim:       251916 kB\nKernelStack:       45040 kB\nPageTables:        82656 kB\nSecPageTables:         0 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:    12298392 kB\nCommitted_AS:   34214384 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:       80460 kB\nVmallocChunk:          0 kB\nPercpu:            26880 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:         0 kB\nShmemHugePages:        0 kB\nShmemPmdMapped:        0 kB\nFileHugePages:     30720 kB\nFilePmdMapped:         0 kB\nBalloon:               0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\nDirectMap4k:      142336 kB\nDirectMap2M:    15415296 kB\nDirectMap1G:     9437184 kB\n",
+  "disk": {
+    "total": 527297863680,
+    "used": 515053973504,
+    "free": 6858403840
+  },
+  "cpu_window": "released after representative-query phase, before report/Git; analyzer profile-after may run separately",
+  "storage": "benchmark data stayed root ext4; build cache migrated before window"
+}
