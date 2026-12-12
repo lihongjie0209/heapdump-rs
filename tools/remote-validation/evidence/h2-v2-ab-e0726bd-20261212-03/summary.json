@@ -1,0 +1,164 @@
+{
+  "a": {
+    "import": {
+      "wall_seconds": {
+        "individual": [
+          72.67,
+          67.89,
+          67.29
+        ],
+        "median": 67.89
+      },
+      "user_seconds": {
+        "individual": [
+          47.41,
+          48.7,
+          47.66
+        ],
+        "median": 47.66
+      },
+      "system_seconds": {
+        "individual": [
+          23.88,
+          18.53,
+          18.18
+        ],
+        "median": 18.53
+      },
+      "peak_rss_kib": {
+        "individual": [
+          6086036,
+          6086280,
+          6086084
+        ],
+        "median": 6086084
+      }
+    },
+    "query": {
+      "wall_seconds": {
+        "individual": [
+          7.19,
+          10.83,
+          11.08
+        ],
+        "median": 10.83
+      },
+      "user_seconds": {
+        "individual": [
+          6.13,
+          6.03,
+          6.1
+        ],
+        "median": 6.1
+      },
+      "system_seconds": {
+        "individual": [
+          1.1,
+          4.71,
+          4.77
+        ],
+        "median": 4.71
+      },
+      "peak_rss_kib": {
+        "individual": [
+          11052,
+          11036,
+          10860
+        ],
+        "median": 11036
+      }
+    },
+    "database_bytes": [
+      16816912926,
+      16816912926,
+      16816912926
+    ]
+  },
+  "b": {
+    "import": {
+      "wall_seconds": {
+        "individual": [
+          73.49,
+          67.47,
+          67.34
+        ],
+        "median": 67.47
+      },
+      "user_seconds": {
+        "individual": [
+          48.98,
+          48.31,
+          48.1
+        ],
+        "median": 48.31
+      },
+      "system_seconds": {
+        "individual": [
+          23.23,
+          18.32,
+          17.49
+        ],
+        "median": 18.32
+      },
+      "peak_rss_kib": {
+        "individual": [
+          6212588,
+          6211188,
+          6212556
+        ],
+        "median": 6212556
+      }
+    },
+    "query": {
+      "wall_seconds": {
+        "individual": [
+          6.14,
+          10.15,
+          9.88
+        ],
+        "median": 9.88
+      },
+      "user_seconds": {
+        "individual": [
+          5.12,
+          5.12,
+          4.97
+        ],
+        "median": 5.12
+      },
+      "system_seconds": {
+        "individual": [
+          1.03,
+          4.95,
+          4.96
+        ],
+        "median": 4.95
+      },
+      "peak_rss_kib": {
+        "individual": [
+          11236,
+          11140,
+          11180
+        ],
+        "median": 11180
+      }
+    },
+    "database_bytes": [
+      16946302855,
+      16946302855,
+      16946302855
+    ]
+  },
+  "import_a_over_b_median": 1.0062249888839485,
+  "import_paired_a_over_b": [
+    0.9888420193223568,
+    1.0062249888839485,
+    0.9992574992574993
+  ],
+  "query_a_over_b_median": 1.096153846153846,
+  "query_paired_a_over_b": [
+    1.1710097719869708,
+    1.0669950738916256,
+    1.1214574898785423
+  ]
+}
