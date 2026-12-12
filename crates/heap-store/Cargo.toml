@@ -6,7 +6,7 @@ license.workspace = true
 
 [features]
 default = ["bundled"]
-bundled = ["duckdb/bundled"]
+bundled = ["duckdb/bundled", "duckdb/default"]
 
 [dependencies]
 heap-model.workspace = true

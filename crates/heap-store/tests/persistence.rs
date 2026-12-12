@@ -1,3 +1,5 @@
+#![allow(clippy::unwrap_used)]
+
 use std::path::Path;
 
 use heap_model::{
@@ -123,7 +125,8 @@ fn fixture(source: &Path) -> HeapDump {
         },
     ];
     let mut bytes = Vec::new();
-    let values: Vec<(&str, u8, Vec<u8>, Vec<&str>)> = vec![
+    type ArrayFixture<'a> = (&'a str, u8, Vec<u8>, Vec<&'a str>);
+    let values: Vec<ArrayFixture<'_>> = vec![
         ("boolean", 4, vec![0, 1], vec!["false", "true"]),
         (
             "char",
@@ -646,4 +649,56 @@ fn ir_or_predicate_cannot_escape_snapshot_and_unsupported_regex_is_explicit() {
         db.execute_ir(&q, &json!({})),
         Err(StoreError::InvalidQuery(_))
     ));
+}
+
+#[test]
+fn parser_style_class_fields_are_persisted_only_once() {
+    let dir = TempDir::new().unwrap();
+    let source = dir.path().join("fixture.hprof");
+    let mut dump = fixture(&source);
+    let field = FieldValue {
+        name: "payload".into(),
+        declaring_class_id: 100,
+        value: HeapValue {
+            type_name: "object".into(),
+            value: "1".into(),
+        },
+    };
+    dump.snapshots[0]
+        .classes
+        .get_mut(&100)
+        .unwrap()
+        .static_fields = vec![field.clone()];
+    let mut class = object(100);
+    class.kind = "class".into();
+    class.fields = vec![field];
+    dump.snapshots[0].objects.insert(100, class);
+    let path = dir.path().join("heap.duckdb");
+    let db = Database::create(&path, &source, &"e".repeat(64), &dump, &|| false).unwrap();
+    drop(db);
+    let conn = duckdb::Connection::open(&path).unwrap();
+    let count: u64 = conn
+        .query_row(
+            "SELECT count(*) FROM heap_fields WHERE object_id=100 AND name='payload'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(count, 1);
+}
+
+#[test]
+fn cancellation_during_import_rolls_back_and_removes_partial_database() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let dir = TempDir::new().unwrap();
+    let source = dir.path().join("fixture.hprof");
+    let dump = fixture(&source);
+    let path = dir.path().join("cancelled.duckdb");
+    let calls = AtomicUsize::new(0);
+    let result = Database::create(&path, &source, &"f".repeat(64), &dump, &|| {
+        calls.fetch_add(1, Ordering::Relaxed) > 5
+    });
+    assert!(matches!(result, Err(StoreError::Cancelled)));
+    assert!(!path.exists());
+    assert!(source.exists());
 }
