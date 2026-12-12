@@ -1,0 +1,288 @@
+{
+  "schema_version": 1,
+  "status": "prepared_static_only_not_executed",
+  "reviewed_native_main": "522018f352bbda505d13964ba866ed5d3f5207c1",
+  "reviewed_query_branch_head": "e7b789980cbea9fefe00da1b35097adee8909b9b",
+  "mat_reference": {
+    "url": "https://github.com/eclipse-mat/mat",
+    "sha": "61b76295aecbb137dbdd4d635c5b3f8c43db8274",
+    "license": "EPL-2.0",
+    "files": [
+      "plugins/org.eclipse.mat.parser/src/org/eclipse/mat/parser/internal/oql/parser/OQLParser.jj",
+      "plugins/org.eclipse.mat.parser/src/org/eclipse/mat/parser/internal/oql/compiler/Operation.java",
+      "plugins/org.eclipse.mat.parser/src/org/eclipse/mat/parser/internal/oql/compiler/Function.java"
+    ],
+    "evidence": "source inspection only; no MAT execution in this work item"
+  },
+  "execution_gate": "Root must approve a later differential window. Do not run against the reserved remote 10GB workload or replace its baseline artifact.",
+  "fixture_contract": {
+    "status": "design_only_fixture_not_generated_here",
+    "classes": [
+      "org.example.querycompat.Node",
+      "org.example.querycompat.ChildNode",
+      "org.example.querycompat.Holder"
+    ],
+    "requirements": [
+      "At least four live Node objects: integer id/count, long large, String text, Node child, int[] numbers, Object[] refs, boolean enabled, float f, double d, char ch.",
+      "Include zero/nonzero references, a finite child cycle, a child subclass, a hidden inherited field, and two class loaders defining the same binary class name.",
+      "String values include monday, daytime, 123, literal backslash+n, an actual newline, a supplementary Unicode code point, and empty text.",
+      "Known long values include -9223372036854775808, 9223372036854775807 and 9007199254740993. Float f=16777216f and double d=9007199254740992d exercise rounding.",
+      "Keep fixture roots and contents equivalent for both tools; select the same snapshot and unreachable/reference policy.",
+      "Addresses are discovered from the shared dump. ${node0_hex} and ${node1_hex} are query-text placeholders bound to original HPROF hex addresses, never MAT dense object IDs."
+    ]
+  },
+  "normalization": [
+    "Compare unordered row multisets unless ordering is part of the tested contract; MAT has no native tool ORDER BY/LIMIT extensions.",
+    "Resolve MAT object result IDs to original object addresses using MAT's snapshot mapping; normalize addresses to unsigned decimal text, preserving all 64 bits.",
+    "Keep null, empty text, object references, char, int/long and float/double type metadata distinct. Never compare all numeric results via double or formatted display.",
+    "Keep IEEE bit patterns, signed zero, NaN/infinity and class-loader identity in typed comparisons. A numeric mismatch must not be hidden by tolerance unless an explicit later policy permits it.",
+    "Use equal complete decoded strings and arrays. A preview, ellipsis, missing payload or replacement-decoded invalid UTF16 is not equivalent to complete data.",
+    "Record both parser and execution errors. Unsupported is not an empty result. Capture result cardinality, normalized rows and versioned source evidence.",
+    "This manifest contains no timings or pass/fail observations. Source-derived expectations are hypotheses for a future differential run."
+  ],
+  "cases": [
+    {
+      "id": "mat-p0-class-addresses",
+      "priority": "p0",
+      "category": "implemented_subset",
+      "native_status": "accepted",
+      "mat_oql": "SELECT n.@objectAddress AS address FROM org.example.querycompat.Node n",
+      "native_oql": "SELECT n.@objectAddress AS address FROM org.example.querycompat.Node n",
+      "assertion": "Same original object-address multiset; exact class selection excludes ChildNode instances unless their runtime class is Node."
+    },
+    {
+      "id": "mat-p0-instanceof",
+      "priority": "p0",
+      "category": "implemented_subset",
+      "native_status": "accepted",
+      "mat_oql": "SELECT n.@objectAddress AS address FROM INSTANCEOF org.example.querycompat.Node n",
+      "native_oql": "SELECT n.@objectAddress AS address FROM INSTANCEOF org.example.querycompat.Node n",
+      "assertion": "Same base/subclass address set without crossing unrelated class-loader identities."
+    },
+    {
+      "id": "mat-p0-direct-long",
+      "priority": "p0",
+      "category": "implemented_subset",
+      "native_status": "accepted",
+      "mat_oql": "SELECT n.large AS value FROM org.example.querycompat.Node n WHERE n.large = 9007199254740993L",
+      "native_oql": "SELECT n.large AS value FROM org.example.querycompat.Node n WHERE n.large = 9007199254740993L",
+      "assertion": "Exact value/cardinality above 2^53; no f64 normalization."
+    },
+    {
+      "id": "mat-p0-long-min",
+      "priority": "p0",
+      "category": "implemented_subset",
+      "native_status": "accepted",
+      "mat_oql": "SELECT n.large AS value FROM org.example.querycompat.Node n WHERE n.large = -9223372036854775808L",
+      "native_oql": "SELECT n.large AS value FROM org.example.querycompat.Node n WHERE n.large = -9223372036854775808L",
+      "assertion": "Signed i64 minimum matches without positive-magnitude overflow."
+    },
+    {
+      "id": "mat-p0-null-equality",
+      "priority": "p0",
+      "category": "implemented_subset",
+      "native_status": "accepted",
+      "mat_oql": "SELECT n.@objectAddress AS address FROM org.example.querycompat.Node n WHERE n.child = null",
+      "native_oql": "SELECT n.@objectAddress AS address FROM org.example.querycompat.Node n WHERE n.child = null",
+      "assertion": "Same null-reference rows; native IR uses IsNull. SQL counterpart '= NULL' must remain UNKNOWN, not inherit OQL lowering."
+    },
+    {
+      "id": "mat-p0-chain-null-cycle",
+      "priority": "p0",
+      "category": "implemented_subset",
+      "native_status": "accepted",
+      "mat_oql": "SELECT n.child.child.id AS value FROM org.example.querycompat.Node n",
+      "native_oql": "SELECT n.child.child.id AS value FROM org.example.querycompat.Node n",
+      "assertion": "Compare reference-hop values, null propagation, repeated finite cycles and hidden-field lookup. Do not replace missing live fields with null."
+    },
+    {
+      "id": "mat-p0-string-complete",
+      "priority": "p0",
+      "category": "implemented_subset",
+      "native_status": "accepted_when_complete_known_string",
+      "mat_oql": "SELECT toString(n.text) AS value FROM org.example.querycompat.Node n",
+      "native_oql": "SELECT toString(n.text) AS value FROM org.example.querycompat.Node n",
+      "assertion": "Complete known String values including supplementary text; no preview truncation or address-string substitute."
+    },
+    {
+      "id": "mat-p0-regex-full",
+      "priority": "p0",
+      "category": "implemented_subset",
+      "native_status": "accepted_supported_regex_subset",
+      "mat_oql": "SELECT n.@objectAddress AS address FROM org.example.querycompat.Node n WHERE toString(n.text) LIKE \".*day\"",
+      "native_oql": "SELECT n.@objectAddress AS address FROM org.example.querycompat.Node n WHERE toString(n.text) LIKE \".*day\"",
+      "assertion": "monday matches; daytime does not. Full-string regex, not substring search or SQL wildcards."
+    },
+    {
+      "id": "mat-p0-not-like",
+      "priority": "p0",
+      "category": "implemented_subset",
+      "native_status": "accepted_supported_regex_subset",
+      "mat_oql": "SELECT n.@objectAddress AS address FROM org.example.querycompat.Node n WHERE n.text != null AND toString(n.text) NOT LIKE \".*day\"",
+      "native_oql": "SELECT n.@objectAddress AS address FROM org.example.querycompat.Node n WHERE n.text != null AND toString(n.text) NOT LIKE \".*day\"",
+      "assertion": "Same non-null complement; explicitly guard null so this case does not assume identical null-to-text coercion."
+    },
+    {
+      "id": "mat-p0-string-raw-backslash",
+      "priority": "p0",
+      "category": "accepted_semantic_gap",
+      "native_status": "decodes_backslash_instead_of_preserving_mat_raw_text",
+      "mat_oql": "SELECT \"line\\n\" AS value FROM org.example.querycompat.Node n",
+      "native_oql": "SELECT \"line\\n\" AS value FROM org.example.querycompat.Node n",
+      "assertion": "Reviewed MAT STRING_LITERAL retains literal backslash+n; current native lexer returns an actual newline. Fix is feasible in the existing String IR but deliberately paused."
+    },
+    {
+      "id": "mat-p0-regex-raw-shorthand",
+      "priority": "p0",
+      "category": "feasible_missing",
+      "native_status": "syntax_error_for_raw_backslash_d",
+      "mat_oql": "SELECT n.@objectAddress AS address FROM org.example.querycompat.Node n WHERE toString(n.text) LIKE \"\\d+\"",
+      "native_oql": "SELECT n.@objectAddress AS address FROM org.example.querycompat.Node n WHERE toString(n.text) LIKE \"\\d+\"",
+      "assertion": "MAT receives one regex backslash; current lexer rejects unsupported escape d. Doubling the input slash only for native is not identical query compatibility."
+    },
+    {
+      "id": "mat-p0-character-type",
+      "priority": "p0",
+      "category": "accepted_semantic_gap",
+      "native_status": "character_literal_is_currently_text",
+      "mat_oql": "SELECT 'j' AS value FROM org.example.querycompat.Node n",
+      "native_oql": "SELECT 'j' AS value FROM org.example.querycompat.Node n",
+      "assertion": "MAT result is Character; current IR literal is String. Comparing formatted j values would hide a real typed mismatch."
+    },
+    {
+      "id": "mat-p0-unsuffixed-float",
+      "priority": "p0",
+      "category": "accepted_semantic_gap",
+      "native_status": "exact_decimal_instead_of_mat_float32",
+      "mat_oql": "SELECT 0.1 + 0.2 AS value FROM org.example.querycompat.Node n",
+      "native_oql": "SELECT 0.1 + 0.2 AS value FROM org.example.querycompat.Node n",
+      "assertion": "Reviewed MAT literals are Float32 first; NumberOperation then promotes Float operands to double arithmetic. Native exact 0.3 is not equivalent. Compare actual typed MAT result/bit pattern, not rounded display text."
+    },
+    {
+      "id": "mat-p0-integer-overflow",
+      "priority": "p0",
+      "category": "accepted_semantic_gap",
+      "native_status": "promotes_exact_integer_instead_of_java_primitive_overflow",
+      "mat_oql": "SELECT 2147483647 + 1 AS value FROM org.example.querycompat.Node n",
+      "native_oql": "SELECT 2147483647 + 1 AS value FROM org.example.querycompat.Node n",
+      "assertion": "Check actual MAT primitive arithmetic result/type; native BigInt promotion is tool behavior, not automatically MAT numeric compatibility."
+    },
+    {
+      "id": "mat-p1-quoted-label",
+      "priority": "p1",
+      "category": "feasible_missing",
+      "native_status": "syntax_error_quoted_projection_alias",
+      "mat_oql": "SELECT n.@objectAddress AS \"Object address\" FROM org.example.querycompat.Node n",
+      "native_oql": "SELECT n.@objectAddress AS \"Object address\" FROM org.example.querycompat.Node n",
+      "assertion": "MAT SelectItem allows quoted result labels; frozen Projection.alias already supports String. No new execution/source contract needed; implementation paused."
+    },
+    {
+      "id": "mat-p1-class-name-metadata",
+      "priority": "p1",
+      "category": "implemented_subset",
+      "native_status": "normalizes_clazz_name",
+      "mat_oql": "SELECT n.@clazz.name AS name FROM org.example.querycompat.Node n",
+      "native_oql": "SELECT n.@clazz.name AS name FROM org.example.querycompat.Node n",
+      "assertion": "Compare class-name text only. Do not infer that classof or class-object identity is supported."
+    },
+    {
+      "id": "mat-p1-address-source",
+      "priority": "p1",
+      "category": "implemented_subset",
+      "native_status": "accepted_hex_addresses_only",
+      "mat_oql": "SELECT n.@objectAddress AS address FROM OBJECTS ${node0_hex}, ${node1_hex} n",
+      "native_oql": "SELECT n.@objectAddress AS address FROM OBJECTS ${node0_hex}, ${node1_hex} n",
+      "assertion": "Bind actual HPROF hex addresses; compare address identity, not MAT internal IDs; check duplicates separately without assuming source order."
+    },
+    {
+      "id": "mat-p1-array-index",
+      "priority": "p1",
+      "category": "feasible_missing",
+      "native_status": "unsupported_pending_index_access_contract",
+      "mat_oql": "SELECT n.numbers[0] AS value FROM org.example.querycompat.Node n",
+      "native_oql": "SELECT n.numbers[0] AS value FROM org.example.querycompat.Node n",
+      "assertion": "Future Q2: typed primitive/object elements, empty/null array, bounds, payload completeness and source-file removal. This is offline heap data, not a JVM dependency."
+    },
+    {
+      "id": "mat-p1-class-object",
+      "priority": "p1",
+      "category": "feasible_missing",
+      "native_status": "unsupported_pending_class_reference_contract",
+      "mat_oql": "SELECT classof(n) FROM org.example.querycompat.Node n",
+      "native_oql": "SELECT classof(n) FROM org.example.querycompat.Node n",
+      "assertion": "Future Q3 must preserve class identity plus class loader; a class-name string is not the same result."
+    },
+    {
+      "id": "mat-p1-collection-in",
+      "priority": "p1",
+      "category": "feasible_missing",
+      "native_status": "unsupported_pending_collection_contract",
+      "mat_oql": "SELECT n.@objectAddress AS address FROM org.example.querycompat.Node n WHERE n.child IN n.refs",
+      "native_oql": "SELECT n.@objectAddress AS address FROM org.example.querycompat.Node n WHERE n.child IN n.refs",
+      "assertion": "Future Q4 compares actual object-array membership including null. Native SQL comma-separated IN lists do not implement MAT array/collection IN."
+    },
+    {
+      "id": "mat-p1-subquery-source",
+      "priority": "p1",
+      "category": "feasible_missing",
+      "native_status": "unsupported_pending_subquery_scope_contract",
+      "mat_oql": "SELECT s.value FROM (SELECT n.id AS value FROM org.example.querycompat.Node n) s",
+      "native_oql": "SELECT s.value FROM (SELECT n.id AS value FROM org.example.querycompat.Node n) s",
+      "assertion": "Future Q4: verify actual MAT result-table/source interpretation, inner/outer alias scope and row shape before freezing syntax or lowering."
+    },
+    {
+      "id": "mat-p1-ieee-suffix",
+      "priority": "p1",
+      "category": "feasible_missing",
+      "native_status": "unsupported_pending_typed_ieee_contract",
+      "mat_oql": "SELECT 16777216F + 1F AS value FROM org.example.querycompat.Node n",
+      "native_oql": "SELECT 16777216F + 1F AS value FROM org.example.querycompat.Node n",
+      "assertion": "Reviewed MAT NumberOperation promotes even two Float operands to double arithmetic: this case is expected to produce Double 16777217, not Float32 16777216. Validate against actual MAT before freezing Q5; Java-language f32 arithmetic rules alone are not its specification."
+    },
+    {
+      "id": "mat-p2-internal-id",
+      "priority": "p2",
+      "category": "requires_external_id_mapping",
+      "native_status": "unsupported_dense_id_not_address",
+      "mat_oql": "SELECT n.@objectId FROM org.example.querycompat.Node n",
+      "native_oql": "SELECT n.@objectId FROM org.example.querycompat.Node n",
+      "assertion": "A future native dense ID can be defined, but equality to a particular MAT session requires that MAT ID/address mapping. Do not use HPROF addresses as objectId."
+    },
+    {
+      "id": "mat-p2-native-aggregate-extension",
+      "priority": "p2",
+      "category": "tool_extension",
+      "native_status": "implemented_native_extension",
+      "mat_oql": "SELECT n.@objectAddress FROM org.example.querycompat.Node n",
+      "native_oql": "SELECT count(*) AS total FROM org.example.querycompat.Node n",
+      "assertion": "Derive reference count from the complete MAT address result outside OQL. These are different query forms and not an equivalent-query timing benchmark."
+    },
+    {
+      "id": "mat-p0-division-policy",
+      "priority": "p0",
+      "category": "accepted_semantic_gap",
+      "native_status": "unsupported_nonterminating_exact_decimal",
+      "mat_oql": "SELECT 1 / 3 AS value FROM org.example.querycompat.Node n",
+      "native_oql": "SELECT 1 / 3 AS value FROM org.example.querycompat.Node n",
+      "assertion": "Reviewed MAT Divide converts even int/long operands to double. Native rejects nonterminating exact decimal division; preserve this as a policy gap, not an inherent JVM dependency."
+    },
+    {
+      "id": "mat-p0-truthiness",
+      "priority": "p0",
+      "category": "feasible_missing",
+      "native_status": "execution_type_error_nonboolean_predicate",
+      "mat_oql": "SELECT n.@objectAddress AS address FROM org.example.querycompat.Node n WHERE 1",
+      "native_oql": "SELECT n.@objectAddress AS address FROM org.example.querycompat.Node n WHERE 1",
+      "assertion": "Reviewed MAT booleanValue coerces nonzero/non-NaN numbers to true and empty/nonempty strings to false/true. Native predicates require Boolean/NULL. Future OQL truthiness must not change SQL three-valued semantics."
+    },
+    {
+      "id": "mat-p1-string-concatenation",
+      "priority": "p1",
+      "category": "feasible_missing",
+      "native_status": "execution_type_error_numeric_only_add",
+      "mat_oql": "SELECT \"node:\" + n.id AS value FROM org.example.querycompat.Node n",
+      "native_oql": "SELECT \"node:\" + n.id AS value FROM org.example.querycompat.Node n",
+      "assertion": "Reviewed MAT Plus permits left-String concatenation. Existing binary Add node can carry syntax but current numeric-only native evaluator rejects it. Define OQL string conversion independently of SQL arithmetic and arbitrary application methods."
+    }
+  ]
+}

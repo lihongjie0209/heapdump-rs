@@ -164,6 +164,99 @@ source deliberately: OQL class sources and SQL table sources have different IR
 source variants by contract.
 
 
+## Performance-first compatibility review (static preparation only)
+
+Review snapshot: root main `522018f352bbda505d13964ba866ed5d3f5207c1`;
+query worktree `cli-query` HEAD `e7b789980cbea9fefe00da1b35097adee8909b9b`.
+All five query-worktree commits are already patch-equivalent to commits on main.
+Frontend/executor source and the preserved frozen IR match main; main additionally
+contains the native execution status documentation. This review changes only
+owned documentation and static cases, not implementation, shared IR, source API,
+storage, root Cargo files or benchmark binaries.
+
+The full 10GB benchmark and remote CPU/memory window are reserved for the parser
+and root performance work. No SSH, Java/MAT execution, release build or heavy
+integration was performed for this review. Existing performance evidence must
+continue to identify its measured binary; these candidate compatibility cases
+must not be retroactively counted as baseline capabilities or measurements.
+
+### Implemented surface versus MAT equivalence
+
+"Implemented" below describes the current native parsing/evaluation path. It does
+not mean that every operand/type/policy combination has passed an actual MAT run.
+
+| Capability | Actual current behavior | MAT compatibility boundary / differential gate |
+| --- | --- | --- |
+| Class name, INSTANCEOF, class regex sources | Frontend emits Class; native adapter selects classes and matching objects | Compare exact address multisets and class-loader/subclass selection. Native currently scans the object population for class selection; class indexing is root's performance work. |
+| Hex OBJECTS sources | Original HPROF addresses normalized to exact u64 decimal strings internally | MAT address form is comparable; decimal MAT object IDs are a different namespace and remain rejected. |
+| Direct fields / 1–16 ordinary field segments | Lazy native field access, typed final primitive/ref, zero-reference NULL propagation; invalid live hops error | Compare hidden inherited fields, finite cycles, missing fields and primitive intermediates. Do not infer unlimited traversal or nested metadata support. |
+| Root @objectAddress / @usedHeapSize / @retainedHeapSize | Adapter-backed object metadata | Address identity is directly comparable. Heap-size/retained values require matching layout assumptions, reachability and reference policy before comparison. |
+| Root @clazz.name / @class.name | Canonical class-name text | @clazz.name is the MAT-facing alias; this is metadata text, not an IClass/classof result. |
+| Equality/comparison, AND/OR, parentheses, null literals | Typed native evaluation; OQL literal-null equality lowers to IsNull; SQL keeps UNKNOWN | Core finite exact numeric/text/ref cases are differential candidates. This is not a declaration of all Java type coercion, object equality or null coercion behavior. |
+| OQL LIKE / NOT LIKE | RegexMatch is full-string matching; limited Java/MAT regex subset, explicit unsupported features | Compare actual identical query text. Current string lexer changes some backslash-containing patterns before the regex engine sees them; see semantic gaps below. |
+| toString | Complete known-layout String decoding via adapter; unsupported/incomplete displays error | Comparable for complete known strings. This is not arbitrary application toString or all MAT name resolvers. |
+| Decimal L/l literals | Exact signed i64 text including minimum value | Plain literal/direct comparisons are comparable; later arithmetic does not automatically preserve Java width/overflow rules. |
+| SQL views, GROUP/ORDER/LIMIT/OFFSET, COUNT/SUM/MIN/MAX/AVG, SQL IN/BETWEEN | Native tool features, bounded memory/rows and relative result cursor | Do not label these as MAT OQL syntax compatibility. Reference aggregation can be derived from complete MAT rows, but different query forms are not equivalent timing workloads. |
+| Exact BigInt/Decimal arithmetic | No integer rounding through f64; finite exact division, nonterminating decimal results Unsupported | This is useful native/SQL behavior, not general MAT Java primitive arithmetic equivalence. |
+| IEEE field values | Scalar preserves Float32/Float64; exact/IEEE mixing and unresolved NaN policies error | No approximate cast. Full MAT Java promotion/rounding remains a typed-protocol dependency. |
+
+### Feasible missing features and existing semantic gaps
+
+| Item | Classification | Minimal dependency / action after root resumes compatibility |
+| --- | --- | --- |
+| `AS "Object address"` | Missing, existing IR sufficient | MAT grammar permits quoted SelectItem labels; Projection.alias already stores text. Parser change/tests only, currently paused. |
+| Double-quoted backslash text and regex patterns | Existing accepted semantic gap, existing IR sufficient | Reviewed MAT STRING_LITERAL returns raw interior text with JAVA_UNICODE_ESCAPE=false; current lexer decodes escapes and rejects e.g. raw backslash-d. Define and test MAT raw-string behavior without silently translating query text differently. |
+| Single-quoted Character | Existing accepted semantic gap, typed contract required | MAT emits Character; current parser treats quoted contents as String. Native single-quoted string syntax is a tool extension, not typed MAT compatibility. Distinct char/u16 representation and coercion rules need root agreement. |
+| Unsuffixed decimal/Float/Double literals | Existing accepted semantic gap plus rejected suffix forms | Reviewed MAT parser chooses Float for floating tokens without D/d, Double for D/d; NumberOperation then promotes Float operands to double arithmetic. Native unsuffixed Decimal is exact and F/D is rejected. Typed bits/field widths plus actual MAT evaluation policy are required; merely applying Java-language f32 arithmetic is also incorrect. |
+| int/long width, overflow and division | Existing numeric semantic gap | Native promotes exact integers and allows finite exact division; reviewed MAT uses int/long overflow for +,-,* but converts int/long division to double. Preserve field/literal widths and confirm the exact MAT runtime results before choosing a numeric policy. |
+| MAT boolean truthiness | Feasible, currently rejected at execution for non-Boolean predicates | Reviewed booleanValue coerces numbers, strings and objects; native predicates accept Boolean/NULL only. OQL truthiness must be explicit without changing SQL three-valued logic. |
+| MAT left-String + concatenation | Feasible, currently numeric-only Add execution rejects it | Reviewed Plus accepts left-String concatenation. Define OQL conversion and null behavior separately from SQL arithmetic; do not invoke arbitrary application methods. |
+| Arrays: index/length/slice | Feasible, not implemented | Q2: expression-based Index/Access, typed elements and adapter payload access; freeze null/bounds/completeness/budget semantics first. No JVM is inherently needed. |
+| classof / class-object traversal / nested metadata | Feasible, not implemented | Q3: identity-bearing class reference (loader-aware), existing ClassOf function plus access semantics; no class-name-string substitute. |
+| Collection IN / SELECT OBJECTS / retained sets | Feasible, not implemented | Typed collection/object-set semantics, graph access and budgets. SQL IN value-list lowering is not a MAT array/list membership implementation. |
+| Noncorrelated subquery source/results, set operations | Feasible, not implemented | Q4: query/set result shape, alias scope, snapshot binding, scalar cardinality and budget/cancellation; correlated queries need a separate scope contract. |
+| Known snapshot-derived MAT helper methods / environment snapshot metadata | Feasible whitelist work | Evaluate each operation from persisted heap/model data; do not classify MAT wrapper/model methods as requiring the original application JVM. |
+| Full Java regex grammar and flags | Feasible, not implemented | Match Java semantics or explicitly reject the feature; do not substitute regex-library defaults. String lexical fidelity precedes this comparison. |
+| @objectId / decimal OBJECTS from a particular MAT session | Requires an external ID/address mapping | Native can define its own dense IDs, but HPROF addresses alone do not establish another MAT session's numbering. |
+| Java-looking octal/character/unicode syntax and tool escape extensions | Needs source/runtime audit before implementation | Do not assume Java source-language syntax implies the same MAT token/compiler behavior. In particular the reviewed MAT grammar disables Java Unicode escape preprocessing. |
+
+The existing IR is insufficient to preserve all MAT numeric types: both literal
+widths and adapter field widths matter. A later Q5 contract must cover typed
+f32/f64 bits, i32/i64/char distinctions and actual MAT promotion/overflow/truthiness separately
+from SQL exact-decimal rules. An Index/Access protocol must precede array/class
+syntax; a source/result scope protocol must precede subquery acceptance. These are
+requirements for root's later RFC, **not frozen protocol definitions or permission
+to change ir.rs/api.rs during the performance window**.
+
+### JVM/external-state boundary
+
+| Behavior | Decision |
+| --- | --- |
+| Fields, refs, arrays, static/class metadata, complete known String layouts, supported collection layouts, snapshot graph queries | Offline-data capabilities; feasible, with explicit implementation/testing contracts. They are not skipped merely because MAT happens to implement them in Java. |
+| Invoking original application bytecode against live threads, sockets, clocks, services or state absent from the dump | Not generally recoverable from HPROF alone. Skip general execution rather than fabricate results. |
+| Arbitrary application toString versus MAT model display/helper methods | Application execution is not generally recoverable; snapshot-defined display/helper behavior may be reimplemented selectively. Keep these categories separate. |
+| Arbitrary host JVM reflection/eval/plugins or host environment identity | Outside the standalone read-only native runtime scope; do not present native host values as equivalent original runtime state. |
+| Write SQL / external file functions / multi-statement execution | Product exclusion, not a technical impossibility. No compatibility expansion is authorized for these paths. |
+
+### Priority differential cases and evidence
+
+[Static MAT differential manifest](../tools/query/mat-differential-cases.json)
+contains a proposed small controlled fixture, exact candidate query text, native
+acceptance/gap expectations and typed normalization rules. The fixture has **not**
+been generated here and the cases have **not** been executed against MAT/native.
+Every expectation is source-audited or implementation-audited, not an observed
+pass/fail. Dynamic hex-address placeholders require the shared dump's addresses,
+never guessed MAT IDs.
+
+P0 first compares class/address cardinality, INSTANCEOF, >2^53/i64-min direct Long
+values, null refs, finite field chains, complete Strings and whole-string LIKE.
+It also exposes current raw-backslash, Character, unsuffixed Float, primitive
+overflow/division and truthiness mismatches without formatting/type erasure. P1 adds quoted labels,
+metadata, address sources, String concatenation and later Q2/Q3/Q4/Q5 contract-dependent cases. Aggregates
+use a separately labeled derived-reference case rather than claiming MAT COUNT
+syntax. Do not run these cases on the reserved remote benchmark or mutate its
+artifact/data during the active timing window.
+
 ## Compatibility backlog: reason and implementation path
 
 User authorized continued implementation of feasible gaps, while skipping features
