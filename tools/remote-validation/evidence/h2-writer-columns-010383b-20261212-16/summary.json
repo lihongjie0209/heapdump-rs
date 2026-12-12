@@ -1,0 +1,74 @@
+{
+  "medians": {
+    "a": {
+      "wall_seconds": 1.26,
+      "user_seconds": 0.62,
+      "system_seconds": 0.51,
+      "peak_rss_kib": 123520
+    },
+    "b": {
+      "wall_seconds": 1.27,
+      "user_seconds": 0.62,
+      "system_seconds": 0.52,
+      "peak_rss_kib": 111436
+    }
+  },
+  "individual": [
+    {
+      "pair": 0,
+      "arm": "a",
+      "wall_seconds": 1.25,
+      "user_seconds": 0.62,
+      "system_seconds": 0.51,
+      "peak_rss_kib": 123448
+    },
+    {
+      "pair": 0,
+      "arm": "b",
+      "wall_seconds": 1.27,
+      "user_seconds": 0.62,
+      "system_seconds": 0.52,
+      "peak_rss_kib": 111324
+    },
+    {
+      "pair": 1,
+      "arm": "b",
+      "wall_seconds": 1.26,
+      "user_seconds": 0.69,
+      "system_seconds": 0.44,
+      "peak_rss_kib": 111436
+    },
+    {
+      "pair": 1,
+      "arm": "a",
+      "wall_seconds": 1.3,
+      "user_seconds": 0.62,
+      "system_seconds": 0.54,
+      "peak_rss_kib": 123520
+    },
+    {
+      "pair": 2,
+      "arm": "a",
+      "wall_seconds": 1.26,
+      "user_seconds": 0.63,
+      "system_seconds": 0.49,
+      "peak_rss_kib": 123636
+    },
+    {
+      "pair": 2,
+      "arm": "b",
+      "wall_seconds": 1.27,
+      "user_seconds": 0.6,
+      "system_seconds": 0.55,
+      "peak_rss_kib": 111524
+    }
+  ],
+  "file_identity": {
+    "bytes": 415906944,
+    "sha256": "44677898a9440dbcd1ca80d993cb014042a1dad467c555b551db466b1951dc6a"
+  },
+  "wall_reduction_percent": -0.7936507936507908,
+  "rss_reduction_percent": 9.783031088082906,
+  "all_files_and_functional_results_identical": true,
+  "source_hashes_passed": 7
+}
