@@ -1,0 +1,44 @@
+[
+  {
+    "mode": "expire",
+    "window": "budget-lease-check-20261212-04-expire",
+    "simulated_disk_bytes": true,
+    "default160_rejected": true,
+    "explicit80_accepted": true,
+    "pid": 74224,
+    "pgid": 74224,
+    "exit_code": -15,
+    "elapsed_seconds": 30.020518745000118,
+    "final_state": {
+      "window": "budget-lease-check-20261212-04-expire",
+      "status": "ok",
+      "drive": "D",
+      "free_bytes": 85899345921,
+      "threshold": 85899345920,
+      "observed_utc": "2026-12-12T12:12:36Z",
+      "received_monotonic": 3201.122473965,
+      "boot_id": "c31028fd-0d37-436a-9381-a954d232263e"
+    }
+  },
+  {
+    "mode": "stop",
+    "window": "budget-lease-check-20261212-04-stop",
+    "simulated_disk_bytes": true,
+    "default160_rejected": true,
+    "explicit80_accepted": true,
+    "pid": 75237,
+    "pgid": 75237,
+    "exit_code": -15,
+    "elapsed_seconds": 0.03655012799981705,
+    "final_state": {
+      "window": "budget-lease-check-20261212-04-stop",
+      "status": "stop",
+      "drive": "D",
+      "free_bytes": 85899345921,
+      "threshold": 85899345920,
+      "observed_utc": "2026-12-12T12:13:06Z",
+      "received_monotonic": 3231.240765934,
+      "boot_id": "c31028fd-0d37-436a-9381-a954d232263e"
+    }
+  }
+]
