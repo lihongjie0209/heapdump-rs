@@ -1,0 +1,15 @@
+{
+  "recorded_at_utc": "2026-12-12T10:12:27Z",
+  "storage": "/mnt/wsl-cache ext4 /dev/sde; BOTH timed arms use private cache-disk source/catalog/output and MOVE destinations",
+  "historical_storage": "/tmp root ext4 /dev/sdd; not an absolute-time causal control",
+  "work_dir": "/mnt/wsl-cache/heapdump-rs/benchmarks/w3-ab-6dabc78-20261212",
+  "disk": {
+    "total": 844368101376,
+    "used": 740468776960,
+    "free": 67354488832
+  },
+  "no_data_deleted": true,
+  "no_mat": true,
+  "no_download": true,
+  "no_10gb_extrapolation": true
+}

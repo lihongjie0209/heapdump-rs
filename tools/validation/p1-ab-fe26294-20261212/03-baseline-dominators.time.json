@@ -1,0 +1,22 @@
+{
+  "wall_seconds": 2.34,
+  "user_seconds": 1.75,
+  "system_seconds": 0.24,
+  "peak_rss_kib": 34216,
+  "exit_code": 0,
+  "command": [
+    "/root/code/heapdump-rs/var/perf-w3-6dabc78/heapdump",
+    "--catalog-dir",
+    "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/03-baseline/independent/empty-catalog",
+    "--format",
+    "json",
+    "--quiet",
+    "query",
+    "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/03-baseline/independent/heap.heap",
+    "--sql",
+    "SELECT object_id, parent_id, retained_size FROM dominators ORDER BY object_id LIMIT 20"
+  ],
+  "observed_wall_seconds": 2.3623781469941605,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/p1-ab-fe26294-20261212/03-baseline-dominators.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/p1-ab-fe26294-20261212/03-baseline-dominators.stderr.log"
+}

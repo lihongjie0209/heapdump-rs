@@ -1,0 +1,313 @@
+{
+  "samples": [
+    {
+      "pair": 0,
+      "version": "baseline",
+      "operation": "import",
+      "metrics": {
+        "wall_seconds": 7.57,
+        "user_seconds": 3.34,
+        "system_seconds": 3.72,
+        "peak_rss_kib": 270404,
+        "exit_code": 0,
+        "command": [
+          "/root/code/heapdump-rs/var/perf-w3-6dabc78/heapdump",
+          "--catalog-dir",
+          "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/00-baseline/catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "import",
+          "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/00-baseline/private.hprof",
+          "--output",
+          "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/00-baseline/heap.heap",
+          "--name",
+          "paired"
+        ],
+        "observed_wall_seconds": 7.58442629800993,
+        "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/p1-ab-fe26294-20261212/00-baseline-import.stdout.log",
+        "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/p1-ab-fe26294-20261212/00-baseline-import.stderr.log"
+      },
+      "snapshot_bytes": 370559647,
+      "correctness": "pass",
+      "source_deleted": true,
+      "relocated_file": "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/00-baseline/independent/heap.heap",
+      "relocation": "MOVE unique snapshot after import; no duplicate artifact copy; all canonical final files retained"
+    },
+    {
+      "pair": 0,
+      "version": "candidate",
+      "operation": "import",
+      "metrics": {
+        "wall_seconds": 7.24,
+        "user_seconds": 3.51,
+        "system_seconds": 3.42,
+        "peak_rss_kib": 270092,
+        "exit_code": 0,
+        "command": [
+          "/root/code/heapdump-rs/var/perf-p1-fe26294/heapdump",
+          "--catalog-dir",
+          "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/01-candidate/catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "import",
+          "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/01-candidate/private.hprof",
+          "--output",
+          "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/01-candidate/heap.heap",
+          "--name",
+          "paired"
+        ],
+        "observed_wall_seconds": 7.2602789160155226,
+        "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/p1-ab-fe26294-20261212/01-candidate-import.stdout.log",
+        "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/p1-ab-fe26294-20261212/01-candidate-import.stderr.log"
+      },
+      "snapshot_bytes": 370559647,
+      "correctness": "pass",
+      "source_deleted": true,
+      "relocated_file": "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/01-candidate/independent/heap.heap",
+      "relocation": "MOVE unique snapshot after import; no duplicate artifact copy; all canonical final files retained"
+    },
+    {
+      "pair": 1,
+      "version": "candidate",
+      "operation": "import",
+      "metrics": {
+        "wall_seconds": 6.33,
+        "user_seconds": 3.18,
+        "system_seconds": 2.76,
+        "peak_rss_kib": 270152,
+        "exit_code": 0,
+        "command": [
+          "/root/code/heapdump-rs/var/perf-p1-fe26294/heapdump",
+          "--catalog-dir",
+          "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/02-candidate/catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "import",
+          "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/02-candidate/private.hprof",
+          "--output",
+          "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/02-candidate/heap.heap",
+          "--name",
+          "paired"
+        ],
+        "observed_wall_seconds": 6.362743033008883,
+        "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/p1-ab-fe26294-20261212/02-candidate-import.stdout.log",
+        "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/p1-ab-fe26294-20261212/02-candidate-import.stderr.log"
+      },
+      "snapshot_bytes": 370559647,
+      "correctness": "pass",
+      "source_deleted": true,
+      "relocated_file": "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/02-candidate/independent/heap.heap",
+      "relocation": "MOVE unique snapshot after import; no duplicate artifact copy; all canonical final files retained"
+    },
+    {
+      "pair": 1,
+      "version": "baseline",
+      "operation": "import",
+      "metrics": {
+        "wall_seconds": 11.76,
+        "user_seconds": 3.75,
+        "system_seconds": 6.02,
+        "peak_rss_kib": 270108,
+        "exit_code": 0,
+        "command": [
+          "/root/code/heapdump-rs/var/perf-w3-6dabc78/heapdump",
+          "--catalog-dir",
+          "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/03-baseline/catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "import",
+          "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/03-baseline/private.hprof",
+          "--output",
+          "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/03-baseline/heap.heap",
+          "--name",
+          "paired"
+        ],
+        "observed_wall_seconds": 11.806928925012471,
+        "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/p1-ab-fe26294-20261212/03-baseline-import.stdout.log",
+        "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/p1-ab-fe26294-20261212/03-baseline-import.stderr.log"
+      },
+      "snapshot_bytes": 370559647,
+      "correctness": "pass",
+      "source_deleted": true,
+      "relocated_file": "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/03-baseline/independent/heap.heap",
+      "relocation": "MOVE unique snapshot after import; no duplicate artifact copy; all canonical final files retained"
+    },
+    {
+      "pair": 2,
+      "version": "baseline",
+      "operation": "import",
+      "metrics": {
+        "wall_seconds": 12.87,
+        "user_seconds": 3.55,
+        "system_seconds": 6.89,
+        "peak_rss_kib": 270224,
+        "exit_code": 0,
+        "command": [
+          "/root/code/heapdump-rs/var/perf-w3-6dabc78/heapdump",
+          "--catalog-dir",
+          "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/04-baseline/catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "import",
+          "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/04-baseline/private.hprof",
+          "--output",
+          "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/04-baseline/heap.heap",
+          "--name",
+          "paired"
+        ],
+        "observed_wall_seconds": 12.886786510993261,
+        "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/p1-ab-fe26294-20261212/04-baseline-import.stdout.log",
+        "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/p1-ab-fe26294-20261212/04-baseline-import.stderr.log"
+      },
+      "snapshot_bytes": 370559647,
+      "correctness": "pass",
+      "source_deleted": true,
+      "relocated_file": "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/04-baseline/independent/heap.heap",
+      "relocation": "MOVE unique snapshot after import; no duplicate artifact copy; all canonical final files retained"
+    },
+    {
+      "pair": 2,
+      "version": "candidate",
+      "operation": "import",
+      "metrics": {
+        "wall_seconds": 12.45,
+        "user_seconds": 3.79,
+        "system_seconds": 5.03,
+        "peak_rss_kib": 270196,
+        "exit_code": 0,
+        "command": [
+          "/root/code/heapdump-rs/var/perf-p1-fe26294/heapdump",
+          "--catalog-dir",
+          "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/05-candidate/catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "import",
+          "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/05-candidate/private.hprof",
+          "--output",
+          "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/05-candidate/heap.heap",
+          "--name",
+          "paired"
+        ],
+        "observed_wall_seconds": 12.484029357990948,
+        "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/p1-ab-fe26294-20261212/05-candidate-import.stdout.log",
+        "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/p1-ab-fe26294-20261212/05-candidate-import.stderr.log"
+      },
+      "snapshot_bytes": 370559647,
+      "correctness": "pass",
+      "source_deleted": true,
+      "relocated_file": "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212/05-candidate/independent/heap.heap",
+      "relocation": "MOVE unique snapshot after import; no duplicate artifact copy; all canonical final files retained"
+    }
+  ],
+  "distributions": {
+    "baseline": {
+      "import": {
+        "wall_seconds": {
+          "n": 3,
+          "median": 11.76,
+          "minimum": 7.57,
+          "maximum": 12.87
+        },
+        "observed_wall_seconds": {
+          "n": 3,
+          "median": 11.806928925012471,
+          "minimum": 7.58442629800993,
+          "maximum": 12.886786510993261
+        },
+        "user_seconds": {
+          "n": 3,
+          "median": 3.55,
+          "minimum": 3.34,
+          "maximum": 3.75
+        },
+        "system_seconds": {
+          "n": 3,
+          "median": 6.02,
+          "minimum": 3.72,
+          "maximum": 6.89
+        },
+        "peak_rss_kib": {
+          "n": 3,
+          "median": 270224,
+          "minimum": 270108,
+          "maximum": 270404
+        },
+        "snapshot_bytes": {
+          "n": 3,
+          "median": 370559647,
+          "minimum": 370559647,
+          "maximum": 370559647
+        }
+      }
+    },
+    "candidate": {
+      "import": {
+        "wall_seconds": {
+          "n": 3,
+          "median": 7.24,
+          "minimum": 6.33,
+          "maximum": 12.45
+        },
+        "observed_wall_seconds": {
+          "n": 3,
+          "median": 7.2602789160155226,
+          "minimum": 6.362743033008883,
+          "maximum": 12.484029357990948
+        },
+        "user_seconds": {
+          "n": 3,
+          "median": 3.51,
+          "minimum": 3.18,
+          "maximum": 3.79
+        },
+        "system_seconds": {
+          "n": 3,
+          "median": 3.42,
+          "minimum": 2.76,
+          "maximum": 5.03
+        },
+        "peak_rss_kib": {
+          "n": 3,
+          "median": 270152,
+          "minimum": 270092,
+          "maximum": 270196
+        },
+        "snapshot_bytes": {
+          "n": 3,
+          "median": 370559647,
+          "minimum": 370559647,
+          "maximum": 370559647
+        }
+      }
+    }
+  },
+  "paired_ratios": [
+    {
+      "operation": "import",
+      "pair": 0,
+      "baseline_over_candidate_wall": 1.0455801104972375
+    },
+    {
+      "operation": "import",
+      "pair": 1,
+      "baseline_over_candidate_wall": 1.85781990521327
+    },
+    {
+      "operation": "import",
+      "pair": 2,
+      "baseline_over_candidate_wall": 1.033734939759036
+    }
+  ],
+  "final_binary_sha256": {
+    "baseline": "701046f62e381bb75c6e68535146930d002c6b4b985e59c7f17d748787395ac7",
+    "candidate": "5b1d2d2905f1e38cdcd46e28bda90f6a35fa77672478c20eed1d05cb6468da7a"
+  },
+  "goals": "not automatically passed; approximate import/RSS budgets and fresh MAT ratio require separate interpretation",
+  "limitations": "three samples do not establish stable p95/statistical significance; shared-host/cache/order effects remain; no old historical MAT number is a fresh speedup control"
+}

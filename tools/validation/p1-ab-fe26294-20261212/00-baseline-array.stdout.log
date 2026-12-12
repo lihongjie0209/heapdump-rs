@@ -1,0 +1,1 @@
+{"code":"OK","data":{"items":[{"index":"0","type_name":"long","value":"-9223372036854775808"},{"index":"1","type_name":"long","value":"9007199254740993"},{"index":"2","type_name":"long","value":"9223372036854775807"},{"index":"3","type_name":"long","value":"0"}],"next_offset":null,"next_start":null,"snapshot_index":0,"total":"4","truncated":false},"message":"success"}

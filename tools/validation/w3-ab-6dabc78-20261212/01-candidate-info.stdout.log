@@ -1,0 +1,1 @@
+{"code":"OK","data":{"database_path":"/mnt/wsl-cache/heapdump-rs/benchmarks/w3-ab-6dabc78-20261212/01-candidate/independent/heap.heap","schema_version":1,"snapshot_count":1,"source_name":"private.hprof","source_sha256":"f33b9f07eae3da2d69d0c637fe7994c41630a138839f9d41c7620517253d7273","source_size":"71374818"},"message":"success"}

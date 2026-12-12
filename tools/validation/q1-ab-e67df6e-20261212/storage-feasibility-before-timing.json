@@ -1,0 +1,21 @@
+{
+  "recorded_at_utc": "2026-12-12T10:09:56Z",
+  "cache_disk": {
+    "total": 844368101376,
+    "used": 739343556608,
+    "free": 68479709184
+  },
+  "root_disk": {
+    "total": 527297863680,
+    "used": 508622798848,
+    "free": 13289578496
+  },
+  "expected_12_snapshot_bytes": 4446715848,
+  "planning_reserve_bytes": 6442450944,
+  "cache_st_dev": 2112,
+  "root_st_dev": 2096,
+  "cache_mount": "/dev/sde ext4   /mnt/wsl-cache\n",
+  "root_mount": "/dev/sdd ext4   /\n",
+  "rule": "Q1 reads SAME original root DB; W3/P1 BOTH arms source copies, catalogs, output/moved files on cache ext4. No causal absolute-time comparison across filesystems; no data deleted. No MAT or download or10GB extrapolation authorized.",
+  "loadavg": "33.36 40.17 30.38 38/2970 3659575\n"
+}

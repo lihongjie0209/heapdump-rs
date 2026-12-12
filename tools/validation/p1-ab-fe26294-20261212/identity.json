@@ -1,0 +1,63 @@
+{
+  "mode": "w1",
+  "binary_paths": {
+    "baseline": "/root/code/heapdump-rs/var/perf-w3-6dabc78/heapdump",
+    "candidate": "/root/code/heapdump-rs/var/perf-p1-fe26294/heapdump"
+  },
+  "expected_sha256": {
+    "baseline": "701046f62e381bb75c6e68535146930d002c6b4b985e59c7f17d748787395ac7",
+    "candidate": "5b1d2d2905f1e38cdcd46e28bda90f6a35fa77672478c20eed1d05cb6468da7a"
+  },
+  "baseline_source": "6dabc780c0bf2e8f5113b2d9248821ca5451b886",
+  "candidate_source": "fe262941c83b7c7ddc2764d321804d9950d40312",
+  "p0_query_tags": [
+    "null-count",
+    "long-max"
+  ],
+  "root_supplied_build_scope": "P1 incremental versus frozen W3; BOTH arms private HPROF/catalog/output/MOVE on cache ext4 /mnt/wsl-cache/heapdump-rs/benchmarks; samefs withinstage; do NOT pool priorW3 samples or compare historicalrootext4 causally; noMAT/no download/no10GB extrapolation; root supplied112tests/clippy/fmt",
+  "cpus": [
+    0,
+    1
+  ],
+  "order": [
+    [
+      0,
+      "baseline"
+    ],
+    [
+      0,
+      "candidate"
+    ],
+    [
+      1,
+      "candidate"
+    ],
+    [
+      1,
+      "baseline"
+    ],
+    [
+      2,
+      "baseline"
+    ],
+    [
+      2,
+      "candidate"
+    ]
+  ],
+  "input_path": "/tmp/heap-independent-validation-20261212/large.hprof",
+  "input_sha256": "f33b9f07eae3da2d69d0c637fe7994c41630a138839f9d41c7620517253d7273",
+  "database_path": "/tmp/heap-native-validation-6ef8d8a-20261212/02-large-0/independent-cwd/heap.heap",
+  "database_sha256": "90dcfff9343e233feea7516015c0c1c9e7f60fd5906214087f681a0ce5863765",
+  "accepted_signature_sha256": "b9cdbb0f35d9778561d947619040ce29f6cd3220d94d1d9ad27b21e4ecd67e5e",
+  "runner_sha256": "1a0ed5de1b92ac4602abef110402dc6ffda89b9a3217abc2215204e8c09e7dcf",
+  "protocol": "SHA-warmed inputs/binaries; sequential; no cache flush; no outlier removal; fresh process per command",
+  "meminfo": "MemTotal:       16208176 kB\nMemFree:          219532 kB\nMemAvailable:   11433216 kB\nBuffers:         1967584 kB\nCached:          8608120 kB\nSwapCached:        30504 kB\nActive:         10591672 kB\nInactive:        3577060 kB\nActive(anon):    1296972 kB\nInactive(anon):  2314024 kB\nActive(file):    9294700 kB\nInactive(file):  1263036 kB\nUnevictable:          80 kB\nMlocked:              80 kB\nSwapTotal:       4194304 kB\nSwapFree:         172844 kB\nDirty:            414336 kB\nWriteback:             0 kB\nAnonPages:       3566316 kB\nMapped:          1062388 kB\nShmem:             16240 kB\nKReclaimable:     903980 kB\nSlab:            1165072 kB\nSReclaimable:     903980 kB\nSUnreclaim:       261092 kB\nKernelStack:       46380 kB\nPageTables:        89656 kB\nSecPageTables:         0 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:    12298392 kB\nCommitted_AS:   34387264 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:       81536 kB\nVmallocChunk:          0 kB\nPercpu:            26880 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:         0 kB\nShmemHugePages:        0 kB\nShmemPmdMapped:        0 kB\nFileHugePages:      2048 kB\nFilePmdMapped:         0 kB\nBalloon:               0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\nDirectMap4k:      142336 kB\nDirectMap2M:    15415296 kB\nDirectMap1G:     9437184 kB\n",
+  "loadavg": "29.98 33.98 30.57 20/2880 3691152\n",
+  "disk": {
+    "total": 844368101376,
+    "used": 742846558208,
+    "free": 64976707584
+  },
+  "goals": "Import around3s/RSS around300MiB and future fresh MAT2-3x are targets, not assumed outcomes; P0 tests queries only"
+}

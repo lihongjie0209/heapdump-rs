@@ -1,0 +1,5 @@
+{
+  "free_bytes": 67450843136,
+  "reserved_needed_bytes": 2466286880,
+  "protocol": "MOVE one canonical snapshot; retain all six; reserve remaining files, source and512MiB headroom"
+}

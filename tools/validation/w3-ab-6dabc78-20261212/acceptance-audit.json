@@ -1,0 +1,15 @@
+{
+  "recorded_at_utc": "2026-12-12T10:26:34Z",
+  "actual_samples": 6,
+  "exact_outputs_or_core_signatures": "all pass",
+  "binary_and_shared_db_hashes": "unchanged at driver completion",
+  "all_samples_retained": true,
+  "import_artifact_device": "cache ext4 for both arms",
+  "storage_change_disclosed": true,
+  "no_mat": true,
+  "no_ssh": true,
+  "no_download": true,
+  "no_10gb_extrapolation": true,
+  "local_cpu_released": true,
+  "remote_owner": "parser agent, separate tools/remote-validation; no duplicate workload"
+}

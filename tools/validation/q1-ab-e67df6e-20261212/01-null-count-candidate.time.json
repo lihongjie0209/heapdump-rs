@@ -1,0 +1,22 @@
+{
+  "wall_seconds": 4.4,
+  "user_seconds": 2.69,
+  "system_seconds": 0.92,
+  "peak_rss_kib": 7432,
+  "exit_code": 0,
+  "command": [
+    "/root/code/heapdump-rs/var/perf-q1-e67df6e/heapdump",
+    "--catalog-dir",
+    "/mnt/wsl-cache/heapdump-rs/benchmarks/q1-ab-e67df6e-20261212/01-null-count-candidate-catalog",
+    "--format",
+    "json",
+    "--quiet",
+    "query",
+    "/tmp/heap-native-validation-6ef8d8a-20261212/02-large-0/independent-cwd/heap.heap",
+    "--oql",
+    "SELECT count(*) AS value FROM ScaleFixture$Node n WHERE n.payload = null"
+  ],
+  "observed_wall_seconds": 4.439145447977353,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/q1-ab-e67df6e-20261212/01-null-count-candidate.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/q1-ab-e67df6e-20261212/01-null-count-candidate.stderr.log"
+}

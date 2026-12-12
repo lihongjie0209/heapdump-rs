@@ -1,0 +1,11 @@
+{
+  "released": true,
+  "p1_all_six_complete": true,
+  "p1_exact_cores": "6/6 PASS",
+  "completed_at_utc": "2026-12-12T10:17:04Z",
+  "no_more_local_heavy": true,
+  "root_may_copy_remote_inputs_now": true,
+  "do_not_wait_for_report_or_git": true,
+  "remote_timing_started_by_validation": false,
+  "parent_prompt_delivery": "HERDR agent prompt blocked by pending UI question; no question answered or UI control attempted"
+}

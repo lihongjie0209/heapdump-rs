@@ -1,0 +1,12 @@
+{
+  "recorded_at_utc": "2026-12-12T10:16:50Z",
+  "storage": "/dev/sde cache ext4 for BOTH baseline W3 and candidate P1 source copies/catalogs/output/MOVE files",
+  "work_dir": "/mnt/wsl-cache/heapdump-rs/benchmarks/p1-ab-fe26294-20261212",
+  "disk": {
+    "total": 844368101376,
+    "used": 746242850816,
+    "free": 61580414976
+  },
+  "historical_root_ext4": "different filesystem, no causal absolute wall comparison",
+  "migration_steering": "Finish authorized six, no further localheavy; remote results separately identified, no downloads/10GB extrapolation"
+}
