@@ -127,7 +127,7 @@ fn import_reopen_query_arrays_without_source_or_runtime_environment() {
     assert_eq!(imported["reused"], false);
     let native_path = imported["dump"]["database_path"].as_str().unwrap();
     assert!(native_path.ends_with(".heap"));
-    assert_eq!(&fs::read(native_path).unwrap()[..8], b"RHEAP001");
+    assert_eq!(&fs::read(native_path).unwrap()[..8], b"RHEAP002");
     let listed = h.ok(&["list"]);
     assert_eq!(listed["items"].as_array().unwrap().len(), 1);
     fs::remove_file(&h.source).unwrap();
@@ -274,6 +274,46 @@ fn several_field_projections_keep_object_identity_across_reference_cycles() {
             {"value":"42","child":"7","cycle":"42"},
         ])
     );
+}
+
+#[test]
+fn indexed_class_scan_matches_table_filter_and_preserves_relative_pages() {
+    let h = Harness::new();
+    h.import();
+    fs::remove_file(&h.source).unwrap();
+    let indexed = h.ok(&[
+        "query",
+        "prod",
+        "--oql",
+        "SELECT n.@objectAddress AS address FROM example.Node n",
+    ]);
+    let scanned = h.ok(&[
+        "query",
+        "prod",
+        "--sql",
+        "SELECT id AS address FROM objects WHERE class_name = 'example.Node'",
+    ]);
+    assert_eq!(indexed["items"], scanned["items"]);
+    assert_eq!(
+        indexed["items"],
+        serde_json::json!([
+        {"address": NODE.to_string()}, {"address": CHILD.to_string()}])
+    );
+    let page = h.ok(&[
+        "query",
+        "prod",
+        "--oql",
+        "SELECT n.@objectAddress AS address FROM example.Node n",
+        "--limit",
+        "1",
+        "--offset",
+        "1",
+    ]);
+    assert_eq!(
+        page["items"],
+        serde_json::json!([{"address": CHILD.to_string()}])
+    );
+    assert_eq!(page["truncated"], false);
 }
 
 #[test]

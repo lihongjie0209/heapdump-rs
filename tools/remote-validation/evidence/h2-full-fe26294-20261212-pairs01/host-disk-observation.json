@@ -1,0 +1,18 @@
+{
+  "recorded_utc": "2026-12-12T11:06:34.825125+00:00",
+  "source": "root read-only home-windows PowerShell observations after benchmark Errno30",
+  "windows_volume_free_bytes": {
+    "C": 509054472192,
+    "D": 6107136,
+    "E": 458892673024
+  },
+  "ubuntu_distribution": "Ubuntu-24.04",
+  "ubuntu_base_path": "D:\\WSL\\Ubuntu-24.04",
+  "vhd_path": "D:\\WSL\\Ubuntu-24.04\\ext4.vhdx",
+  "vhd_file_length": 685007437824,
+  "vhd_virtual_capacity": 1099511627776,
+  "vhd_attached": false,
+  "wsl_state": "Ubuntu-24.04 Stopped; NixOS Stopped; Jenkins-Worker Running",
+  "interpretation": "Host D: exhausted despite guest ext4 free capacity. Kernel/filesystem integrity not independently inspected; no claim of confirmed corruption.",
+  "actions": "All remote operations stopped by user. No reboot, repair, remount, deletion or new benchmark. User will recover and notify root."
+}

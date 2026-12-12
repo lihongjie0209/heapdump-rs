@@ -263,6 +263,48 @@ impl NativeSource<'_> {
         }
         Ok(selected)
     }
+
+    fn scan_class(&self, class: u64) -> std::result::Result<RowStream<'_>, ExecutionError> {
+        let count = self.view.class_object_count(class).map_err(source_error)?;
+        let mut start = 0;
+        let mut chunk = Vec::<u32>::new().into_iter();
+        let mut finished = false;
+        Ok(Box::new(std::iter::from_fn(move || {
+            if finished {
+                return None;
+            }
+            if let Err(error) = self.check_cancelled() {
+                finished = true;
+                return Some(Err(error));
+            }
+            loop {
+                if let Some(id) = chunk.next() {
+                    return Some(self.object_row(id, true));
+                }
+                if start >= count {
+                    finished = true;
+                    return None;
+                }
+                // Small pages keep validated object records in the reader cache.
+                match self.view.class_objects(class, start, 128) {
+                    Ok(page) if !page.is_empty() => {
+                        start += page.len() as u64;
+                        chunk = page.into_iter();
+                    }
+                    Ok(_) => {
+                        finished = true;
+                        return Some(Err(source_error(
+                            "class index ended before its declared count",
+                        )));
+                    }
+                    Err(error) => {
+                        finished = true;
+                        return Some(Err(source_error(error)));
+                    }
+                }
+            }
+        })))
+    }
 }
 
 impl QuerySource for NativeSource<'_> {
@@ -299,6 +341,11 @@ impl QuerySource for NativeSource<'_> {
                 let ids = self.class_ids(pattern, *regex, *include_subclasses)?;
                 if ids.is_empty() {
                     return Ok(Box::new(std::iter::empty()));
+                }
+                if ids.len() == 1
+                    && let Some(&class) = ids.first()
+                {
+                    return self.scan_class(class);
                 }
                 Ok(Box::new((0..self.view.object_count()).filter_map(
                     move |id| {
