@@ -1,0 +1,74 @@
+{
+  "sampled_period_ns": 3737373700,
+  "samples": 370,
+  "lost_samples": 0,
+  "note": "inclusive categories overlap; not wall time, one 99Hz profile",
+  "inclusive_union_percent": {
+    "snapshot_read": 43.78378378378378,
+    "field_read": 48.108108108108105,
+    "numeric_any": 13.783783783783784,
+    "numeric_parse": 10.54054054054054
+  },
+  "top_self": [
+    {
+      "symbol": "_copy_to_iter",
+      "percent": 10.0
+    },
+    {
+      "symbol": "heap_query_exec::execute::Engine<S>::eval",
+      "percent": 8.108108108108109
+    },
+    {
+      "symbol": "_ZN13heap_snapshot6reader12SnapshotFile12read_at_into17ha5c554f9679cae5bE.llvm.17592584812855720106",
+      "percent": 7.027027027027027
+    },
+    {
+      "symbol": "<heap_cli::backend::query::NativeSource as heap_query_exec::api::QuerySource>::property",
+      "percent": 5.945945945945946
+    },
+    {
+      "symbol": "__memset_avx2_unaligned_erms",
+      "percent": 4.864864864864865
+    },
+    {
+      "symbol": "num_bigint::biguint::convert::from_radix_digits_be",
+      "percent": 2.972972972972973
+    },
+    {
+      "symbol": "__memcpy_avx_unaligned_erms",
+      "percent": 2.7027027027027026
+    },
+    {
+      "symbol": "heap_parser::compact::read_field_scalar",
+      "percent": 2.4324324324324325
+    },
+    {
+      "symbol": "num_bigint::biguint::convert::<impl num_traits::Num for num_bigint::biguint::BigUint>::from_str_radix",
+      "percent": 2.4324324324324325
+    },
+    {
+      "symbol": "__log2_fma",
+      "percent": 2.1621621621621623
+    },
+    {
+      "symbol": "do_syscall_64",
+      "percent": 1.8918918918918919
+    },
+    {
+      "symbol": "copy_page_to_iter",
+      "percent": 1.6216216216216217
+    },
+    {
+      "symbol": "heap_parser::compact::validated_fields",
+      "percent": 1.6216216216216217
+    },
+    {
+      "symbol": "alloc::collections::btree::map::BTreeMap<K,V,A>::get",
+      "percent": 1.6216216216216217
+    },
+    {
+      "symbol": "_ZN10num_bigint7biguint8division11div_rem_cow17ha8cf2239a169bdefE.llvm.10546039588704725287",
+      "percent": 1.6216216216216217
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "README.md": {
+    "bytes": 952,
+    "sha256": "3e30e5f09c9fc60f560627dd417b4772d476872fa49e812ef607c534feb7ba2d"
+  },
+  "flamegraph-revision.txt": {
+    "bytes": 152,
+    "sha256": "ac5396acfb1afbf96b8e4fdd575e3e2e01a0a38b3acbc9f3d22657241d86f520"
+  },
+  "perf-self.txt": {
+    "bytes": 3721,
+    "sha256": "ce2992d732cba2dff788a8fe1097a66c6e24b68f26c0df6386f9943f29601fc4"
+  },
+  "raw/00-a.memory.jsonl": {
+    "bytes": 829,
+    "sha256": "a776ae2c9290c50a5e722877dbdcfcce606d5c12e30317ff53b9b7f84fba371e"
+  },
+  "raw/00-a.perf.data": {
+    "bytes": 3179276,
+    "sha256": "cf6cbc48512ba8e43e372d6882323fa6b2a557ebf785224db303b1514e6362a2"
+  },
+  "raw/00-a.stderr.txt": {
+    "bytes": 207,
+    "sha256": "b0a006c94e2596976079a00827b0abd515ab7a4dfe314daa54eb863850aeb654"
+  },
+  "raw/00-a.stdout.json": {
+    "bytes": 190,
+    "sha256": "ce5d4a2a6ddb1a29dfadf6f0b52969d167099399502b7467033491e94dc4cbd5"
+  },
+  "raw/00-a.time.json": {
+    "bytes": 85,
+    "sha256": "f41ca32f808ca9490ce32b1ce051fb07fbcc941f6ba02652965b57e89640cbe3"
+  },
+  "raw/commands.json": {
+    "bytes": 1866,
+    "sha256": "763c817b5b08c6411e8eb6a266dbd6533bf52b224e111bd149d9cfe8a98e3d6c"
+  },
+  "raw/database-hashes.json": {
+    "bytes": 385,
+    "sha256": "c7a73e86e9f40cc41a3a59cf138d02feb22923144c1e5b2e3fd869f7434db2ba"
+  },
+  "raw/flamegraph.svg": {
+    "bytes": 67583,
+    "sha256": "9dc4431af3ade387a73f67d82618c296ce6e669bd1373b1a756244b12456a67f"
+  },
+  "raw/identity.json": {
+    "bytes": 1213,
+    "sha256": "8f1092269cf340581be598f1ef2db3f50045a737637610941fa541cd35e052b5"
+  },
+  "raw/pair0-gate.json": {
+    "bytes": 24,
+    "sha256": "99388c17936ded344bc6626b4ceb3a0efc6e6eb34b951a0dec57ae2ca51f1086"
+  },
+  "raw/samples.json": {
+    "bytes": 438,
+    "sha256": "ad8b4ec51a8d4785f6da7a4f7d2132ac0a31569241bc092c9b1db7005f05b71d"
+  },
+  "raw/stacks.folded": {
+    "bytes": 98061,
+    "sha256": "44be987c0f7f0e337099dae0d99e309b14b37089f5afed4cb924f6e4fbc69d82"
+  },
+  "raw/status.json": {
+    "bytes": 129,
+    "sha256": "0f98c9dc35d6b729a3d2d4754f56e54a6c2133d11ca238e22aa894cb70755b7f"
+  },
+  "remote-sha256.json": {
+    "bytes": 1152,
+    "sha256": "768714e857e4388104c067008325f92305ee31f4422535619510faac1c2ac67b"
+  },
+  "runner.py": {
+    "bytes": 8100,
+    "sha256": "33856db4878ce2efa665a3655eb5e1e99ea72145e7b8c53624fe0adf8fb56435"
+  },
+  "scripts.sha256": {
+    "bytes": 278,
+    "sha256": "4a023dbc55f40b2ece92db2beac7b15eeaad50ff5090d708c248e45a04eaeafd"
+  },
+  "summary.json": {
+    "bytes": 2086,
+    "sha256": "e39650ea1aac7bae7534982438df3b373ffbf74b978727d296067ca3817be286"
+  }
+}

@@ -120,3 +120,10 @@ separation, relative total-window pagination, streaming aggregates with a one-ro
 buffer limit, grouped/distinct ordered output, bounded top-K and lazy wildcard,
 NULLS LAST in both directions, delegated field chains, incomplete display rejection,
 scan/memory/output/group/row budgets, cancellation and unsupported numeric policies.
+
+Numeric literals are converted lazily and retained only inside one execution.
+Integer and Decimal caches use separate original-text keys and preserve exact
+values/types. Entries, text and scalar storage are conservatively charged to
+max_memory_bytes; a small budget may reject earlier due to this retained state.
+Untaken short-circuit branches are not parsed; cancellation remains checked.
+This is not general constant folding or cross-query/object-field caching.

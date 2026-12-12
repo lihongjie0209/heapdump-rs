@@ -2,11 +2,20 @@ import contextlib
 import io
 import unittest
 import typed_field_ab as typed
+import numeric_literal_ab as numeric
 import writer_columns_ab as writer
 
 GIB=1024**3
 
 class ContinuedProtocols(unittest.TestCase):
+    def test_numeric_cache_protocol_pins_previous_product_and_complete_scan(self):
+        self.assertEqual(numeric.BASELINE_SHA, 'baeb6ea1151f42c3002b4a78f5d118731be25274d42e45141b943885624ef7da')
+        self.assertEqual(numeric.WINDOW, 'root-h2-numeric-literal-ab-20261213-19')
+        value = dict(items=[dict(numeric.GOLDEN_ITEM)], scanned_rows='6266176', next_cursor=None, next_offset=None, truncated=False)
+        self.assertEqual(numeric.validate_result(value), value)
+        with self.assertRaises(RuntimeError): numeric.validate_result(value | dict(truncated=True))
+        with self.assertRaises(RuntimeError): numeric.validate_result(value | dict(items=[dict(address='12885736432', value='9223372036854775806')]))
+
     def test_typed_frozen_baseline_and_complete_long(self):
         self.assertEqual(typed.BASELINE_SHA,'7394c0698ebd38ec031b28e6b2a02fbd1a840b3ed8c850240aa86ff71a0641bf')
         value=dict(items=[dict(typed.GOLDEN_ITEM)],scanned_rows='6266176',next_cursor=None,next_offset=None,truncated=False)

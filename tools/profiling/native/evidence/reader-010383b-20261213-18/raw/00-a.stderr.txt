@@ -1,0 +1,2 @@
+[ perf record: Woken up 6 times to write data ]
+[ perf record: Captured and wrote 3.002 MB /root/heapdump-rs-validation/20261212/evidence/h2-reader-profile-010383b-20261213-18/00-a.perf.data (370 samples) ]

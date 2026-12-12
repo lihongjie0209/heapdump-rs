@@ -1,0 +1,45 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 370  of event 'cpu-clock'
+# Event count (approx.): 3737373700
+#
+# Overhead  Command          Shared Object                    Symbol                                                                                                            
+# ........  ...............  ...............................  ..................................................................................................................
+#
+    10.00%  heapdump-writer  [kernel.kallsyms]                [k] _copy_to_iter
+     8.11%  heapdump-writer  heapdump-writer-columns-010383b  [.] heap_query_exec::execute::Engine<S>::eval
+     7.03%  heapdump-writer  heapdump-writer-columns-010383b  [.] _ZN13heap_snapshot6reader12SnapshotFile12read_at_into17ha5c554f9679cae5bE.llvm.17592584812855720106
+     5.95%  heapdump-writer  heapdump-writer-columns-010383b  [.] <heap_cli::backend::query::NativeSource as heap_query_exec::api::QuerySource>::property
+     4.86%  heapdump-writer  libc.so.6                        [.] __memset_avx2_unaligned_erms
+     2.97%  heapdump-writer  heapdump-writer-columns-010383b  [.] num_bigint::biguint::convert::from_radix_digits_be
+     2.70%  heapdump-writer  libc.so.6                        [.] __memmove_avx_unaligned_erms
+     2.43%  heapdump-writer  heapdump-writer-columns-010383b  [.] heap_parser::compact::read_field_scalar
+     2.43%  heapdump-writer  heapdump-writer-columns-010383b  [.] num_bigint::biguint::convert::<impl num_traits::Num for num_bigint::biguint::BigUint>::from_str_radix
+     2.16%  heapdump-writer  libm.so.6                        [.] __log2_fma
+     1.89%  heapdump-writer  [kernel.kallsyms]                [k] do_syscall_64
+     1.62%  heapdump-writer  [kernel.kallsyms]                [k] copy_page_to_iter
+     1.62%  heapdump-writer  heapdump-writer-columns-010383b  [.] _ZN10num_bigint7biguint8division11div_rem_cow17ha8cf2239a169bdefE.llvm.10546039588704725287
+     1.62%  heapdump-writer  heapdump-writer-columns-010383b  [.] alloc::collections::btree::map::BTreeMap<K,V,A>::get
+     1.62%  heapdump-writer  heapdump-writer-columns-010383b  [.] heap_parser::compact::validated_fields
+     1.35%  heapdump-writer  [kernel.kallsyms]                [k] filemap_get_read_batch
+     1.35%  heapdump-writer  heapdump-writer-columns-010383b  [.] heap_parser::reader::Reader<R>::u32
+     1.35%  heapdump-writer  heapdump-writer-columns-010383b  [.] heap_query_exec::execute::execute
+     1.35%  heapdump-writer  libc.so.6                        [.] _int_free
+     1.35%  heapdump-writer  libc.so.6                        [.] _int_malloc
+     1.35%  heapdump-writer  libc.so.6                        [.] malloc
+     1.08%  heapdump-writer  heapdump-writer-columns-010383b  [.] heap_parser::compact::lazy_capacity
+     1.08%  heapdump-writer  heapdump-writer-columns-010383b  [.] heap_parser::compact::read_field_machine
+     1.08%  heapdump-writer  heapdump-writer-columns-010383b  [.] heap_query_exec::execute::boolean
+     1.08%  heapdump-writer  heapdump-writer-columns-010383b  [.] heap_query_exec::numeric::compare
+     1.08%  heapdump-writer  heapdump-writer-columns-010383b  [.] heap_query_exec::numeric::integer
+     1.08%  heapdump-writer  heapdump-writer-columns-010383b  [.] heap_snapshot::format::decode_object
+     1.08%  heapdump-writer  heapdump-writer-columns-010383b  [.] heap_snapshot::reader::ObjectHandle::field_scalar
+     1.08%  heapdump-writer  heapdump-writer-columns-010383b  [.] num_bigint::bigint::division::<impl core::ops::arith::Div for num_bigint::bigint::BigInt>::div
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

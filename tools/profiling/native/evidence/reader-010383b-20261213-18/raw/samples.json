@@ -1,0 +1,24 @@
+[
+  {
+    "pair": 0,
+    "arm": "a",
+    "metrics": {
+      "wall_seconds": 4.23,
+      "user_seconds": 2.84,
+      "system_seconds": 1.26,
+      "peak_rss_kib": 16064
+    },
+    "result": {
+      "items": [
+        {
+          "address": "12885736432",
+          "value": "9223372036854775807"
+        }
+      ],
+      "next_cursor": null,
+      "next_offset": null,
+      "scanned_rows": "6266176",
+      "truncated": false
+    }
+  }
+]

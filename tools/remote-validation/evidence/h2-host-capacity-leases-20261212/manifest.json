@@ -68,5 +68,20 @@
     "bytes": 7911,
     "sha256": "69d248b88caf5752c77d61e18fe5ff7030b79ca539747f012cd7cd0c9b196524",
     "records": 18
+  },
+  "root-h2-inline-buffer-ab-20261212-17.jsonl": {
+    "bytes": 7434,
+    "sha256": "b0da5566ee8d436a3afe8c5faca2e735efef7256ebde6b258c3384eea89086a9",
+    "records": 17
+  },
+  "root-h2-reader-profile-20261213-18.jsonl": {
+    "bytes": 6934,
+    "sha256": "0390541bd139390bcf9edadd5da77e3b4e26513275bf693fb8304e88156896fb",
+    "records": 16
+  },
+  "root-h2-numeric-literal-ab-20261213-19.jsonl": {
+    "bytes": 7063,
+    "sha256": "1bbddc341acefcb6e4ec270d2d2064173a06b4d4fe85430e6f32d36bac2cb24a",
+    "records": 16
   }
 }

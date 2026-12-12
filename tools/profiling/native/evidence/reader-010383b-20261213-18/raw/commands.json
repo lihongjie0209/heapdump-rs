@@ -1,0 +1,63 @@
+[
+  {
+    "tag": "00-a",
+    "argv": [
+      "/usr/bin/time",
+      "-f",
+      "{\"wall_seconds\":%e,\"user_seconds\":%U,\"system_seconds\":%S,\"peak_rss_kib\":%M}",
+      "-o",
+      "/root/heapdump-rs-validation/20261212/evidence/h2-reader-profile-010383b-20261213-18/00-a.time.json",
+      "/usr/bin/taskset",
+      "-c",
+      "0,1",
+      "/usr/lib/linux-tools/6.8.0-155-generic/perf",
+      "record",
+      "-F",
+      "99",
+      "-e",
+      "cpu-clock",
+      "--call-graph",
+      "dwarf,8192",
+      "-m",
+      "256",
+      "-o",
+      "/root/heapdump-rs-validation/20261212/evidence/h2-reader-profile-010383b-20261213-18/00-a.perf.data",
+      "--",
+      "/root/heapdump-rs-validation/20261212/bin/heapdump-writer-columns-010383b",
+      "--catalog-dir",
+      "/root/heapdump-rs-validation/20261212/runs/h2-reader-profile-010383b-20261213-18/00-a/empty-catalog",
+      "--format",
+      "json",
+      "--quiet",
+      "query",
+      "/root/heapdump-rs-validation/20261212/runs/h2-p2-ab-3c88be6-20261212-05/00-b/independent/heap.native",
+      "--oql",
+      "SELECT v.@objectAddress AS address, v.value AS value FROM org.h2.value.ValueBigint v WHERE v.value = 9223372036854775807L",
+      "--limit",
+      "1000",
+      "--offset",
+      "0"
+    ],
+    "cwd": "/root/heapdump-rs-validation/20261212/runs/h2-reader-profile-010383b-20261213-18/00-a",
+    "environment": {
+      "HOME": "/root",
+      "USER": "root",
+      "LOGNAME": "root",
+      "PATH": "/nonexistent",
+      "JAVA_HOME": "/nonexistent",
+      "LD_LIBRARY_PATH": "",
+      "LC_ALL": "C",
+      "LANG": "C",
+      "TZ": "UTC"
+    },
+    "utc_start": "2026-12-12T16:01:13Z",
+    "exit_code": 0,
+    "observed_wall_seconds": 4.504785974000697,
+    "metrics": {
+      "wall_seconds": 4.23,
+      "user_seconds": 2.84,
+      "system_seconds": 1.26,
+      "peak_rss_kib": 16064
+    }
+  }
+]

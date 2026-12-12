@@ -6,6 +6,10 @@
 
 原生实现闭环及标签修复已在 `6ef8d8a` 集成，105项工作区测试通过，五次独立真实规模导入/精确签名验收完成。导入和内存改善、通用字段查询退化，见[NATIVE_PERFORMANCE_REPORT.md](NATIVE_PERFORMANCE_REPORT.md)。按用户最新要求不做旧格式兼容；DuckDB已退出当前工作区、依赖与CI。
 
+## 最新查询优化已完成（2026-12-13）
+
+837c78d按执行实例惰性缓存精确数字常量，缓存计入内存预算，短路/错误/取消及精确整数语义保留。基线010383b火焰图发现重复文本解析；同库三对完整类查询3.59→2.99秒、user2.60→1.98，六次data/七次whole-SHA通过。无收益的栈缓冲11929d2已撤回，负面实验保留。152测试/9QA通过，无新MAT或10GB完整导入测量。见[NUMERIC_LITERAL_OPTIMIZATION_REPORT.md](NUMERIC_LITERAL_OPTIMIZATION_REPORT.md)。
+
 ## 追加优化已完成
 
 用户继续授权后，在新HERDR perf-memory-next/wCE与perf-speed-next/wCF分别实现writer图列延迟构建和typed字段直接读取。最终组合010383b，150测试/9QA通过；查询单项3.89→3.52秒，242MB完整导入RSS120.625→108.824MiB，导入wall1.26→1.27秒未提速。所有新旧样本保留，10GB完整导入及新版MAT对照仍未测。完整计划和证据见[CONTINUED_OPTIMIZATION_PLAN.md](CONTINUED_OPTIMIZATION_PLAN.md)与[CONTINUED_OPTIMIZATION_REPORT.md](CONTINUED_OPTIMIZATION_REPORT.md)。以下为前轮历史。

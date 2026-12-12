@@ -1,0 +1,1 @@
+Copied remote tools have no .git directory. Existing provenance is tools/profiling/native/THIRD_PARTY.md; actual script SHA recorded in scripts.sha256.

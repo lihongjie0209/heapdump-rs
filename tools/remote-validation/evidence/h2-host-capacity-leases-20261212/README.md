@@ -7,3 +7,5 @@ Additional complete logs07(Q3 query),08(M1 small imports),09(Q4 query),10(M1 n1 
 Complete dual-agent optimization logs11(integer query),12(read-only parser-stage),13(opaque row query),14(full pilot import) are added without editing old logs. Budgets0/0/0/5GiB, runtime80GiB. All controllers stopped normally after successful child completion. No MAT or concurrent engine heavy workload. Final shutdown free0 sentinels are not disk observations.
 
 Continued windows15(typed fields, planned0) and16(writer columns, planned3) are archived complete. Window16 startup83GiB/runtime80GiB; measured six known415906944B files plus small logs below3GiB. No previous log was edited and no old snapshot deleted. Controllers62511/31229 ended normally after runner16101/81357 exit0. Stop/free0 final records remain shutdown sentinels.
+
+Windows17/18/19 archive inline trial, baseline CPU profile and numeric-literal A/B. Planned-write0/read-only DB; same80GiB physical floor. Each controller exited after done sentinel; final stop/free_bytes0 is a shutdown marker, not a measured disk-full event. All earlier logs/hashes unchanged.

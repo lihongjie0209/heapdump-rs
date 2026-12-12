@@ -1,0 +1,150 @@
+{
+  "README.md": {
+    "bytes": 1049,
+    "sha256": "4dc7f5ce72564ea73cb7795b9690200631ddcce814adc9180fb75155ad51103b"
+  },
+  "final-binaries.sha256": {
+    "bytes": 281,
+    "sha256": "9c6d3eaa0ac54e101f870e9013a1c741a116b121e3ace44a4453a78f5214ba25"
+  },
+  "raw/00-a.memory.jsonl": {
+    "bytes": 747,
+    "sha256": "bfd30539a7d5f73fe2af8ff2a406a68357722015e498d84562d6d03115969425"
+  },
+  "raw/00-a.stderr.txt": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "raw/00-a.stdout.json": {
+    "bytes": 190,
+    "sha256": "ce5d4a2a6ddb1a29dfadf6f0b52969d167099399502b7467033491e94dc4cbd5"
+  },
+  "raw/00-a.time.json": {
+    "bytes": 85,
+    "sha256": "8d400c3048d9ad6dfa8f469da905cb34f45420f82229531075c88905676aede4"
+  },
+  "raw/00-b.memory.jsonl": {
+    "bytes": 663,
+    "sha256": "9011c150578965488d9ef70d491b8067bb08ff756b5aa807760820a0179ec62c"
+  },
+  "raw/00-b.stderr.txt": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "raw/00-b.stdout.json": {
+    "bytes": 190,
+    "sha256": "ce5d4a2a6ddb1a29dfadf6f0b52969d167099399502b7467033491e94dc4cbd5"
+  },
+  "raw/00-b.time.json": {
+    "bytes": 85,
+    "sha256": "4d11928e0d3726b646ea2a1db3f50a2c7da9418e51202c9af6ebcf1a9bc84c9e"
+  },
+  "raw/01-a.memory.jsonl": {
+    "bytes": 746,
+    "sha256": "c5b7fc70a9afc4cefdd63f673b1f7369d85c56f817a41717ee3df3aad751d0f2"
+  },
+  "raw/01-a.stderr.txt": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "raw/01-a.stdout.json": {
+    "bytes": 190,
+    "sha256": "ce5d4a2a6ddb1a29dfadf6f0b52969d167099399502b7467033491e94dc4cbd5"
+  },
+  "raw/01-a.time.json": {
+    "bytes": 85,
+    "sha256": "1f6e402f91bde65bb7898c8cd385cca10f8962d5e77c3b152f934d8a3c74eb33"
+  },
+  "raw/01-b.memory.jsonl": {
+    "bytes": 581,
+    "sha256": "c4bd4151ea649636cd9b851eda869f17bc0552c375599ab16a4fe92d84eb854e"
+  },
+  "raw/01-b.stderr.txt": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "raw/01-b.stdout.json": {
+    "bytes": 190,
+    "sha256": "ce5d4a2a6ddb1a29dfadf6f0b52969d167099399502b7467033491e94dc4cbd5"
+  },
+  "raw/01-b.time.json": {
+    "bytes": 85,
+    "sha256": "83987027206260a51cc08dd0cfc3394d3589226985493bfa47272572b3ba54b1"
+  },
+  "raw/02-a.memory.jsonl": {
+    "bytes": 747,
+    "sha256": "62b0ead01969b2053701c4c84d1acfe93bd61ace90b7299937df99901ff5602c"
+  },
+  "raw/02-a.stderr.txt": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "raw/02-a.stdout.json": {
+    "bytes": 190,
+    "sha256": "ce5d4a2a6ddb1a29dfadf6f0b52969d167099399502b7467033491e94dc4cbd5"
+  },
+  "raw/02-a.time.json": {
+    "bytes": 85,
+    "sha256": "8e3ddbe4b3d9813c0d60a00c9708955fdaf0f030c587226a8adc6a76397e4ba6"
+  },
+  "raw/02-b.memory.jsonl": {
+    "bytes": 581,
+    "sha256": "bc73292f56654a725b2d1054e3cd0fd374d4e7205649bf006852e49bca5a280d"
+  },
+  "raw/02-b.stderr.txt": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "raw/02-b.stdout.json": {
+    "bytes": 190,
+    "sha256": "ce5d4a2a6ddb1a29dfadf6f0b52969d167099399502b7467033491e94dc4cbd5"
+  },
+  "raw/02-b.time.json": {
+    "bytes": 85,
+    "sha256": "ec42cb1a16cafb4718ee4325dee82a625782e7c565462b5b335851b07d096b6a"
+  },
+  "raw/commands.json": {
+    "bytes": 9256,
+    "sha256": "dad28dbfee20e4fb721cd3e5deb210cce2985dd5f2119dbd76c182da112f1c09"
+  },
+  "raw/database-hashes.json": {
+    "bytes": 1338,
+    "sha256": "e5f7fb93ffa2b67def0fe6bf2cfb9f22dbe2fbfe8bc47fd400abcc187fbdc147"
+  },
+  "raw/identity.json": {
+    "bytes": 1218,
+    "sha256": "aa4f95fe441096effa1e9373ee29f4d5b84fab6d83e6195544c96769cbb9547e"
+  },
+  "raw/pair0-gate.json": {
+    "bytes": 24,
+    "sha256": "99388c17936ded344bc6626b4ceb3a0efc6e6eb34b951a0dec57ae2ca51f1086"
+  },
+  "raw/pair1-gate.json": {
+    "bytes": 24,
+    "sha256": "99388c17936ded344bc6626b4ceb3a0efc6e6eb34b951a0dec57ae2ca51f1086"
+  },
+  "raw/pair2-gate.json": {
+    "bytes": 24,
+    "sha256": "99388c17936ded344bc6626b4ceb3a0efc6e6eb34b951a0dec57ae2ca51f1086"
+  },
+  "raw/samples.json": {
+    "bytes": 2610,
+    "sha256": "58673d9ccecd7367452e1e4f247103fdef12fad82b47cf0dcf0c40730ac444cb"
+  },
+  "raw/status.json": {
+    "bytes": 125,
+    "sha256": "c19a6a63d24e73dc5bf4b79025c2c5fdda4fa5749f128ff74d3121d1ccecf786"
+  },
+  "remote-sha256.json": {
+    "bytes": 2857,
+    "sha256": "9e21b9a44d4dad06c68c7a0d30f4f85f8e6877350ad2b026f009815b526bbc08"
+  },
+  "runner.py": {
+    "bytes": 7982,
+    "sha256": "d881e9ac005b97143b04103850f3bc2bb08baef58c92059111d7dcae8b000a4f"
+  },
+  "summary.json": {
+    "bytes": 3235,
+    "sha256": "65ff1f309a4ad04a5ea12fc0a0009914cb83ce83fe0eba474550f21de1ff398c"
+  }
+}

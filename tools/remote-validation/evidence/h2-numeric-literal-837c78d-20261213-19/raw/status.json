@@ -1,0 +1,4 @@
+{
+  "status": "three-pair-query-pass",
+  "scope": "SHA-warmed same immutable DB; numeric literal cache only; no MAT claim"
+}
