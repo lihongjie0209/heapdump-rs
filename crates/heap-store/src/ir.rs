@@ -324,6 +324,11 @@ impl Compiler {
                             ));
                         }
                     }
+                    return Ok(format!(
+                        "regexp_full_match({},{})",
+                        self.expr(left, depth + 1, false)?,
+                        self.expr(right, depth + 1, false)?
+                    ));
                 }
                 let op = match op {
                     BinaryOp::Eq => "=",
@@ -340,7 +345,9 @@ impl Compiler {
                     BinaryOp::Divide => "/",
                     BinaryOp::Modulo => "%",
                     BinaryOp::Like => "LIKE",
-                    BinaryOp::RegexMatch => "~",
+                    BinaryOp::RegexMatch => {
+                        return Err(StoreError::InvalidQuery("invalid regex lowering".into()));
+                    }
                 };
                 format!(
                     "({} {op} {})",
