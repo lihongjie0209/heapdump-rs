@@ -1,0 +1,22 @@
+{
+  "wall_seconds": 5.11,
+  "user_seconds": 3.96,
+  "system_seconds": 2.26,
+  "peak_rss_kib": 344960,
+  "exit_code": 0,
+  "command": [
+    "/root/code/heapdump-rs/var/frozen-e2f079e/heapdump",
+    "--catalog-dir",
+    "/tmp/heap-native-validation-0692c84-20261212/reference-large/empty-catalog",
+    "--format",
+    "json",
+    "--quiet",
+    "query",
+    "/tmp/heap-independent-validation-20261212/large/rust/fixture.duckdb",
+    "--oql",
+    "SELECT n.@objectAddress AS address FROM ScaleFixture$Node n WHERE n.number = 9223372036854775807"
+  ],
+  "observed_wall_seconds": 5.139221213001292,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/native-0692c84-20261212/reference-large-target.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/native-0692c84-20261212/reference-large-target.stderr.log"
+}

@@ -1,0 +1,22 @@
+{
+  "wall_seconds": 0.22,
+  "user_seconds": 0.11,
+  "system_seconds": 0.08,
+  "peak_rss_kib": 46708,
+  "exit_code": 0,
+  "command": [
+    "/root/code/heapdump-rs/var/frozen-e2f079e/heapdump",
+    "--catalog-dir",
+    "/tmp/heap-native-validation-0692c84-20261212/reference-large/empty-catalog",
+    "--format",
+    "json",
+    "--quiet",
+    "query",
+    "/tmp/heap-independent-validation-20261212/large/rust/fixture.duckdb",
+    "--sql",
+    "SELECT object_id, parent_id, retained_size FROM dominators ORDER BY object_id LIMIT 20"
+  ],
+  "observed_wall_seconds": 0.2750007179856766,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/native-0692c84-20261212/reference-large-dominators.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/native-0692c84-20261212/reference-large-dominators.stderr.log"
+}

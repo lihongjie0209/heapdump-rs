@@ -1,0 +1,59 @@
+{
+  "native_path": "/root/code/heapdump-rs/var/native-0692c84/heapdump",
+  "native_sha256": "dd9619aa5cd057e4add27a879d225e226df6167e15c716cce06dc4423c1f25f2",
+  "native_revision": "0692c849e4e313f481de038082f765692b9ecf83",
+  "native_build_description_supplied_by_root": "tools/build/release.sh; Rust release --no-default-features --locked -j2; pure Rust without DUCKDB build environment; fixed-page native RHEAP001; shared host has unrelated compilation; root/other heap agents reserve CPU0,1 for this experiment",
+  "frozen_path": "/root/code/heapdump-rs/var/frozen-e2f079e/heapdump",
+  "frozen_sha256": "ba8aef13b2046f27c8644d3a73b8fa5aa11d4e59da980d3720971578189c8fe7",
+  "frozen_revision": "e2f079e4f7c0144ea134013d92fa9462718c7d46",
+  "inputs": {
+    "small": {
+      "path": "/tmp/heap-independent-validation-20261212/small.hprof",
+      "sha256": "f702c456a32d2b5734931ff9e9ecfccea0eed031fb1d81270c7ec3eb43bdf8d5",
+      "bytes": 5773512
+    },
+    "medium": {
+      "path": "/tmp/heap-independent-validation-20261212/medium.hprof",
+      "sha256": "24c1a55a5332593cd6cdf6efd0bc5dad564c320e57c98ff22c9bb2ac1cf0bbfd",
+      "bytes": 18337347
+    },
+    "large": {
+      "path": "/tmp/heap-independent-validation-20261212/large.hprof",
+      "sha256": "f33b9f07eae3da2d69d0c637fe7994c41630a138839f9d41c7620517253d7273",
+      "bytes": 71374818
+    }
+  },
+  "order": [
+    [
+      "small",
+      0
+    ],
+    [
+      "medium",
+      0
+    ],
+    [
+      "large",
+      0
+    ],
+    [
+      "large",
+      1
+    ],
+    [
+      "large",
+      2
+    ]
+  ],
+  "cpus": [
+    0,
+    1
+  ],
+  "protocol": "sequential; fresh source copy/DB/catalog; warm SHA scan before import; no cache drop; PATH empty for all CLI invocations",
+  "os_page_cache_flushed": false,
+  "runner_sha256": "6e7adc27b8968cee7508e8e259299d3766bb3211767c4ef05646f01302d565c7",
+  "timer_sha256": "153eafbfe38cfab2d98f0138feaa4a17bc90cd632d359ec8d9347a21780d36f8",
+  "uname": "Linux LAPTOP-5CGUPN3K 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux\n",
+  "meminfo": "MemTotal:       16208176 kB\nMemFree:          109516 kB\nMemAvailable:    8543636 kB\nBuffers:          263812 kB\nCached:          7738372 kB\nSwapCached:        29568 kB\nActive:          8111896 kB\nInactive:        6479568 kB\nActive(anon):     939004 kB\nInactive(anon):  5668824 kB\nActive(file):    7172892 kB\nInactive(file):   810744 kB\nUnevictable:          80 kB\nMlocked:              80 kB\nSwapTotal:       4194304 kB\nSwapFree:         914800 kB\nDirty:            136908 kB\nWriteback:         15724 kB\nAnonPages:       6561660 kB\nMapped:          1292520 kB\nShmem:             17244 kB\nKReclaimable:     698516 kB\nSlab:             950964 kB\nSReclaimable:     698516 kB\nSUnreclaim:       252448 kB\nKernelStack:       53396 kB\nPageTables:       118180 kB\nSecPageTables:         0 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:    12298392 kB\nCommitted_AS:   29886652 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:       88572 kB\nVmallocChunk:          0 kB\nPercpu:            26880 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:         0 kB\nShmemHugePages:        0 kB\nShmemPmdMapped:        0 kB\nFileHugePages:      4096 kB\nFilePmdMapped:         0 kB\nBalloon:               0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\nDirectMap4k:      142336 kB\nDirectMap2M:    15415296 kB\nDirectMap1G:     9437184 kB\n",
+  "historical_performance": "old Rust and MAT timing remains historical in docs/COMPARISON_REPORT.md and separate prior evidence; no fresh old/MAT import comparison"
+}

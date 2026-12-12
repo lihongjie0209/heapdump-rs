@@ -1,0 +1,1 @@
+{"code":"OK","data":{"database_path":"/tmp/heap-independent-validation-20261212/medium/rust/fixture.duckdb","schema_version":1,"snapshot_count":1,"source_name":"medium.hprof","source_sha256":"24c1a55a5332593cd6cdf6efd0bc5dad564c320e57c98ff22c9bb2ac1cf0bbfd","source_size":"18337347"},"message":"success"}

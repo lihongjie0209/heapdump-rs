@@ -1,0 +1,22 @@
+{
+  "wall_seconds": 1.75,
+  "user_seconds": 0.5,
+  "system_seconds": 0.33,
+  "peak_rss_kib": 110540,
+  "exit_code": 0,
+  "command": [
+    "/root/code/heapdump-rs/var/frozen-e2f079e/heapdump",
+    "--catalog-dir",
+    "/tmp/heap-native-validation-0692c84-20261212/reference-large/empty-catalog",
+    "--format",
+    "json",
+    "--quiet",
+    "query",
+    "/tmp/heap-independent-validation-20261212/large/rust/fixture.duckdb",
+    "--oql",
+    "SELECT count(*) AS value FROM ScaleFixture$Node n"
+  ],
+  "observed_wall_seconds": 1.77914898598101,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/native-0692c84-20261212/reference-large-node-count.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/native-0692c84-20261212/reference-large-node-count.stderr.log"
+}

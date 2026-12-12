@@ -1,0 +1,10 @@
+{
+  "phase": "failed",
+  "completed_imports": 0,
+  "sequence": 0,
+  "scale": "small",
+  "repetition": 0,
+  "phase_at_failure": "native source-independent correctness",
+  "error": "small/0: native semantics differ from frozen; inspect signatures",
+  "recorded_at_utc": "2026-12-12T07:28:34Z"
+}

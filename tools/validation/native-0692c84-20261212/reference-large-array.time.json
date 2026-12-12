@@ -1,0 +1,26 @@
+{
+  "wall_seconds": 0.23,
+  "user_seconds": 0.09,
+  "system_seconds": 0.08,
+  "peak_rss_kib": 46988,
+  "exit_code": 0,
+  "command": [
+    "/root/code/heapdump-rs/var/frozen-e2f079e/heapdump",
+    "--catalog-dir",
+    "/tmp/heap-native-validation-0692c84-20261212/reference-large/empty-catalog",
+    "--format",
+    "json",
+    "--quiet",
+    "array",
+    "/tmp/heap-independent-validation-20261212/large/rust/fixture.duckdb",
+    "--id",
+    "2393953904",
+    "--start",
+    "0",
+    "--limit",
+    "20"
+  ],
+  "observed_wall_seconds": 0.24386384899844415,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/native-0692c84-20261212/reference-large-array.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/native-0692c84-20261212/reference-large-array.stderr.log"
+}

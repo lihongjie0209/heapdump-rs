@@ -1,0 +1,9 @@
+{
+  "verdict": "rejected: reference labels omit declaring-class qualification",
+  "authorized_by_root": true,
+  "normalization_permitted": false,
+  "expected_values_modified": false,
+  "observations": "One successful actual native import; zero accepted native semantic signatures. Native source-independent queries succeeded individually but exact refs-out signature differs.",
+  "next_step": "Wait for separately frozen new candidate. New candidate must rerun small then medium and >=3 large in fresh directories; do not pool different binary SHAs.",
+  "cpu_window": "returned to root for tests/incremental build; validation performs only evidence/report work"
+}

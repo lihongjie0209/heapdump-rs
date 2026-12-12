@@ -1,0 +1,22 @@
+{
+  "wall_seconds": 0.03,
+  "user_seconds": 0.01,
+  "system_seconds": 0.01,
+  "peak_rss_kib": 9292,
+  "exit_code": 0,
+  "command": [
+    "/root/code/heapdump-rs/var/native-0692c84/heapdump",
+    "--catalog-dir",
+    "/tmp/heap-native-validation-0692c84-20261212/00-small-0/independent-cwd/empty-query-catalog",
+    "--format",
+    "json",
+    "--quiet",
+    "query",
+    "/tmp/heap-native-validation-0692c84-20261212/00-small-0/independent-cwd/heap.heap",
+    "--oql",
+    "SELECT n.number AS value FROM DumpFixture$Node n WHERE n.number = -9223372036854775808"
+  ],
+  "observed_wall_seconds": 0.06550238400814123,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/native-0692c84-20261212/00-small-0-long-min.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/native-0692c84-20261212/00-small-0-long-min.stderr.log"
+}
