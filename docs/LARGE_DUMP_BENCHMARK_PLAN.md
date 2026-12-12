@@ -37,3 +37,9 @@
 因此需要先取得可信样本的N/E元数据，或执行不建立facts的流式规模普查，再选择足够内存的机器。测试应记录输入的对象/引用密度，避免只用大primitive array撑到10GB而夸大图分析能力。
 
 当前状态：尚未核实可下载的8–12GB真实HPROF；未下载10GB文件，未执行10GB导入，尚无大规模对照结论。来源报告与解析器/存储规模审查将单独留档。
+
+## home-ubuntu 远端验证
+
+用户随后指定在SSH别名`home-ubuntu`测试。已连接核查：主机DESKTOP-BMFJLPF，AMD Ryzen 7 5700X（16逻辑CPU），WSL2 Linux6.18.33.2；内存约47GiB、available43GiB，swap12GiB已用111MiB；Linux根ext4约408GiB空闲。Java为Ubuntu OpenJDK21.0.13.1。此为独立机器快照，不与原本地环境混算。
+
+远端专用目录`/root/heapdump-rs-validation/20261212`，初始资源JSON已保存。固定MAT1.17.0.20260601官方99,411,310-byte归档已在远端直接下载，并核对SHA256 `e1ea80a7984d411e4c4d7dfbab092da9255f7b772d681a256a61049bcc883767`。Rust使用已冻结二进制和原始输入SHA，先做已有样本的迁移验证；所有远端测试独立存证。当前未找到公开约10GB真实HPROF，正在向用户确认真实应用负载生成或合成基准作为后备的选择。
