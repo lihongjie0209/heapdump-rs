@@ -1,0 +1,256 @@
+{
+  "samples": [
+    {
+      "sequence": 0,
+      "pair": 0,
+      "binary": "frozen",
+      "metrics": {
+        "wall_seconds": 25.42,
+        "user_seconds": 21.96,
+        "system_seconds": 2.55,
+        "peak_rss_kib": 2297304,
+        "exit_code": 0,
+        "command": [
+          "/root/code/heapdump-rs/var/frozen-e2f079e/heapdump",
+          "--catalog-dir",
+          "/tmp/heap-index-ab-d4df122-20261212/00-frozen/catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "import",
+          "/tmp/heap-independent-validation-20261212/large.hprof",
+          "--output",
+          "/tmp/heap-index-ab-d4df122-20261212/00-frozen/heap.duckdb",
+          "--name",
+          "ab"
+        ],
+        "observed_wall_seconds": 25.434710016997997,
+        "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/index-ab-d4df122-20261212/00-frozen-import.stdout.log",
+        "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/index-ab-d4df122-20261212/00-frozen-import.stderr.log"
+      },
+      "database_bytes": 613167104,
+      "sidecars": []
+    },
+    {
+      "sequence": 1,
+      "pair": 0,
+      "binary": "candidate",
+      "metrics": {
+        "wall_seconds": 32.48,
+        "user_seconds": 28.31,
+        "system_seconds": 3.02,
+        "peak_rss_kib": 2310620,
+        "exit_code": 0,
+        "command": [
+          "/root/code/heapdump-rs/var/candidate-d4df122/heapdump",
+          "--catalog-dir",
+          "/tmp/heap-index-ab-d4df122-20261212/01-candidate/catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "import",
+          "/tmp/heap-independent-validation-20261212/large.hprof",
+          "--output",
+          "/tmp/heap-index-ab-d4df122-20261212/01-candidate/heap.duckdb",
+          "--name",
+          "ab"
+        ],
+        "observed_wall_seconds": 32.50493486400228,
+        "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/index-ab-d4df122-20261212/01-candidate-import.stdout.log",
+        "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/index-ab-d4df122-20261212/01-candidate-import.stderr.log"
+      },
+      "database_bytes": 613167104,
+      "sidecars": []
+    },
+    {
+      "sequence": 2,
+      "pair": 1,
+      "binary": "candidate",
+      "metrics": {
+        "wall_seconds": 28.41,
+        "user_seconds": 24.01,
+        "system_seconds": 2.81,
+        "peak_rss_kib": 2335860,
+        "exit_code": 0,
+        "command": [
+          "/root/code/heapdump-rs/var/candidate-d4df122/heapdump",
+          "--catalog-dir",
+          "/tmp/heap-index-ab-d4df122-20261212/02-candidate/catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "import",
+          "/tmp/heap-independent-validation-20261212/large.hprof",
+          "--output",
+          "/tmp/heap-index-ab-d4df122-20261212/02-candidate/heap.duckdb",
+          "--name",
+          "ab"
+        ],
+        "observed_wall_seconds": 28.441440433001844,
+        "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/index-ab-d4df122-20261212/02-candidate-import.stdout.log",
+        "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/index-ab-d4df122-20261212/02-candidate-import.stderr.log"
+      },
+      "database_bytes": 613167104,
+      "sidecars": []
+    },
+    {
+      "sequence": 3,
+      "pair": 1,
+      "binary": "frozen",
+      "metrics": {
+        "wall_seconds": 28.26,
+        "user_seconds": 24.51,
+        "system_seconds": 2.73,
+        "peak_rss_kib": 2299200,
+        "exit_code": 0,
+        "command": [
+          "/root/code/heapdump-rs/var/frozen-e2f079e/heapdump",
+          "--catalog-dir",
+          "/tmp/heap-index-ab-d4df122-20261212/03-frozen/catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "import",
+          "/tmp/heap-independent-validation-20261212/large.hprof",
+          "--output",
+          "/tmp/heap-index-ab-d4df122-20261212/03-frozen/heap.duckdb",
+          "--name",
+          "ab"
+        ],
+        "observed_wall_seconds": 28.294177338015288,
+        "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/index-ab-d4df122-20261212/03-frozen-import.stdout.log",
+        "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/index-ab-d4df122-20261212/03-frozen-import.stderr.log"
+      },
+      "database_bytes": 613167104,
+      "sidecars": []
+    },
+    {
+      "sequence": 4,
+      "pair": 2,
+      "binary": "frozen",
+      "metrics": {
+        "wall_seconds": 27.29,
+        "user_seconds": 23.81,
+        "system_seconds": 3.25,
+        "peak_rss_kib": 2306060,
+        "exit_code": 0,
+        "command": [
+          "/root/code/heapdump-rs/var/frozen-e2f079e/heapdump",
+          "--catalog-dir",
+          "/tmp/heap-index-ab-d4df122-20261212/04-frozen/catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "import",
+          "/tmp/heap-independent-validation-20261212/large.hprof",
+          "--output",
+          "/tmp/heap-index-ab-d4df122-20261212/04-frozen/heap.duckdb",
+          "--name",
+          "ab"
+        ],
+        "observed_wall_seconds": 27.34269776599831,
+        "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/index-ab-d4df122-20261212/04-frozen-import.stdout.log",
+        "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/index-ab-d4df122-20261212/04-frozen-import.stderr.log"
+      },
+      "database_bytes": 613167104,
+      "sidecars": []
+    },
+    {
+      "sequence": 5,
+      "pair": 2,
+      "binary": "candidate",
+      "metrics": {
+        "wall_seconds": 43.26,
+        "user_seconds": 35.42,
+        "system_seconds": 6.02,
+        "peak_rss_kib": 2327324,
+        "exit_code": 0,
+        "command": [
+          "/root/code/heapdump-rs/var/candidate-d4df122/heapdump",
+          "--catalog-dir",
+          "/tmp/heap-index-ab-d4df122-20261212/05-candidate/catalog",
+          "--format",
+          "json",
+          "--quiet",
+          "import",
+          "/tmp/heap-independent-validation-20261212/large.hprof",
+          "--output",
+          "/tmp/heap-index-ab-d4df122-20261212/05-candidate/heap.duckdb",
+          "--name",
+          "ab"
+        ],
+        "observed_wall_seconds": 43.29781445799745,
+        "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/index-ab-d4df122-20261212/05-candidate-import.stdout.log",
+        "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/index-ab-d4df122-20261212/05-candidate-import.stderr.log"
+      },
+      "database_bytes": 613167104,
+      "sidecars": []
+    }
+  ],
+  "correctness": "all per-run exact checks and cross-binary signatures passed",
+  "distributions": {
+    "frozen": {
+      "wall_seconds": {
+        "median": 27.29,
+        "minimum": 25.42,
+        "maximum": 28.26
+      },
+      "user_seconds": {
+        "median": 23.81,
+        "minimum": 21.96,
+        "maximum": 24.51
+      },
+      "system_seconds": {
+        "median": 2.73,
+        "minimum": 2.55,
+        "maximum": 3.25
+      },
+      "peak_rss_kib": {
+        "median": 2299200,
+        "minimum": 2297304,
+        "maximum": 2306060
+      },
+      "database_bytes": {
+        "median": 613167104,
+        "minimum": 613167104,
+        "maximum": 613167104
+      }
+    },
+    "candidate": {
+      "wall_seconds": {
+        "median": 32.48,
+        "minimum": 28.41,
+        "maximum": 43.26
+      },
+      "user_seconds": {
+        "median": 28.31,
+        "minimum": 24.01,
+        "maximum": 35.42
+      },
+      "system_seconds": {
+        "median": 3.02,
+        "minimum": 2.81,
+        "maximum": 6.02
+      },
+      "peak_rss_kib": {
+        "median": 2327324,
+        "minimum": 2310620,
+        "maximum": 2335860
+      },
+      "database_bytes": {
+        "median": 613167104,
+        "minimum": 613167104,
+        "maximum": 613167104
+      }
+    }
+  },
+  "paired_frozen_over_candidate_wall": [
+    0.7826354679802957,
+    0.9947201689545935,
+    0.6308368007397134
+  ],
+  "final_binary_sha256": {
+    "frozen": "ba8aef13b2046f27c8644d3a73b8fa5aa11d4e59da980d3720971578189c8fe7",
+    "candidate": "5dec719a3c03f454a381150221608efd5592ea4ee57d9ed7d85706f905c94a25"
+  }
+}

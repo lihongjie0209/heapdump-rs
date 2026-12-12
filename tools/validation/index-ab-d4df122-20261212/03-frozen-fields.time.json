@@ -1,0 +1,22 @@
+{
+  "wall_seconds": 0.05,
+  "user_seconds": 0.02,
+  "system_seconds": 0.03,
+  "peak_rss_kib": 41716,
+  "exit_code": 0,
+  "command": [
+    "/root/code/heapdump-rs/var/frozen-e2f079e/heapdump",
+    "--catalog-dir",
+    "/tmp/heap-index-ab-d4df122-20261212/03-frozen/catalog",
+    "--format",
+    "json",
+    "--quiet",
+    "fields",
+    "/tmp/heap-index-ab-d4df122-20261212/03-frozen/heap.duckdb",
+    "--id",
+    "2161268608"
+  ],
+  "observed_wall_seconds": 0.064453555009095,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/index-ab-d4df122-20261212/03-frozen-fields.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/index-ab-d4df122-20261212/03-frozen-fields.stderr.log"
+}

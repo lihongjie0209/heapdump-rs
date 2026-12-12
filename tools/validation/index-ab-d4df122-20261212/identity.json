@@ -1,0 +1,49 @@
+{
+  "binaries": {
+    "frozen": {
+      "path": "/root/code/heapdump-rs/var/frozen-e2f079e/heapdump",
+      "sha256": "ba8aef13b2046f27c8644d3a73b8fa5aa11d4e59da980d3720971578189c8fe7"
+    },
+    "candidate": {
+      "path": "/root/code/heapdump-rs/var/candidate-d4df122/heapdump",
+      "sha256": "5dec719a3c03f454a381150221608efd5592ea4ee57d9ed7d85706f905c94a25"
+    }
+  },
+  "frozen_revision": "e2f079e4f7c0144ea134013d92fa9462718c7d46",
+  "candidate_revision": "d4df1227cf770cc369f477f551ac6b6685f60fae",
+  "input_sha256": "f33b9f07eae3da2d69d0c637fe7994c41630a138839f9d41c7620517253d7273",
+  "input_bytes": 71374818,
+  "cpus": [
+    0,
+    1
+  ],
+  "order": [
+    [
+      0,
+      "frozen"
+    ],
+    [
+      0,
+      "candidate"
+    ],
+    [
+      1,
+      "candidate"
+    ],
+    [
+      1,
+      "frozen"
+    ],
+    [
+      2,
+      "frozen"
+    ],
+    [
+      2,
+      "candidate"
+    ]
+  ],
+  "protocol": "warm input+binary via SHA scan before each import; no cache drop; fresh DB/catalog",
+  "runner_sha256": "9b50a76c255877f4d3ef5301bf6bb19ab2ad7896d3fff674fc2625ba03e10892",
+  "uname": "Linux LAPTOP-5CGUPN3K 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux\n"
+}

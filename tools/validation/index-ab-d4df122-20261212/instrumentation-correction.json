@@ -1,0 +1,6 @@
+{
+  "reason": "Validation assertion incorrectly assumed substring histogram search excludes Node[]. Changed to exact class_name selection; product histogram was correct.",
+  "preserved_import": "00-frozen-import.time.json",
+  "action": "Explicit resume retains the original successful first import; repeats only untimed correctness queries, then runs remaining five fresh imports.",
+  "corrected_runner_sha256": "d511aea801c4001e02d26f4e5b4d60ccc4e685c5012f017b703dc88104daabfe"
+}

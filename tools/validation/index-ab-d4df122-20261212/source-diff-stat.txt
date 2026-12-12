@@ -1,0 +1,11 @@
+ crates/heap-cli/tests/workflow.rs       |  35 +++++
+ crates/heap-query/src/lib.rs            |   1 +
+ crates/heap-query/src/lower.rs          | 135 ++++++++++++++++
+ crates/heap-query/src/oql.rs            | 101 +++++++++---
+ crates/heap-query/src/sql.rs            |  27 ++++
+ crates/heap-query/tests/languages.rs    | 233 ++++++++++++++++++++++++++-
+ crates/heap-store/src/ir.rs             |  36 ++++-
+ crates/heap-store/src/ir/field_paths.rs | 172 ++++++++++++++++++++
+ crates/heap-store/src/lib.rs            | 133 +++++++++++++++-
+ crates/heap-store/tests/persistence.rs  | 270 ++++++++++++++++++++++++++++++++
+ 10 files changed, 1107 insertions(+), 36 deletions(-)

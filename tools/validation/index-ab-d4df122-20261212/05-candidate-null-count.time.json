@@ -1,0 +1,22 @@
+{
+  "wall_seconds": 1.6,
+  "user_seconds": 2.05,
+  "system_seconds": 0.55,
+  "peak_rss_kib": 328884,
+  "exit_code": 0,
+  "command": [
+    "/root/code/heapdump-rs/var/candidate-d4df122/heapdump",
+    "--catalog-dir",
+    "/tmp/heap-index-ab-d4df122-20261212/05-candidate/catalog",
+    "--format",
+    "json",
+    "--quiet",
+    "query",
+    "/tmp/heap-index-ab-d4df122-20261212/05-candidate/heap.duckdb",
+    "--oql",
+    "SELECT count(*) AS n FROM ScaleFixture$Node n WHERE n.payload = null"
+  ],
+  "observed_wall_seconds": 1.6468554709863383,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/index-ab-d4df122-20261212/05-candidate-null-count.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/index-ab-d4df122-20261212/05-candidate-null-count.stderr.log"
+}

@@ -1,0 +1,20 @@
+{
+  "wall_seconds": 0.05,
+  "user_seconds": 0.04,
+  "system_seconds": 0.0,
+  "peak_rss_kib": 45856,
+  "exit_code": 0,
+  "command": [
+    "/root/code/heapdump-rs/var/candidate-d4df122/heapdump",
+    "--catalog-dir",
+    "/tmp/heap-index-ab-d4df122-20261212/02-candidate/catalog",
+    "--format",
+    "json",
+    "--quiet",
+    "summary",
+    "/tmp/heap-index-ab-d4df122-20261212/02-candidate/heap.duckdb"
+  ],
+  "observed_wall_seconds": 0.06422723399009556,
+  "stdout": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/index-ab-d4df122-20261212/02-candidate-summary.stdout.log",
+  "stderr": "/root/code/heapdump-rs-worktrees/cli-validation/tools/validation/index-ab-d4df122-20261212/02-candidate-summary.stderr.log"
+}

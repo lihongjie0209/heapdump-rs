@@ -32,6 +32,7 @@ def main():
     parser.add_argument('--work-dir', type=Path, required=True, help='new directory for all six DBs/catalogs')
     parser.add_argument('--evidence-dir', type=Path, required=True, help='new directory; never original baseline evidence')
     parser.add_argument('--pairs', type=int, default=3)
+    parser.add_argument('--resume', action='store_true', help='explicitly resume preserved imports after instrumentation correction')
     args = parser.parse_args()
     if args.pairs < 3:
         parser.error('at least three paired imports per binary are required')
@@ -46,10 +47,16 @@ def main():
     if digest(source) != INPUT_SHA:
         parser.error('input does not match the original 1m Node dump')
     work, evidence = args.work_dir.resolve(), args.evidence_dir.resolve()
-    if work.exists() or evidence.exists() or work == evidence or work in evidence.parents or evidence in work.parents:
-        parser.error('work/evidence must be distinct new directories, neither nested inside the other')
-    work.mkdir(parents=True)
-    evidence.mkdir(parents=True)
+    if work == evidence or work in evidence.parents or evidence in work.parents:
+        parser.error('work/evidence must be distinct directories, neither nested inside the other')
+    if args.resume:
+        if not work.is_dir() or not (evidence / 'identity.json').is_file():
+            parser.error('resume requires preserved work and identity')
+    elif work.exists() or evidence.exists():
+        parser.error('work/evidence must be new without --resume')
+    else:
+        work.mkdir(parents=True)
+        evidence.mkdir(parents=True)
     os.sched_setaffinity(0, {0, 1})
     env = dict(os.environ, LC_ALL='C', LANG='C', TZ='UTC')
     order = [(pair, label) for pair in range(args.pairs)
@@ -60,7 +67,16 @@ def main():
                     input_bytes=source.stat().st_size, cpus=[0, 1], order=order,
                     protocol='warm input+binary via SHA scan before each import; no cache drop; fresh DB/catalog',
                     runner_sha256=digest(Path(__file__)), uname=subprocess.check_output(['uname', '-a'], text=True))
-    timer.write_json(evidence / 'identity.json', identity)
+    if args.resume:
+        original = json.loads((evidence / 'identity.json').read_text())
+        for key in ['binaries', 'frozen_revision', 'candidate_revision', 'input_sha256', 'input_bytes', 'cpus']:
+            if identity[key] != original[key]:
+                parser.error(f'resume identity mismatch: {key}')
+        if [list(item) for item in order] != original['order']:
+            parser.error('resume order mismatch')
+        timer.write_json(evidence / 'resume-identity.json', identity)
+    else:
+        timer.write_json(evidence / 'identity.json', identity)
     samples = []
     reference = None
     for sequence, (pair, label) in enumerate(order):
@@ -68,11 +84,20 @@ def main():
         if digest(binary) != expected[label] or digest(source) != INPUT_SHA:
             raise RuntimeError('binary/input changed during comparison')
         run_dir = work / f'{sequence:02d}-{label}'
-        run_dir.mkdir()
+        if not run_dir.exists():
+            run_dir.mkdir()
         db = run_dir / 'heap.duckdb'
         base = [binary, '--catalog-dir', run_dir / 'catalog', '--format', 'json', '--quiet']
         prefix = evidence / f'{sequence:02d}-{label}-import'
-        metrics = timer.measured([*base, 'import', source, '--output', db, '--name', 'ab'], prefix, 300, env)
+        import_command = [*base, 'import', source, '--output', db, '--name', 'ab']
+        if args.resume and prefix.with_suffix('.time.json').exists():
+            metrics = json.loads(prefix.with_suffix('.time.json').read_text())
+            if metrics['command'] != list(map(str, import_command)) or metrics['exit_code'] != 0 or not db.is_file():
+                raise RuntimeError('cannot reuse incomplete or mismatched import evidence')
+        else:
+            if db.exists():
+                raise RuntimeError('refusing to overwrite database without completed import metrics')
+            metrics = timer.measured(import_command, prefix, 300, env)
         imported = json.loads(prefix.with_suffix('.stdout.log').read_text())
         if imported['code'] != 'OK' or imported['data'].get('reused') is not False:
             raise RuntimeError('expected an actual successful import without reuse')
@@ -91,7 +116,8 @@ def main():
         summary = query('summary', 'summary', db)
         signature['summary'] = {k: summary[k] for k in ['object_count', 'class_count', 'root_count', 'reachable_count', 'unreachable_count', 'shallow_size']}
         histogram = query('histogram', 'histogram', db, '--search', 'ScaleFixture$Node')
-        if len(histogram['items']) != 1 or histogram['items'][0]['count'] != '1000000':
+        node_rows = [row for row in histogram['items'] if row['class_name'] == 'ScaleFixture$Node']
+        if len(node_rows) != 1 or node_rows[0]['count'] != '1000000':
             raise RuntimeError('Node count mismatch')
         signature['histogram'] = histogram
         tests = {
