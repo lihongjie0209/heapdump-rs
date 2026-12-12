@@ -1,0 +1,35 @@
+{
+  "status": "incomplete-host-filesystem-failure",
+  "authorization_window": "root-homeubuntu-h2-full-20261212-01",
+  "runner_commit": "39f2216",
+  "canonical_bytes": 9974245298,
+  "canonical_sha256": "b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597",
+  "capture_sha256": "2f3e69dd19cf7025efdbc8a2aa803eedbd2dcddaab7405d6a4e2956295d1276e",
+  "provenance": "Values read from remote raw files during execution; full evidence copy unavailable when SSH failed. Not reconstructed complete raw logs.",
+  "pair0": {
+    "gate": "PASS",
+    "ordinary_h2_classes": 136,
+    "longmax_multiset": [["12885736432", "9223372036854775807"]],
+    "native_import": {"wall_seconds":83.30,"user_seconds":49.28,"system_seconds":31.98,"peak_rss_kib":6085648},
+    "native_histogram": {"wall_seconds":0.02,"user_seconds":0.01,"system_seconds":0.00,"peak_rss_kib":10736},
+    "native_longmax": {"wall_seconds":20.39,"user_seconds":6.01,"system_seconds":14.34,"peak_rss_kib":10960},
+    "mat_workflow": {"wall_seconds":68.00,"user_seconds":75.41,"system_seconds":16.06,"peak_rss_kib":11531872},
+    "mat_longmax": {"wall_seconds":12.99,"user_seconds":10.00,"system_seconds":5.94,"peak_rss_kib":3933212},
+    "independent_native": {"magic":"RHEAP001","file_bytes":16816912926,"embedded_source_bytes":9974245298,"object_count":32336395,"edge_count":77838532,"estimated_shallow_size":9501913384,"dangling_reference_warning_count":408,"source_removed_moved_reopen":"PASS"}
+  },
+  "pair1": {
+    "gate": "NOT COMPLETED",
+    "mat_workflow": {"wall_seconds":70.20,"user_seconds":78.89,"system_seconds":13.72,"peak_rss_kib":10479492},
+    "mat_longmax": {"wall_seconds":11.40,"user_seconds":9.37,"system_seconds":4.93,"peak_rss_kib":3938720},
+    "native_import": "Interrupted: filesystem became read-only; no completed timing"
+  },
+  "failure": {
+    "runner_exit_code":1,
+    "primary":"OSError: [Errno 30] Read-only file system at memory CSV writer/flush",
+    "secondary":"commands.json and status.json persistence also failed with Errno 30",
+    "cleanup":"Runner finally reached TERM/KILL/reap path. Independent process-table verification unavailable.",
+    "ssh_followup":"banner exchange: Connection to UNKNOWN port 65535: invalid format",
+    "cause":"Unknown; filesystem/kernel root cause not inspected. No claim of OOM, resource guard, disk exhaustion, or native defect."
+  },
+  "limits":["No three-pair median or performance conclusion","No automatic retry or sample replacement","All large artifacts remain remote; no deletion or repair attempted","Full payload/array/reference/path/dominator semantic equivalence remains unverified"]
+}
