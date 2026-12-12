@@ -65,7 +65,7 @@ perf stat -x, -o RUN/import-counters.csv -e COUNTERS --
 
 候选 counters：page-faults、minor-faults、major-faults、context-switches、cpu-migrations，以及 sys_enter_read/write/lseek/pread64/pwrite64/fsync/fdatasync/mmap/munmap/brk/openat/close/ftruncate/fallocate。先做轻量可用性检查；不支持的 event 保留错误，不改权限。计数不代表耗时；0 次某 syscall 也不能否定其它 FS 或 page-fault 路径。
 
-### B. Representative ValueBigint MAX query：99 或 49 Hz user
+### B. Representative ValueBigint MAX query：99 Hz full CPU
 
 查询以 paired 完成后锁定的**同一完整类扫描**为准，典型 IR/文本为：
 
@@ -76,10 +76,10 @@ WHERE v.value = 9223372036854775807
 
 复用 paired 的 exact projection/alias/limit/offset，不为 profile 添加更窄 OBJECTS 输入或提前 LIMIT。必须验证结果精确字符串、完整扫描/不截断、与 paired golden signature 一致；不能把 50k pilot 的 MAX 个数直接断言为 full 基数。
 
-使用 `cpu-clock:u`、DWARF 8192、CPU 0,1，重开本次私有 profile DB，新进程。选择频率依据 paired 的 CPU user 秒数，而非墙钟：
+使用 `cpu-clock`（包含 kernel）、DWARF 8192、CPU 0,1，重开本次私有 profile DB，新进程。选择频率依据 paired 的 CPU user 秒数，而非墙钟：
 
 - 先用保守估算 `频率 × CPU秒 × 10 KiB + 8 MiB 元数据` 与 40 MiB cap 比较。
-- user≤约 30s 时采用 99 Hz；更长且约≤60s 时用 49 Hz。边界按实际估算向低频选择；超过预算可容纳的范围则先报告，不自动增加 trace cap。
+- 本次固定 99 Hz。已恢复的 paired MAX user6.01s/sys14.34s，必须覆盖 system CPU；估算按总 CPU 秒数，超过预算则停止保留 partial，不自动改频率重跑。
 - 不因 99 Hz 的样本多就把它和 49 Hz 的绝对计数直接比较；报告样本/period/频率与不确定性。
 
 这次应测出 H2 上剩余 read_at/字段解码/数字解释器/分配/其它工作的真实份额，不能先认定 find_object 仍像旧 Node 版本占 40%。
@@ -94,7 +94,7 @@ WHERE v.value = 9223372036854775807
 
 ## Kernel 与导入阶段归因
 
-`kernel_summary.py` 互斥分区可复用方法：只计 Native comm，先按 leaf 分 user/kernel，再以 syscall ancestor 分类 read、write、fsync、用户 fault、其它 syscall/IRQ。每 sample 只进入一个类别；inclusive 只作调用链证据，不能求和当 wall。
+`kernel_summary.py` 互斥分区可复用方法：只计已观察 Native TGID（comm 会被截断），先按 leaf 分 user/kernel，再以 syscall ancestor 分类 read、write、fsync、用户 fault、其它 syscall/IRQ。每 sample 只进入一个类别；inclusive 只作调用链证据，不能求和当 wall。
 
 另外明确查调用者：
 
@@ -113,3 +113,20 @@ WHERE v.value = 9223372036854775807
 如冻结 bin 的阶段证据不足，后续由父调度另开窗口运行**开发诊断副本**的 phase marker/容量清单；与本 frozen profile 分开，明确扰动，不让它替代独立 benchmark。此准备任务不编译该副本。
 
 最后按**这份 H2 的实际证据**给三个可操作项：各自 self/inclusive 分母、调用链/指令或字节证据、未知部分、最小单项 A/B、正确性和取消门禁、对照资源。可能的 parser/map/LT/query/copy/FS 候选全部待测，不预先排除或保送。对 H2 的性能结论继续引用独立配对数据；profile wall 仅列诊断，不将不同频率/机器/窗口的数值当加速比。
+
+## 恢复后的执行器与宿主盘 lease
+
+本地准备工具 `home_ubuntu_h2_profile.py`，尚未启动远端。必须父调度审阅并开独占窗口。
+固定窗口 `root-h2-profile-v1-20261212-02`，lease 位于远端
+`/root/heapdump-rs-validation/20261212/guards/root-h2-profile-v1-20261212-02/state.json`。
+执行器直接调用共享 `tools/remote-validation/lease_receiver.py::valid_lease`，启动前和每0.5秒检查 boot_id、finite monotonic age[0,30]、窗口/status/driveD、160GiB阈值。
+WindowsD真实物理余量由父调度外部controller每10秒发布；执行器不运行PowerShell/SSH、不复制凭据。无新鲜lease即拒绝启动或停止自己的new-session进程组。
+
+`status.json` 保存 run_token、active_owner的PID/PGID/start_ticks/command SHA、已见子进程身份、phase与资源；每30秒输出进度。
+外部取消可使用 `home_ubuntu_h2_profile.py cancel --status STATUS --reason REASON`；校验进程身份后仅TERM其私有组，主monitor最多5秒后KILL/reap，整体900秒内。
+输入采用同ext4 hardlink，明确SHA核对已预热cache，非冷缓存计时；成功导入后仅unlink私有hardlink，再重开DB执行完整MAX，canonical保留。
+
+两个采样都full CPU；使用 `perf script -F comm,pid,tid,time,period,event,ip,sym,dso -i perf.data` 离线导出，然后
+`home_ubuntu_h2_stacks.py CAPTURE SCRIPT` 按capture.json观察到的Native TGID筛选，产生native-full.script/native-user.script及互斥CPU分区。
+user子集只保留user leaf，unknown另列；不得只删除kernel帧保留其权重。用已固定FlameGraph脚本对两个script分别stackcollapse/flamegraph。
+原始trace不下载；SVG/folded/summary完成后取小工件。先释放CPU，再离线导出；本地4项安全/筛选测试不构成实际采样完成。
