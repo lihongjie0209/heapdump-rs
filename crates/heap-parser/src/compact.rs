@@ -802,6 +802,7 @@ fn resolve_snapshot(
         metadata,
         objects: raw.objects,
         edges: raw.edges,
+        deferred_reference_warning: None,
     })
 }
 

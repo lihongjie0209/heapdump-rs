@@ -176,7 +176,13 @@ fn write_snapshot(
         mut metadata,
         mut objects,
         edges,
+        deferred_reference_warning,
     } = snapshot;
+    if deferred_reference_warning.is_some() {
+        return Err(invalid(
+            "deferred reference validation is not supported by this builder",
+        ));
+    }
     let n = objects.len();
     if n >= u32::MAX as usize {
         return Err(invalid("snapshot exceeds dense u32 object capacity"));

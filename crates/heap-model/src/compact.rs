@@ -90,6 +90,10 @@ pub struct CompactSnapshot {
     pub metadata: SnapshotMetadata,
     pub objects: Vec<ObjectFact>,
     pub edges: Vec<EdgeFact>,
+    /// Native import may defer target membership checks until address mapping.
+    /// Some records the insertion position for the original dangling warning.
+    /// None means the parser has already performed that diagnostic.
+    pub deferred_reference_warning: Option<usize>,
 }
 
 /// Import facts; no per-instance decoded fields or string previews are retained.

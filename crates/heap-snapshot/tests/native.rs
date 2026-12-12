@@ -189,6 +189,7 @@ fn fixture() -> Fixture {
                 metadata,
                 objects,
                 edges,
+                deferred_reference_warning: None,
             }],
         },
     }
