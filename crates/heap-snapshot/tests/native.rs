@@ -237,7 +237,7 @@ fn reopen_without_source_preserves_exact_payload_and_paged_indexes() {
     assert_eq!(
         s.reference_label(&s.references(2, false, 0, 1, false).unwrap()[0])
             .unwrap(),
-        "child"
+        "Node.child"
     );
     let strong = s.analysis(false).unwrap();
     assert_eq!(strong.reachable, vec![true, false, true]);
@@ -695,5 +695,71 @@ fn high_indegree_pages_seek_raw_ordinals_and_preserve_weak_parallel_edges() {
             .unwrap()[0]
             .site,
         ReferenceSite::ArrayElement(8192)
+    );
+}
+
+#[test]
+fn field_labels_preserve_declaring_classes_for_hidden_and_static_fields() {
+    let mut f = fixture();
+    let snapshot = &mut f.dump.snapshots[0];
+    let mut base = snapshot.metadata.classes[&900].clone();
+    base.id = 800;
+    base.name = "example.Base".into();
+    snapshot.metadata.classes.insert(800, base);
+    let class = snapshot.metadata.classes.get_mut(&900).unwrap();
+    class.name = "example.Derived".into();
+    class.super_id = 800;
+    class.static_fields.push(heap_model::FieldValue {
+        name: "ROOT".into(),
+        declaring_class_id: 900,
+        value: heap_model::HeapValue {
+            type_name: "object".into(),
+            value: BIG.to_string(),
+        },
+    });
+    let layout = snapshot.metadata.layouts.get_mut(&900).unwrap();
+    layout[0].name = "hidden".into();
+    layout[1].name = "hidden".into();
+    layout[1].declaring_class = 800;
+    let mut missing = snapshot.clone();
+    missing.metadata.classes.remove(&800);
+    f.dump.snapshots.push(missing);
+    let file = SnapshotFile::create(&f.destination, &f.source, &f.sha, &f.dump, &|| false).unwrap();
+    let view = file.snapshot(0).unwrap();
+    let derived = EdgeFact {
+        source: BIG,
+        target: 20,
+        site: ReferenceSite::InstanceField(0),
+        strength: EdgeStrength::Strong,
+    };
+    let base = EdgeFact {
+        site: ReferenceSite::InstanceField(1),
+        ..derived
+    };
+    assert_eq!(
+        view.reference_label(&derived).unwrap(),
+        "example.Derived.hidden"
+    );
+    assert_eq!(view.reference_label(&base).unwrap(), "example.Base.hidden");
+    let static_edge = EdgeFact {
+        source: 900,
+        target: BIG,
+        site: ReferenceSite::StaticField(0),
+        strength: EdgeStrength::Strong,
+    };
+    assert_eq!(
+        view.reference_label(&static_edge).unwrap(),
+        "example.Derived.ROOT"
+    );
+    assert!(
+        matches!(file.snapshot(1).unwrap().reference_label(&base),Err(SnapshotError::Invalid(message)) if message.contains("declaring class"))
+    );
+    assert_eq!(
+        view.reference_label(&EdgeFact {
+            site: ReferenceSite::ArrayElement(7),
+            ..derived
+        })
+        .unwrap(),
+        "[7]"
     );
 }

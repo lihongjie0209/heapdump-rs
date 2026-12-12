@@ -523,16 +523,25 @@ impl SnapshotView<'_> {
                     .get(&class)
                     .and_then(|v| v.get(ordinal as usize))
                     .ok_or_else(|| invalid("missing field layout ordinal"))?;
-                layout.name.clone()
+                let declaring = self
+                    .metadata()
+                    .classes
+                    .get(&layout.declaring_class)
+                    .ok_or_else(|| invalid("missing declaring class metadata"))?;
+                format!("{}.{}", declaring.name, layout.name)
             }
-            ReferenceSite::StaticField(ordinal) => self
-                .metadata()
-                .classes
-                .get(&edge.source)
-                .and_then(|c| c.static_fields.get(ordinal as usize))
-                .ok_or_else(|| invalid("missing static field ordinal"))?
-                .name
-                .clone(),
+            ReferenceSite::StaticField(ordinal) => {
+                let class = self
+                    .metadata()
+                    .classes
+                    .get(&edge.source)
+                    .ok_or_else(|| invalid("missing represented class metadata"))?;
+                let field = class
+                    .static_fields
+                    .get(ordinal as usize)
+                    .ok_or_else(|| invalid("missing static field ordinal"))?;
+                format!("{}.{}", class.name, field.name)
+            }
             ReferenceSite::ArrayElement(index) => format!("[{index}]"),
             ReferenceSite::Class => "<class>".into(),
             ReferenceSite::Superclass => "<superclass>".into(),
