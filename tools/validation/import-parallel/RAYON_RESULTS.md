@@ -64,3 +64,11 @@ all-target clippy-Dwarnings, CLI targeted final clippy, standalone benchmark cli
 release CLI/probe builds passed. Four standalone sort-tool tests passed.
 The parser thread cap, full-record content, pending cancellation and source-deleted
 native reopening retain their coverage. No published tag or asset was replaced.
+
+## Later topology verification
+
+A subsequent audit identifies the originalCPU0,1 as SMT siblings of guest core0.
+The loss above remains a valid observation for that constrained setting; it is
+not a two-physical-core scaling result. A separate same-binary1/2/4/8worker
+experiment across eight distinct guest-reported cores is in
+[SCALING_RESULTS](SCALING_RESULTS.md). Samples are not pooled.

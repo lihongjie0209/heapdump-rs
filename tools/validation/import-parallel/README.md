@@ -89,3 +89,10 @@ known complete H2 canonical signature, and renders with the existing development
 FlameGraph checkout (CDDL-1.0, see tools/profiling/native/THIRD_PARTY.md). The
 profile includes post-parse signature verification; that branch must be excluded
 when attributing parser costs. Raw perf.data is private/ignored and not published.
+
+`scaling.py` verifies1/2/4/8worker budgets on the same eight distinct
+guest-reported physical cores selected from lscpu topology and process affinity.
+It rejects insufficient distinct cores rather than counting SMT siblings twice.
+Three interleaved rounds keep all12 samples and verify the known full canonical
+signature, source/binary identities and existing host/disk/memory guards.
+[Measured scaling and topology correction](SCALING_RESULTS.md).

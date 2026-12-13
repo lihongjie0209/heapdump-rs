@@ -31,7 +31,7 @@ import --output PATH 可指定 DB 路径；默认 catalog-dir/dumps/<UUID>.heap�
 
 默认导入流程（v0.1.0之后的源码版本）：在复制原始数据到私有临时容器时流式计算SHA-256，再解析该受控副本，避免新内容先完整哈希、随后再完整复制。已有同大小候选需要先验证SHA才能安全复用，未命中时仍可能额外扫描一次。无需额外参数即可启用；`--copy-first` 保留为显式选择默认流程。实验选项 `--parallel-import` 改用原有哈希优先流程，并与显式 `--copy-first` 互斥。
 
-`--parse-threads N` 接受1–32，默认1，可与上述任一导入方式组合。例如 `heapdump import app.hprof --copy-first --parse-threads 2`。记录边界、类元数据和继承布局先串行处理，再以有界批次并行解码实例字段及引用；结果保持原始顺序。对象表达到100万条且N>1时，随后使用受同一线程预算限制的Rayon并行地址排序；单线程和小表使用原地MSD。Rayon排序前后检查取消，排序本身结束后才返回取消，且不会发布取消后的结果。它不代表整个导入流水线均已并行，也不保证线程越多越快。默认值需经真实数据测量后再考虑调整。当前Rayon接入的10GB解析对照未测得整体加速，详见 [接入测量](../tools/validation/import-parallel/RAYON_RESULTS.md)。
+`--parse-threads N` 接受1–32，默认1，可与上述任一导入方式组合。例如 `heapdump import app.hprof --copy-first --parse-threads 2`。记录边界、类元数据和继承布局先串行处理，再以有界批次并行解码实例字段及引用；结果保持原始顺序。对象表达到100万条且N>1时，随后使用受同一线程预算限制的Rayon并行地址排序；单线程和小表使用原地MSD。Rayon排序前后检查取消，排序本身结束后才返回取消，且不会发布取消后的结果。它不代表整个导入流水线均已并行，也不保证线程越多越快。默认值需经真实数据测量后再考虑调整。此前接入测量固定在同核的两个超线程；新增8物理核环境下的1/2/4/8线程验证，本次4线程解析中位数最快。具体环境与限制见 [线程扩展验证](../tools/validation/import-parallel/SCALING_RESULTS.md)，不据此自动调整默认值。
 
 catalog.json 使用原子写和进程锁，记录 dump_id、name、database_path、source_name、source_sha256、source_size、created_at。多个进程写目录不能丢条目。数据库内部保存元数据、所有 snapshots、对象/类/字段/边/roots/线程以及 primitive payload 和派生结果；关闭后查询无需源文件。临时/lock 文件不算另一个 dump DB，但完成关闭后交付数据必须汇聚在单个数据库文件内。
 

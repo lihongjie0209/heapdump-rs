@@ -1,0 +1,80 @@
+[
+  {
+    "tag": "00-w1-before-probe",
+    "bytes": 9974245298,
+    "sha256": "b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597",
+    "elapsed_seconds": 6.277004228002625
+  },
+  {
+    "tag": "00-w2-before-probe",
+    "bytes": 9974245298,
+    "sha256": "b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597",
+    "elapsed_seconds": 6.387368085008347
+  },
+  {
+    "tag": "00-w4-before-probe",
+    "bytes": 9974245298,
+    "sha256": "b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597",
+    "elapsed_seconds": 6.363010917993961
+  },
+  {
+    "tag": "00-w8-before-probe",
+    "bytes": 9974245298,
+    "sha256": "b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597",
+    "elapsed_seconds": 6.215249159009545
+  },
+  {
+    "tag": "01-w8-before-probe",
+    "bytes": 9974245298,
+    "sha256": "b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597",
+    "elapsed_seconds": 6.25151052500587
+  },
+  {
+    "tag": "01-w4-before-probe",
+    "bytes": 9974245298,
+    "sha256": "b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597",
+    "elapsed_seconds": 6.193896237993613
+  },
+  {
+    "tag": "01-w2-before-probe",
+    "bytes": 9974245298,
+    "sha256": "b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597",
+    "elapsed_seconds": 6.221171957004117
+  },
+  {
+    "tag": "01-w1-before-probe",
+    "bytes": 9974245298,
+    "sha256": "b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597",
+    "elapsed_seconds": 6.276840735008591
+  },
+  {
+    "tag": "02-w2-before-probe",
+    "bytes": 9974245298,
+    "sha256": "b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597",
+    "elapsed_seconds": 6.111696930005564
+  },
+  {
+    "tag": "02-w8-before-probe",
+    "bytes": 9974245298,
+    "sha256": "b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597",
+    "elapsed_seconds": 6.267574962999788
+  },
+  {
+    "tag": "02-w1-before-probe",
+    "bytes": 9974245298,
+    "sha256": "b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597",
+    "elapsed_seconds": 6.171825387005811
+  },
+  {
+    "tag": "02-w4-before-probe",
+    "bytes": 9974245298,
+    "sha256": "b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597",
+    "elapsed_seconds": 6.214053004005109
+  },
+  {
+    "tag": "after-all-probes",
+    "bytes": 9974245298,
+    "sha256": "b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597",
+    "elapsed_seconds": 6.1595891259930795
+  }
+]

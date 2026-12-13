@@ -1,0 +1,7 @@
+{
+  "status": "four-thread-counts-three-rounds-pass",
+  "samples": 12,
+  "no_complete_import_claim": true,
+  "no_mat_claim": true,
+  "all_samples_retained": true
+}

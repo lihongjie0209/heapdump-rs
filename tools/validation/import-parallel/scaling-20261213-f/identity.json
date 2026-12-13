@@ -1,0 +1,171 @@
+{
+  "window": "parser-scaling-20261213-f",
+  "probe": "/root/heapdump-rs-validation/20261213/parser-rayon-e/tools/import-parallel-probe",
+  "probe_sha256": "6950e90034a0cebbbf2398cbe8295833d4bfd5b0d8ca564faa1433d1420b12a4",
+  "probe_source": "2d8196b",
+  "source": "/root/heapdump-rs-validation/20261212/large-generation/full-2120000/heap.hprof",
+  "source_bytes": 9974245298,
+  "source_sha256": "b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597",
+  "runner_sha256": "24bfaf2b9a7ea1e7f59d72821915295d9a3577f49452315a12d5917c6f0757a9",
+  "scope": "parser+resolve only; no writer/indexes/dominators/import",
+  "cpus": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14
+  ],
+  "topology": [
+    {
+      "cpu": 0,
+      "core": 0,
+      "socket": 0,
+      "online": true
+    },
+    {
+      "cpu": 1,
+      "core": 0,
+      "socket": 0,
+      "online": true
+    },
+    {
+      "cpu": 2,
+      "core": 1,
+      "socket": 0,
+      "online": true
+    },
+    {
+      "cpu": 3,
+      "core": 1,
+      "socket": 0,
+      "online": true
+    },
+    {
+      "cpu": 4,
+      "core": 2,
+      "socket": 0,
+      "online": true
+    },
+    {
+      "cpu": 5,
+      "core": 2,
+      "socket": 0,
+      "online": true
+    },
+    {
+      "cpu": 6,
+      "core": 3,
+      "socket": 0,
+      "online": true
+    },
+    {
+      "cpu": 7,
+      "core": 3,
+      "socket": 0,
+      "online": true
+    },
+    {
+      "cpu": 8,
+      "core": 4,
+      "socket": 0,
+      "online": true
+    },
+    {
+      "cpu": 9,
+      "core": 4,
+      "socket": 0,
+      "online": true
+    },
+    {
+      "cpu": 10,
+      "core": 5,
+      "socket": 0,
+      "online": true
+    },
+    {
+      "cpu": 11,
+      "core": 5,
+      "socket": 0,
+      "online": true
+    },
+    {
+      "cpu": 12,
+      "core": 6,
+      "socket": 0,
+      "online": true
+    },
+    {
+      "cpu": 13,
+      "core": 6,
+      "socket": 0,
+      "online": true
+    },
+    {
+      "cpu": 14,
+      "core": 7,
+      "socket": 0,
+      "online": true
+    },
+    {
+      "cpu": 15,
+      "core": 7,
+      "socket": 0,
+      "online": true
+    }
+  ],
+  "planned_source_write_gib": 0,
+  "schedule": [
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      0,
+      4
+    ],
+    [
+      0,
+      8
+    ],
+    [
+      1,
+      8
+    ],
+    [
+      1,
+      4
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      1,
+      1
+    ],
+    [
+      2,
+      2
+    ],
+    [
+      2,
+      8
+    ],
+    [
+      2,
+      1
+    ],
+    [
+      2,
+      4
+    ]
+  ],
+  "policy": "same eight distinct guest-reported physical cores for all arms, 1/2/4/8workers three fresh processes each; source SHA before each and after all; all samples retained; no historical pooling"
+}

@@ -116,3 +116,17 @@ integrated speedup; the opt-in path remains experimental and default workers1
 stays unchanged. [Complete results](../tools/validation/import-parallel/RAYON_RESULTS.md).
 175 workspace tests (one existing ignored),28 CLI fault checks, clippy/release and
 standalone checks pass. No published version/tag/assets were changed.
+
+## Physical-core scaling verification
+
+Topology audit shows priorCPU0,1 are SMT siblings of one guest physical core.
+Those experiments remain preserved but do not establish multi-physical-core
+scaling. A new experiment uses the same eight distinct guest-reported physical
+cores CPU0,2,4,6,8,10,12,14 for every1/2/4/8worker arm, three interleaved fresh
+processes each. All12 canonical signatures, source/binary SHA gates pass.
+Parser medians7.046/5.844/5.453/5.663s; four workers are fastest here,22.61% less
+time than one. Eight uses more process CPU without additional speed. Process
+peak RSS medians3766.75/3769.81/3773.11/3779.41MiB include verification.
+These are parse-only warm-source results, not complete import or MAT. No timing
+from earlier windows is pooled. Default workers1 unchanged.
+[All samples and topology](../tools/validation/import-parallel/SCALING_RESULTS.md).
