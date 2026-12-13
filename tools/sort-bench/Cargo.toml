@@ -1,0 +1,15 @@
+[package]
+name = "heap-sort-bench"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+
+[dependencies]
+heap-parser = { path = "../../crates/heap-parser" }
+heap-model = { path = "../../crates/heap-model" }
+sha2 = "=0.10.9"
+serde_json = "1"
+radsort = "=0.1.1"
+rdst = "=0.20.14"
+rayon = "=1.11.0"
