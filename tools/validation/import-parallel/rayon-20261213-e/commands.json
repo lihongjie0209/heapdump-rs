@@ -1,0 +1,224 @@
+[
+  {
+    "tag": "00-a",
+    "argv": [
+      "/usr/bin/time",
+      "-f",
+      "{\"wall_seconds\":%e,\"user_seconds\":%U,\"system_seconds\":%S,\"peak_rss_kib\":%M}",
+      "-o",
+      "/root/heapdump-rs-validation/20261213/parser-rayon-e/evidence/00-a.time.json",
+      "/usr/bin/taskset",
+      "-c",
+      "0,1",
+      "/root/heapdump-rs-validation/20261213/parser-radix-c/tools/import-parallel-probe",
+      "/root/heapdump-rs-validation/20261212/large-generation/full-2120000/heap.hprof",
+      "2"
+    ],
+    "cwd": "/root/heapdump-rs-validation/20261213/parser-rayon-e/work/00-a",
+    "environment": {
+      "HOME": "/root",
+      "USER": "root",
+      "LOGNAME": "root",
+      "PATH": "/nonexistent",
+      "JAVA_HOME": "/nonexistent",
+      "LD_LIBRARY_PATH": "",
+      "LC_ALL": "C",
+      "LANG": "C",
+      "TZ": "UTC"
+    },
+    "utc_start": "2026-12-13T06:16:52Z",
+    "exit_code": 0,
+    "observed_wall_seconds": 10.015594348005834,
+    "metrics": {
+      "wall_seconds": 9.61,
+      "user_seconds": 6.15,
+      "system_seconds": 4.32,
+      "peak_rss_kib": 3860588
+    }
+  },
+  {
+    "tag": "00-b",
+    "argv": [
+      "/usr/bin/time",
+      "-f",
+      "{\"wall_seconds\":%e,\"user_seconds\":%U,\"system_seconds\":%S,\"peak_rss_kib\":%M}",
+      "-o",
+      "/root/heapdump-rs-validation/20261213/parser-rayon-e/evidence/00-b.time.json",
+      "/usr/bin/taskset",
+      "-c",
+      "0,1",
+      "/root/heapdump-rs-validation/20261213/parser-rayon-e/tools/import-parallel-probe",
+      "/root/heapdump-rs-validation/20261212/large-generation/full-2120000/heap.hprof",
+      "2"
+    ],
+    "cwd": "/root/heapdump-rs-validation/20261213/parser-rayon-e/work/00-b",
+    "environment": {
+      "HOME": "/root",
+      "USER": "root",
+      "LOGNAME": "root",
+      "PATH": "/nonexistent",
+      "JAVA_HOME": "/nonexistent",
+      "LD_LIBRARY_PATH": "",
+      "LC_ALL": "C",
+      "LANG": "C",
+      "TZ": "UTC"
+    },
+    "utc_start": "2026-12-13T06:17:08Z",
+    "exit_code": 0,
+    "observed_wall_seconds": 9.516855477006175,
+    "metrics": {
+      "wall_seconds": 9.42,
+      "user_seconds": 7.05,
+      "system_seconds": 3.98,
+      "peak_rss_kib": 3860508
+    }
+  },
+  {
+    "tag": "01-b",
+    "argv": [
+      "/usr/bin/time",
+      "-f",
+      "{\"wall_seconds\":%e,\"user_seconds\":%U,\"system_seconds\":%S,\"peak_rss_kib\":%M}",
+      "-o",
+      "/root/heapdump-rs-validation/20261213/parser-rayon-e/evidence/01-b.time.json",
+      "/usr/bin/taskset",
+      "-c",
+      "0,1",
+      "/root/heapdump-rs-validation/20261213/parser-rayon-e/tools/import-parallel-probe",
+      "/root/heapdump-rs-validation/20261212/large-generation/full-2120000/heap.hprof",
+      "2"
+    ],
+    "cwd": "/root/heapdump-rs-validation/20261213/parser-rayon-e/work/01-b",
+    "environment": {
+      "HOME": "/root",
+      "USER": "root",
+      "LOGNAME": "root",
+      "PATH": "/nonexistent",
+      "JAVA_HOME": "/nonexistent",
+      "LD_LIBRARY_PATH": "",
+      "LC_ALL": "C",
+      "LANG": "C",
+      "TZ": "UTC"
+    },
+    "utc_start": "2026-12-13T06:17:24Z",
+    "exit_code": 0,
+    "observed_wall_seconds": 9.522429853997892,
+    "metrics": {
+      "wall_seconds": 9.28,
+      "user_seconds": 6.81,
+      "system_seconds": 4.06,
+      "peak_rss_kib": 3860780
+    }
+  },
+  {
+    "tag": "01-a",
+    "argv": [
+      "/usr/bin/time",
+      "-f",
+      "{\"wall_seconds\":%e,\"user_seconds\":%U,\"system_seconds\":%S,\"peak_rss_kib\":%M}",
+      "-o",
+      "/root/heapdump-rs-validation/20261213/parser-rayon-e/evidence/01-a.time.json",
+      "/usr/bin/taskset",
+      "-c",
+      "0,1",
+      "/root/heapdump-rs-validation/20261213/parser-radix-c/tools/import-parallel-probe",
+      "/root/heapdump-rs-validation/20261212/large-generation/full-2120000/heap.hprof",
+      "2"
+    ],
+    "cwd": "/root/heapdump-rs-validation/20261213/parser-rayon-e/work/01-a",
+    "environment": {
+      "HOME": "/root",
+      "USER": "root",
+      "LOGNAME": "root",
+      "PATH": "/nonexistent",
+      "JAVA_HOME": "/nonexistent",
+      "LD_LIBRARY_PATH": "",
+      "LC_ALL": "C",
+      "LANG": "C",
+      "TZ": "UTC"
+    },
+    "utc_start": "2026-12-13T06:17:40Z",
+    "exit_code": 0,
+    "observed_wall_seconds": 9.519728225990548,
+    "metrics": {
+      "wall_seconds": 9.2,
+      "user_seconds": 6.47,
+      "system_seconds": 3.7,
+      "peak_rss_kib": 3860536
+    }
+  },
+  {
+    "tag": "02-a",
+    "argv": [
+      "/usr/bin/time",
+      "-f",
+      "{\"wall_seconds\":%e,\"user_seconds\":%U,\"system_seconds\":%S,\"peak_rss_kib\":%M}",
+      "-o",
+      "/root/heapdump-rs-validation/20261213/parser-rayon-e/evidence/02-a.time.json",
+      "/usr/bin/taskset",
+      "-c",
+      "0,1",
+      "/root/heapdump-rs-validation/20261213/parser-radix-c/tools/import-parallel-probe",
+      "/root/heapdump-rs-validation/20261212/large-generation/full-2120000/heap.hprof",
+      "2"
+    ],
+    "cwd": "/root/heapdump-rs-validation/20261213/parser-rayon-e/work/02-a",
+    "environment": {
+      "HOME": "/root",
+      "USER": "root",
+      "LOGNAME": "root",
+      "PATH": "/nonexistent",
+      "JAVA_HOME": "/nonexistent",
+      "LD_LIBRARY_PATH": "",
+      "LC_ALL": "C",
+      "LANG": "C",
+      "TZ": "UTC"
+    },
+    "utc_start": "2026-12-13T06:17:56Z",
+    "exit_code": 0,
+    "observed_wall_seconds": 9.520640525006456,
+    "metrics": {
+      "wall_seconds": 9.18,
+      "user_seconds": 6.24,
+      "system_seconds": 3.95,
+      "peak_rss_kib": 3860504
+    }
+  },
+  {
+    "tag": "02-b",
+    "argv": [
+      "/usr/bin/time",
+      "-f",
+      "{\"wall_seconds\":%e,\"user_seconds\":%U,\"system_seconds\":%S,\"peak_rss_kib\":%M}",
+      "-o",
+      "/root/heapdump-rs-validation/20261213/parser-rayon-e/evidence/02-b.time.json",
+      "/usr/bin/taskset",
+      "-c",
+      "0,1",
+      "/root/heapdump-rs-validation/20261213/parser-rayon-e/tools/import-parallel-probe",
+      "/root/heapdump-rs-validation/20261212/large-generation/full-2120000/heap.hprof",
+      "2"
+    ],
+    "cwd": "/root/heapdump-rs-validation/20261213/parser-rayon-e/work/02-b",
+    "environment": {
+      "HOME": "/root",
+      "USER": "root",
+      "LOGNAME": "root",
+      "PATH": "/nonexistent",
+      "JAVA_HOME": "/nonexistent",
+      "LD_LIBRARY_PATH": "",
+      "LC_ALL": "C",
+      "LANG": "C",
+      "TZ": "UTC"
+    },
+    "utc_start": "2026-12-13T06:18:12Z",
+    "exit_code": 0,
+    "observed_wall_seconds": 9.521733258006861,
+    "metrics": {
+      "wall_seconds": 9.35,
+      "user_seconds": 7.12,
+      "system_seconds": 3.87,
+      "peak_rss_kib": 3860640
+    }
+  }
+]

@@ -102,3 +102,17 @@ with explicit staging and hash-first imports, including source-deleted reopen.
 
 Default-change verification:31 heap-cli library/integration tests and28 fault
 checks passed; heap-cli all-target clippy with warnings denied and fmt passed.
+
+## Rayon adoption (explicit user approval)
+
+Rayon1.11.0 now sorts tables≥1million records when workers>1 using a private
+pool capped at the requested parser budget. Small/default single-worker paths
+retain MSD. Cancellation before/after sorting suppresses success/publication;
+Rayon itself cannot be interrupted mid-sort. Decoder threads join before sorting.
+
+Fresh two-worker same-input AB/BA/AB passes all six canonical gates but parser
+medians5.861s→6.022s (+2.74% time), mixed pair directions. This is not evidence of
+integrated speedup; the opt-in path remains experimental and default workers1
+stays unchanged. [Complete results](../tools/validation/import-parallel/RAYON_RESULTS.md).
+175 workspace tests (one existing ignored),28 CLI fault checks, clippy/release and
+standalone checks pass. No published version/tag/assets were changed.
