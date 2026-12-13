@@ -83,13 +83,13 @@ pub struct ImportArgs {
     pub force: bool,
     #[arg(
         long,
-        help = "Experimental: overlap initial hashing and parsing for new-sized large inputs"
+        help = "Experimental: use hash-first import, overlapping hashing and parsing for new-sized large inputs"
     )]
     pub parallel_import: bool,
     #[arg(
         long,
         conflicts_with = "parallel_import",
-        help = "Experimental: copy and hash once, then parse the controlled private snapshot"
+        help = "Explicitly select the default: copy and hash, then parse the controlled private snapshot"
     )]
     pub copy_first: bool,
     #[arg(long, default_value_t = 1, value_parser = parse_thread_count, help = "Instance decoding workers (1..32); framing and class metadata stay ordered")]

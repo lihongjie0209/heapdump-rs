@@ -304,7 +304,7 @@ fn import(
     quiet: bool,
     cancelled: &AtomicBool,
 ) -> Result<Value> {
-    if args.copy_first {
+    if !args.parallel_import {
         return import_copy_first(directory, args, quiet, cancelled);
     }
     let source = args.source.canonicalize()?;

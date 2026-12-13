@@ -656,7 +656,8 @@ fn copy_first_and_parallel_decoding_preserve_complete_native_files() {
     let source = dir.path().join("source.hprof");
     fixture(&source);
     let modes: &[(&str, &[&str])] = &[
-        ("serial", &[]),
+        ("default", &[]),
+        ("hash-first", &["--parallel-import"]),
         ("workers2", &["--parse-threads", "2"]),
         ("workers4", &["--parse-threads", "4"]),
         ("copy", &["--copy-first"]),
@@ -671,7 +672,7 @@ fn copy_first_and_parallel_decoding_preserve_complete_native_files() {
         let output = Command::new(env!("CARGO_BIN_EXE_heapdump"))
             .arg("--catalog-dir")
             .arg(dir.path().join(format!("catalog-{label}")))
-            .args(["--format", "json", "--quiet", "import"])
+            .args(["--format", "json", "import"])
             .arg(&source)
             .arg("--output")
             .arg(&database)
@@ -687,6 +688,12 @@ fn copy_first_and_parallel_decoding_preserve_complete_native_files() {
         );
         let value: Value = serde_json::from_slice(&output.stdout).unwrap();
         assert_eq!(value["data"]["reused"], false);
+        if *label == "default" {
+            assert!(
+                String::from_utf8_lossy(&output.stderr)
+                    .contains("Copying and hashing controlled source")
+            );
+        }
         let bytes = fs::read(&database).unwrap();
         if let Some(expected) = &reference {
             assert_eq!(&bytes, expected, "{label}");

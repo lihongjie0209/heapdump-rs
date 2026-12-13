@@ -91,3 +91,14 @@ report records parser-stage results only, never a complete-import or MAT claim.
 Six complete canonical signatures passed. Parser medians8.108s (one worker) and
 7.408s (two workers),8.63% less time; third pair only1.84% less. Keep default1.
 All samples, memory and limitations: [results](../tools/validation/import-parallel/RESULTS.md).
+
+## Default enabled by user request
+
+Copy+SHA staging is now the default import path; no flag is required.
+`--copy-first` is retained as an explicit selection, while `--parallel-import`
+selects the prior hash-first experiment. Parser workers remain1 by default.
+The mode integration test verifies default staging progress and byte equality
+with explicit staging and hash-first imports, including source-deleted reopen.
+
+Default-change verification:31 heap-cli library/integration tests and28 fault
+checks passed; heap-cli all-target clippy with warnings denied and fmt passed.

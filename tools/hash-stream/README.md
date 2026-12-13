@@ -1,11 +1,13 @@
 # Controlled-source import experiment
 
-`heapdump import dump.hprof --copy-first` stages the original bytes inside the
+`heapdump import dump.hprof` stages the original bytes inside the
 same private native container that will become the finished database. It computes
 SHA-256 during that copy, flushes, parses only the bounded embedded HPROF region,
 and appends indexes. The RHEAP002 layout and `source_sha256` meaning do not change.
-This is an opt-in pipeline; it does not replace the released default or the
-separate `--parallel-import` experiment. Those two options are mutually exclusive.
+This is the default pipeline in current source after v0.1.0. The published
+v0.1.0 binary is unchanged. `--copy-first` explicitly selects this default;
+`--parallel-import` selects the separate hash-first overlap experiment and
+conflicts with an explicit `--copy-first`.
 `--parse-threads` selects parser workers and defaults to one.
 
 ## Read and safety contracts
