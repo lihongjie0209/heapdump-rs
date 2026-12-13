@@ -309,6 +309,7 @@ name = "heap-parser"
 version = "0.1.0"
 dependencies = [
  "heap-model",
+ "rayon",
  "serde",
  "serde_json",
  "thiserror",

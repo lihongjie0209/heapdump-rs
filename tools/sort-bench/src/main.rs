@@ -4,6 +4,12 @@ use rayon::prelude::*;
 use rdst::{RadixKey, RadixSort};
 use sha2::{Digest, Sha256};
 use std::{error::Error, path::Path, time::Instant};
+fn invalid(offset: u64, message: impl Into<String>) -> ParseError {
+    ParseError::Invalid {
+        offset,
+        message: message.into(),
+    }
+}
 fn check_cancel(cancelled: &dyn Fn() -> bool) -> Result<(), ParseError> {
     if cancelled() {
         Err(ParseError::Cancelled)
