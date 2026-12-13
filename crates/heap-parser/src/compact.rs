@@ -3,7 +3,6 @@
 //! Import facts use original addresses; a downstream index builder assigns dense IDs.
 //! UTF8 payloads are not retained: symbol offsets are resolved only for metadata names.
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs::File;
 use std::io::{Read, Seek};
 use std::path::Path;
 
@@ -17,6 +16,7 @@ use heap_model::{
 };
 
 use crate::reader::Reader;
+use crate::window::SourceWindow;
 use crate::{
     ParseError, align, array_size, check_cancel, decode_utf8, invalid, normalize_class_name,
     read_value, type_name, type_name_width, type_width,
@@ -78,11 +78,48 @@ fn scan_file_internal(
     cancelled: &dyn Fn() -> bool,
     defer_reference_warning: bool,
 ) -> Result<CompactDump, ParseError> {
+    let length = std::fs::metadata(path)?.len();
+    scan_window_internal(
+        &SourceWindow::new(path, 0, length)?,
+        cancelled,
+        defer_reference_warning,
+    )
+}
+
+/// Scan a fixed embedded HPROF segment with offsets relative to that segment.
+///
+/// The caller must keep the path and segment immutable until scanning returns.
+/// Native target diagnostics are deferred as in
+/// [`scan_file_for_native_storage_with_control`]. Each reader independently opens
+/// the path; reads and seeks cannot escape the segment. Currently `workers` must
+/// be one. Existing serial APIs accept cancellation callbacks without `Sync`.
+pub fn scan_native_window_with_control(
+    path: &Path,
+    offset: u64,
+    length: u64,
+    workers: usize,
+    cancelled: &(dyn Fn() -> bool + Sync),
+) -> Result<CompactDump, ParseError> {
     check_cancel(cancelled)?;
-    let mut source = Reader::new(File::open(path)?)?;
+    if workers != 1 {
+        return Err(invalid(
+            0,
+            "embedded scan currently requires one parser worker",
+        ));
+    }
+    scan_window_internal(&SourceWindow::new(path, offset, length)?, cancelled, true)
+}
+
+fn scan_window_internal(
+    window: &SourceWindow,
+    cancelled: &dyn Fn() -> bool,
+    defer_reference_warning: bool,
+) -> Result<CompactDump, ParseError> {
+    check_cancel(cancelled)?;
+    let mut source = Reader::new(window.open()?)?;
     // File::open provides an independent OS file offset. File::try_clone would
     // share the offset and let random symbol seeks invalidate the scan buffer.
-    let mut symbol_source = Reader::with_capacity(8192, File::open(path)?)?;
+    let mut symbol_source = Reader::with_capacity(8192, window.open()?)?;
     let header = read_header(&mut source)?;
     let mut metadata = Metadata::default();
     let mut snapshots = Vec::new();
@@ -233,7 +270,7 @@ fn scan_file_internal(
     })
 }
 
-fn read_header(source: &mut Reader) -> Result<Header, ParseError> {
+fn read_header<R: Read + Seek>(source: &mut Reader<R>) -> Result<Header, ParseError> {
     let mut bytes = Vec::new();
     loop {
         let b = source.u8()?;
@@ -284,8 +321,8 @@ fn edge(
     Ok(())
 }
 
-fn scan_heap(
-    source: &mut Reader,
+fn scan_heap<R: Read + Seek>(
+    source: &mut Reader<R>,
     header: &Header,
     output: &mut RawSnapshot,
     cancelled: &dyn Fn() -> bool,
@@ -434,8 +471,8 @@ fn scan_heap(
     Ok(())
 }
 
-fn scan_class(
-    source: &mut Reader,
+fn scan_class<R: Read + Seek>(
+    source: &mut Reader<R>,
     header: &Header,
     output: &mut RawSnapshot,
     offset: u64,
@@ -516,7 +553,11 @@ fn scan_class(
     Ok(())
 }
 
-fn resolve_symbol(source: &mut Reader, meta: &Metadata, id: u64) -> Result<String, ParseError> {
+fn resolve_symbol<R: Read + Seek>(
+    source: &mut Reader<R>,
+    meta: &Metadata,
+    id: u64,
+) -> Result<String, ParseError> {
     let &(offset, len) = meta
         .symbols
         .get(&id)
@@ -525,16 +566,20 @@ fn resolve_symbol(source: &mut Reader, meta: &Metadata, id: u64) -> Result<Strin
     source.seek(offset)?;
     decode_utf8(&source.bytes(len)?).map_err(|message| invalid(offset, message))
 }
-fn optional_symbol(source: &mut Reader, meta: &Metadata, id: u64) -> Result<String, ParseError> {
+fn optional_symbol<R: Read + Seek>(
+    source: &mut Reader<R>,
+    meta: &Metadata,
+    id: u64,
+) -> Result<String, ParseError> {
     if id == 0 {
         return Ok(String::new());
     }
     resolve_symbol(source, meta, id)
 }
 
-fn resolve_snapshot(
-    source: &mut Reader,
-    symbol_source: &mut Reader,
+fn resolve_snapshot<R: Read + Seek>(
+    source: &mut Reader<R>,
+    symbol_source: &mut Reader<R>,
     header: &Header,
     meta: &Metadata,
     mut raw: RawSnapshot,

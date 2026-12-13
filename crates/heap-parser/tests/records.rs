@@ -2001,3 +2001,74 @@ fn typed_field_preserves_header_layout_payload_and_selected_boolean_errors() {
     .unwrap_err();
     assert_eq!(typed.to_string(), old.to_string());
 }
+
+#[test]
+fn embedded_native_window_matches_serial_offsets_and_excludes_container_bytes() {
+    use heap_parser::compact::{
+        scan_file_for_native_storage_with_control, scan_native_window_with_control,
+    };
+    for width in [4, 8] {
+        let fixture = populated(width);
+        let original = fixture.write();
+        let expected =
+            scan_file_for_native_storage_with_control(original.path(), &|| false).unwrap();
+        let container = NamedTempFile::new().unwrap();
+        let mut bytes = vec![0xa5; 64];
+        bytes.extend(&fixture.data);
+        bytes.extend(b"not an HPROF record");
+        fs::write(container.path(), bytes).unwrap();
+        let actual = scan_native_window_with_control(
+            container.path(),
+            64,
+            fixture.data.len() as u64,
+            1,
+            &|| false,
+        )
+        .unwrap();
+        assert_eq!(
+            serde_json::to_value(&actual.header).unwrap(),
+            serde_json::to_value(&expected.header).unwrap()
+        );
+        assert_eq!(actual.snapshots.len(), expected.snapshots.len());
+        for (actual, expected) in actual.snapshots.iter().zip(&expected.snapshots) {
+            assert_eq!(actual.objects, expected.objects);
+            assert_eq!(actual.edges, expected.edges);
+            assert_eq!(
+                actual.deferred_reference_warning,
+                expected.deferred_reference_warning
+            );
+            assert_eq!(
+                serde_json::to_value(&actual.metadata).unwrap(),
+                serde_json::to_value(&expected.metadata).unwrap()
+            );
+        }
+    }
+}
+
+#[test]
+fn embedded_native_window_checks_bounds_workers_cancellation_and_relative_errors() {
+    use heap_parser::compact::scan_native_window_with_control;
+    let fixture = populated(8);
+    let file = fixture.write();
+    for (offset, length, workers) in [(u64::MAX, 1, 1), (0, u64::MAX, 1), (0, 1, 0), (0, 1, 2)] {
+        assert!(matches!(
+            scan_native_window_with_control(file.path(), offset, length, workers, &|| false),
+            Err(ParseError::Invalid { .. })
+        ));
+    }
+    assert!(matches!(
+        scan_native_window_with_control(file.path(), 0, fixture.data.len() as u64, 1, &|| true),
+        Err(ParseError::Cancelled)
+    ));
+    let container = NamedTempFile::new().unwrap();
+    let mut bytes = vec![0; 64];
+    bytes.extend(b"bad\0");
+    bytes.extend(&fixture.data);
+    fs::write(container.path(), bytes).unwrap();
+    assert!(matches!(
+        scan_native_window_with_control(container.path(), 64, 4, 1, &|| false),
+        Err(ParseError::Invalid { offset: 0, .. })
+    ));
+    // A truncated segment cannot consume the valid bytes following its declared end.
+    assert!(scan_native_window_with_control(file.path(), 0, 10, 1, &|| false).is_err());
+}

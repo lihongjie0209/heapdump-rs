@@ -1,6 +1,7 @@
 //! Streaming HPROF decoding, with lazy primitive payloads and explicit layout estimates.
 //! No JVM, HTTP server, or database is needed to use this crate.
 mod reader;
+mod window;
 
 /// Compact import facts and bounded on-demand decoding for native snapshot indexes.
 pub mod compact;
