@@ -109,7 +109,8 @@ mod tests {
     }
 
     #[test]
-    fn complete_records_match_comparison_sort_across_address_distributions() {
+    fn complete_records_match_comparison_sort_across_address_distributions()
+    -> Result<(), ParseError> {
         for count in [0, 1, 255, 256, 257, 4096, 35000] {
             for distribution in 0..6 {
                 let mut state = 0x123456789abcdefu64;
@@ -131,7 +132,7 @@ mod tests {
                     .collect();
                 let mut expected = values.clone();
                 expected.sort_unstable_by_key(|v| v.address);
-                sort_objects(&mut values, &|| false).unwrap();
+                sort_objects(&mut values, &|| false)?;
                 assert!(values.windows(2).all(|p| p[0].address <= p[1].address));
                 // Equal addresses have no ordering contract; verify every full
                 // record survives, including duplicate-key inputs rejected later.
@@ -140,6 +141,7 @@ mod tests {
                 assert_eq!(values, expected);
             }
         }
+        Ok(())
     }
 
     #[test]
