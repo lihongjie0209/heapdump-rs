@@ -1,0 +1,13 @@
+[package]
+name = "import-parallel-probe"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+
+[dependencies]
+heap-parser = { path = "../../../crates/heap-parser" }
+heap-model = { path = "../../../crates/heap-model" }
+sha2 = "0.10"
+serde = "1"
+serde_json = "1"
