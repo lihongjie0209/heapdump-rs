@@ -451,7 +451,7 @@ fn import_copy_first(
 ) -> Result<Value> {
     let source = args.source.canonicalize()?;
     let stamp = source_stamp(&source)?;
-    let size = stamp.len;
+    let mut size = stamp.len;
     let same_size = LockedCatalog::open(directory)?
         .entries()
         .iter()
@@ -488,7 +488,7 @@ fn import_copy_first(
                         store_error(error)
                     }
                 })?;
-        check_source_stamp(&source, &stamp)?;
+        size = builder.source_size();
         let hash = builder.source_sha256().to_owned();
         staged = Some((temporary, builder));
         hash
@@ -565,7 +565,7 @@ fn import_copy_first(
                         store_error(error)
                     }
                 })?;
-        check_source_stamp(&source, &stamp)?;
+        size = builder.source_size();
         if builder.source_sha256() != hash {
             return Err(CliError::conflict("source changed during import"));
         }

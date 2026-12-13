@@ -54,6 +54,7 @@ pub struct SnapshotBuilder {
     source_name: String,
     source_sha256: String,
     source_size: u64,
+    raw_stamp: SourceStamp,
 }
 impl SnapshotBuilder {
     /// Copy and hash the source once into a private sibling of the destination.
@@ -134,6 +135,10 @@ impl SnapshotBuilder {
         }
         output.flush()?;
         check(cancel)?;
+        let raw_stamp = SourceStamp::read(&output.get_ref().metadata()?)?;
+        if SourceStamp::read(&fs::metadata(&temp)?)? != raw_stamp {
+            return Err(invalid("private raw section changed while staging"));
+        }
         Ok(Self {
             destination: path.to_path_buf(),
             temporary: temp,
@@ -145,6 +150,7 @@ impl SnapshotBuilder {
                 .unwrap_or_default(),
             source_sha256: actual,
             source_size,
+            raw_stamp,
         })
     }
 
@@ -176,10 +182,16 @@ impl SnapshotBuilder {
             source_name,
             source_sha256: actual,
             source_size,
+            raw_stamp,
         } = self;
         let _cleanup = cleanup;
         let mut output = output;
         check(cancel)?;
+        if SourceStamp::read(&output.get_ref().metadata()?)? != raw_stamp
+            || SourceStamp::read(&fs::metadata(&temp)?)? != raw_stamp
+        {
+            return Err(invalid("private raw section changed before indexing"));
+        }
         // Never seek through or rewrite the embedded source bytes while appending indexes.
         if output.stream_position()? != HEADER_SIZE + source_size {
             return Err(invalid("private raw section length changed"));
@@ -1347,6 +1359,57 @@ mod staged_tests {
         drop(file);
         assert!(!partial.exists());
         assert_eq!(fs::read(legacy).unwrap(), fs::read(destination).unwrap());
+    }
+    #[test]
+    fn altered_private_raw_is_rejected_before_any_index_append() {
+        for change in 0..3 {
+            let (directory, source, bytes) = fixture();
+            let dump =
+                heap_parser::compact::scan_file_for_native_storage_with_control(&source, &|| false)
+                    .unwrap();
+            let destination = directory.0.join("result.heap");
+            let builder = SnapshotBuilder::stage(&destination, &source, &|| false).unwrap();
+            let partial = builder.raw_path().to_path_buf();
+            match change {
+                0 => {
+                    // Same-length content modification.
+                    let mut file = OpenOptions::new().write(true).open(&partial).unwrap();
+                    file.seek(SeekFrom::Start(HEADER_SIZE)).unwrap();
+                    file.write_all(b"X").unwrap();
+                    file.sync_all().unwrap();
+                }
+                1 => {
+                    OpenOptions::new()
+                        .write(true)
+                        .open(&partial)
+                        .unwrap()
+                        .set_len(HEADER_SIZE + bytes.len() as u64 - 1)
+                        .unwrap();
+                }
+                _ => {
+                    // A replacement with identical bytes and mtime must still fail on Unix inode identity.
+                    let replacement = directory.0.join("replacement");
+                    fs::write(&replacement, fs::read(&partial).unwrap()).unwrap();
+                    let modified = fs::metadata(&partial).unwrap().modified().unwrap();
+                    OpenOptions::new()
+                        .write(true)
+                        .open(&replacement)
+                        .unwrap()
+                        .set_times(fs::FileTimes::new().set_modified(modified))
+                        .unwrap();
+                    fs::remove_file(&partial).unwrap();
+                    fs::rename(&replacement, &partial).unwrap();
+                }
+            }
+            let result = builder.finish(dump, &|| false);
+            // Platforms without inode identity still reject changed content or length;
+            // identical-byte replacements are semantically harmless on those platforms.
+            if change < 2 || cfg!(unix) {
+                assert!(matches!(result, Err(crate::SnapshotError::Invalid(_))));
+                assert!(!destination.exists());
+            }
+            assert!(!partial.exists());
+        }
     }
     #[test]
     fn stage_drop_cancel_and_source_mutation_remove_unpublished_files() {

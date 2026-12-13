@@ -24,6 +24,11 @@ separate `--parallel-import` experiment. Those two options are mutually exclusiv
 - After successful staging and boundary checks, the controlled copy is canonical.
   The original may change or disappear during subsequent parsing/indexing; this
   differs deliberately from the default pipeline's final source-hash policy.
+- The private raw file is stamped after flush. Before appending any indexes,
+  finish checks both its open descriptor and path against that stamp, rejecting
+  accidental modification or replacement without a further full hash pass.
+- Initial original-source size is a deduplication hint; recorded source size
+  always comes from the completed, verified controlled copy.
 - The private sibling uses exclusive creation and Unix mode 0600. Drop, typed
   errors, and cancellation remove unfinished files. Index construction appends
   after raw bytes, then rewrites only the fixed header. Publication and catalog
