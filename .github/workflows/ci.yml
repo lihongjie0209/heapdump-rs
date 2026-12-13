@@ -34,7 +34,8 @@ jobs:
       - run: cargo test --workspace --no-default-features --locked -j 2
       - run: python3 -m unittest discover -s tools/benchmark -p 'test_*.py'
       - run: python3 -m unittest discover -s tools/release -p 'test_*.py'
+      - run: python3 -m unittest discover -s tools/validation/import-parallel -p 'test_*.py'
       - name: Release binary and dependency checks
         run: tools/build/release.sh
       - name: Cross-process and publication fault checks
-        run: python3 tools/qa/review_cli.py --binary target/native/release/heapdump --fault-publication
+        run: python3 tools/qa/review_import_modes.py --binary target/native/release/heapdump --fault-publication

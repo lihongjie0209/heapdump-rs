@@ -52,6 +52,14 @@ def main():
         imported = run(root/'catalog', 'import', source, '--output', database, '--name', 'smoke')
         assert imported['reused'] is False
         assert run(root/'catalog', 'import', source)['reused'] is True
+        for index, flags in enumerate([
+            ['--copy-first', '--parse-threads', '2'],
+            ['--parallel-import', '--parse-threads', '2'],
+        ]):
+            alternate = root/f'mode-{index}.heap'
+            result = run(root/f'mode-catalog-{index}', 'import', source, '--output', alternate, *flags)
+            assert result['reused'] is False
+            assert alternate.read_bytes() == database.read_bytes(), flags
         source.unlink()
         isolated = root/'isolated'; isolated.mkdir()
         moved = isolated/'snapshot.heap'; shutil.move(str(database), moved)

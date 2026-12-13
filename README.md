@@ -2,7 +2,7 @@
 
 当前实现：参考 MAT 的稠密对象 ID、双向引用索引和按需对象读取，使用纯 Rust 原生快照存储。每个 dump 一个自包含 `.heap` 文件，导入一次后可删除原始 dump，重开继续查询。默认构建不含 DuckDB，不需要 Java/Python/Node。Web/HTTP/React 延后；不兼容旧实验数据库格式。
 
-预编译程序：[GitHub Releases](https://github.com/lihongjie0209/heapdump-rs/releases)。首次版本为0.1.0，提供Linux x86_64/ARM64、macOS Apple Silicon及Windows x86_64。下载对应压缩包并核对SHA256SUMS，解压后直接运行heapdump（Windows为heapdump.exe）。
+预编译程序：[GitHub Releases](https://github.com/lihongjie0209/heapdump-rs/releases)。当前版本为0.1.1，提供Linux x86_64/ARM64、macOS Apple Silicon及Windows x86_64。下载对应压缩包并核对SHA256SUMS，解压后直接运行heapdump（Windows为heapdump.exe）。
 
 [CI](https://github.com/lihongjie0209/heapdump-rs/actions/workflows/ci.yml) · [自动发布](https://github.com/lihongjie0209/heapdump-rs/actions/workflows/release.yml) · [公开证据说明](docs/PUBLICATION.md) · [Apache-2.0许可](LICENSE)
 
