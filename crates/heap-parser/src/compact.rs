@@ -78,11 +78,13 @@ fn scan_file_internal(
     cancelled: &dyn Fn() -> bool,
     defer_reference_warning: bool,
 ) -> Result<CompactDump, ParseError> {
+    check_cancel(cancelled)?;
     let length = std::fs::metadata(path)?.len();
     scan_window_internal(
         &SourceWindow::new(path, 0, length)?,
         cancelled,
         defer_reference_warning,
+        None,
     )
 }
 
@@ -91,8 +93,8 @@ fn scan_file_internal(
 /// The caller must keep the path and segment immutable until scanning returns.
 /// Native target diagnostics are deferred as in
 /// [`scan_file_for_native_storage_with_control`]. Each reader independently opens
-/// the path; reads and seeks cannot escape the segment. Currently `workers` must
-/// be one. Existing serial APIs accept cancellation callbacks without `Sync`.
+/// the path; reads and seeks cannot escape the segment. `workers` must be 1..=32.
+/// Existing serial APIs accept cancellation callbacks without `Sync`.
 pub fn scan_native_window_with_control(
     path: &Path,
     offset: u64,
@@ -101,19 +103,23 @@ pub fn scan_native_window_with_control(
     cancelled: &(dyn Fn() -> bool + Sync),
 ) -> Result<CompactDump, ParseError> {
     check_cancel(cancelled)?;
-    if workers != 1 {
-        return Err(invalid(
-            0,
-            "embedded scan currently requires one parser worker",
-        ));
+    if !(1..=32).contains(&workers) {
+        return Err(invalid(0, "parser workers must be in 1..=32"));
     }
-    scan_window_internal(&SourceWindow::new(path, offset, length)?, cancelled, true)
+    let window = SourceWindow::new(path, offset, length)?;
+    let parallel = ParallelControl {
+        window: &window,
+        workers,
+        cancelled,
+    };
+    scan_window_internal(&window, cancelled, true, (workers > 1).then_some(&parallel))
 }
 
 fn scan_window_internal(
     window: &SourceWindow,
     cancelled: &dyn Fn() -> bool,
     defer_reference_warning: bool,
+    parallel: Option<&ParallelControl<'_>>,
 ) -> Result<CompactDump, ParseError> {
     check_cancel(cancelled)?;
     let mut source = Reader::new(window.open()?)?;
@@ -260,8 +266,11 @@ fn scan_window_internal(
             &header,
             &metadata,
             raw,
-            cancelled,
-            defer_reference_warning,
+            SnapshotResolveControl {
+                cancelled,
+                defer_reference_warning,
+                parallel,
+            },
         )?);
     }
     Ok(CompactDump {
@@ -577,15 +586,25 @@ fn optional_symbol<R: Read + Seek>(
     resolve_symbol(source, meta, id)
 }
 
+struct SnapshotResolveControl<'a> {
+    cancelled: &'a dyn Fn() -> bool,
+    defer_reference_warning: bool,
+    parallel: Option<&'a ParallelControl<'a>>,
+}
+
 fn resolve_snapshot<R: Read + Seek>(
     source: &mut Reader<R>,
     symbol_source: &mut Reader<R>,
     header: &Header,
     meta: &Metadata,
     mut raw: RawSnapshot,
-    cancelled: &dyn Fn() -> bool,
-    defer_reference_warning: bool,
+    control: SnapshotResolveControl<'_>,
 ) -> Result<CompactSnapshot, ParseError> {
+    let SnapshotResolveControl {
+        cancelled,
+        defer_reference_warning,
+        parallel,
+    } = control;
     let mut metadata = SnapshotMetadata {
         roots: raw.roots,
         warnings: meta.warnings.iter().cloned().collect(),
@@ -722,103 +741,39 @@ fn resolve_snapshot<R: Read + Seek>(
             .find(|class| class.name == name)
             .map(|class| class.id);
     }
-    for (index, object) in raw.objects.iter_mut().enumerate() {
-        if index.is_multiple_of(1024) {
-            check_cancel(cancelled)?;
-        }
-        if object.address == 0 {
-            return Err(invalid(object.record_offset, "null object identifier"));
-        }
-        match object.kind {
-            ObjectKind::Class => {
-                object.set_class_address(class_meta);
-                let class = &raw.metadata[&object.address];
-                let size = class.statics.iter().try_fold(0u64, |n, (_, value)| {
-                    n.checked_add(if value.type_name == "object" {
-                        4
-                    } else {
-                        type_name_width(&value.type_name)?
-                    })
-                    .ok_or_else(|| invalid(class.offset, "class size overflow"))
-                })?;
-                object.shallow_size = align(size, 8)?;
-            }
-            ObjectKind::Instance => {
-                let class = object
-                    .class_address()
-                    .ok_or_else(|| invalid(object.record_offset, "instance has no class"))?;
-                let layout = metadata.layouts.get(&class).ok_or_else(|| {
-                    invalid(object.record_offset, format!("missing class 0x{class:x}"))
-                })?;
-                object.shallow_size = sizes[&class];
-                let expected = layout.iter().try_fold(0u64, |sum, field| {
-                    sum.checked_add(type_width(field.type_tag, header.id_size)?)
-                        .ok_or_else(|| invalid(object.record_offset, "field size overflow"))
-                })?;
-                if expected != object.payload_len {
-                    return Err(invalid(
-                        object.record_offset,
-                        "instance field payload length does not match class layout",
-                    ));
-                }
-                source.reset_limit();
-                source.seek(object.payload_offset)?;
-                source.set_limit(object.payload_offset + object.payload_len)?;
-                for (slot, field) in layout.iter().enumerate() {
-                    if field.type_tag == 2 {
-                        let target = source.id(header.id_size)?;
-                        let weak = field.name == "referent"
-                            && metadata.classes[&field.declaring_class].name
-                                == "java.lang.ref.Reference";
-                        edge(
-                            &mut raw.edges,
-                            object.address,
-                            target,
-                            ReferenceSite::InstanceField(u32::try_from(slot).map_err(|_| {
-                                invalid(object.record_offset, "too many instance fields")
-                            })?),
-                            if weak {
-                                EdgeStrength::Weak
-                            } else {
-                                EdgeStrength::Strong
-                            },
-                        )?;
-                    } else if field.type_tag == 4 {
-                        if source.u8()? > 1 {
-                            return Err(invalid(
-                                source.pos() - 1,
-                                "boolean value is neither 0 nor 1",
-                            ));
-                        }
-                    } else {
-                        source.skip(type_width(field.type_tag, header.id_size)?)?;
-                    }
-                }
-                edge(
-                    &mut raw.edges,
-                    object.address,
-                    class,
-                    ReferenceSite::Class,
-                    EdgeStrength::Strong,
-                )?;
-            }
-            ObjectKind::PrimitiveArray => {
-                let tag = object.primitive_type.ok_or_else(|| {
-                    invalid(object.record_offset, "primitive array lacks element type")
-                })?;
-                object.set_class_address(primitive_classes[usize::from(tag)]);
-                if let Some(id) = object.class_address() {
-                    edge(
-                        &mut raw.edges,
-                        object.address,
-                        id,
-                        ReferenceSite::Class,
-                        EdgeStrength::Strong,
-                    )?;
-                }
-            }
-            ObjectKind::ObjectArray => {}
-        }
+    let edge_bounds: BTreeMap<_, _> = metadata
+        .layouts
+        .iter()
+        .map(|(&class, layout)| {
+            (
+                class,
+                layout
+                    .iter()
+                    .filter(|field| field.type_tag == 2)
+                    .count()
+                    .saturating_add(1),
+            )
+        })
+        .collect();
+    let context = ResolveContext {
+        edge_bounds: &edge_bounds,
+        metadata: &metadata,
+        classes: &raw.metadata,
+        class_meta,
+        sizes: &sizes,
+        primitive_classes: &primitive_classes,
+        id_size: header.id_size,
+    };
+    if let Some(parallel) = parallel {
+        resolve_objects_parallel(source, &context, &mut raw.objects, &mut raw.edges, parallel)?;
+    } else {
+        resolve_objects(
+            source,
+            &context,
+            &mut raw.objects,
+            &mut raw.edges,
+            cancelled,
+        )?;
     }
     source.reset_limit();
     raw.objects.sort_unstable_by_key(|object| object.address);
@@ -894,6 +849,262 @@ fn resolve_snapshot<R: Read + Seek>(
         objects: raw.objects,
         edges: raw.edges,
         deferred_reference_warning,
+    })
+}
+
+struct ParallelControl<'a> {
+    window: &'a SourceWindow,
+    workers: usize,
+    cancelled: &'a (dyn Fn() -> bool + Sync),
+}
+
+struct ResolveContext<'a> {
+    edge_bounds: &'a BTreeMap<u64, usize>,
+    metadata: &'a SnapshotMetadata,
+    classes: &'a BTreeMap<u64, RawClass>,
+    class_meta: Option<u64>,
+    sizes: &'a BTreeMap<u64, u64>,
+    primitive_classes: &'a [Option<u64>; 12],
+    id_size: u32,
+}
+
+fn resolve_objects<R: Read + Seek>(
+    source: &mut Reader<R>,
+    context: &ResolveContext<'_>,
+    objects: &mut [ImportObjectFact],
+    edges: &mut Vec<ImportEdgeFact>,
+    cancelled: &dyn Fn() -> bool,
+) -> Result<(), ParseError> {
+    for (index, object) in objects.iter_mut().enumerate() {
+        if index.is_multiple_of(1024) {
+            check_cancel(cancelled)?;
+        }
+        if object.address == 0 {
+            return Err(invalid(object.record_offset, "null object identifier"));
+        }
+        match object.kind {
+            ObjectKind::Class => {
+                object.set_class_address(context.class_meta);
+                let class = &context.classes[&object.address];
+                let size = class.statics.iter().try_fold(0u64, |n, (_, value)| {
+                    n.checked_add(if value.type_name == "object" {
+                        4
+                    } else {
+                        type_name_width(&value.type_name)?
+                    })
+                    .ok_or_else(|| invalid(class.offset, "class size overflow"))
+                })?;
+                object.shallow_size = align(size, 8)?;
+            }
+            ObjectKind::Instance => {
+                let class = object
+                    .class_address()
+                    .ok_or_else(|| invalid(object.record_offset, "instance has no class"))?;
+                let layout = context.metadata.layouts.get(&class).ok_or_else(|| {
+                    invalid(object.record_offset, format!("missing class 0x{class:x}"))
+                })?;
+                object.shallow_size = context.sizes[&class];
+                let expected = layout.iter().try_fold(0u64, |sum, field| {
+                    sum.checked_add(type_width(field.type_tag, context.id_size)?)
+                        .ok_or_else(|| invalid(object.record_offset, "field size overflow"))
+                })?;
+                if expected != object.payload_len {
+                    return Err(invalid(
+                        object.record_offset,
+                        "instance field payload length does not match class layout",
+                    ));
+                }
+                source.reset_limit();
+                source.seek(object.payload_offset)?;
+                source.set_limit(object.payload_offset + object.payload_len)?;
+                for (slot, field) in layout.iter().enumerate() {
+                    if field.type_tag == 2 {
+                        let target = source.id(context.id_size)?;
+                        let weak = field.name == "referent"
+                            && context.metadata.classes[&field.declaring_class].name
+                                == "java.lang.ref.Reference";
+                        edge(
+                            edges,
+                            object.address,
+                            target,
+                            ReferenceSite::InstanceField(u32::try_from(slot).map_err(|_| {
+                                invalid(object.record_offset, "too many instance fields")
+                            })?),
+                            if weak {
+                                EdgeStrength::Weak
+                            } else {
+                                EdgeStrength::Strong
+                            },
+                        )?;
+                    } else if field.type_tag == 4 {
+                        if source.u8()? > 1 {
+                            return Err(invalid(
+                                source.pos() - 1,
+                                "boolean value is neither 0 nor 1",
+                            ));
+                        }
+                    } else {
+                        source.skip(type_width(field.type_tag, context.id_size)?)?;
+                    }
+                }
+                edge(
+                    edges,
+                    object.address,
+                    class,
+                    ReferenceSite::Class,
+                    EdgeStrength::Strong,
+                )?;
+            }
+            ObjectKind::PrimitiveArray => {
+                let tag = object.primitive_type.ok_or_else(|| {
+                    invalid(object.record_offset, "primitive array lacks element type")
+                })?;
+                object.set_class_address(context.primitive_classes[usize::from(tag)]);
+                if let Some(id) = object.class_address() {
+                    edge(
+                        edges,
+                        object.address,
+                        id,
+                        ReferenceSite::Class,
+                        EdgeStrength::Strong,
+                    )?;
+                }
+            }
+            ObjectKind::ObjectArray => {}
+        }
+    }
+    Ok(())
+}
+
+const MAX_BATCH_OBJECTS: usize = 16 * 1024;
+const MAX_BATCH_EDGES: usize = 64 * 1024;
+
+fn object_edge_bound(object: &ImportObjectFact, context: &ResolveContext<'_>) -> usize {
+    match object.kind {
+        ObjectKind::Instance => object
+            .class_address()
+            .and_then(|class| context.edge_bounds.get(&class))
+            .copied()
+            .unwrap_or(1),
+        ObjectKind::PrimitiveArray => 1,
+        ObjectKind::Class | ObjectKind::ObjectArray => 0,
+    }
+}
+
+fn resolve_objects_parallel<R: Read + Seek>(
+    source: &mut Reader<R>,
+    context: &ResolveContext<'_>,
+    objects: &mut [ImportObjectFact],
+    edges: &mut Vec<ImportEdgeFact>,
+    parallel: &ParallelControl<'_>,
+) -> Result<(), ParseError> {
+    use std::collections::VecDeque;
+    use std::sync::mpsc::sync_channel;
+
+    // Each worker opens once and retains its own bounded buffer/cursor. No
+    // objects or layouts are cloned: jobs borrow disjoint mutable fact slices.
+    let count = parallel.workers.min(objects.len());
+    if count == 0 {
+        return Ok(());
+    }
+    let mut readers = Vec::with_capacity(count);
+    for _ in 0..count {
+        readers.push(Reader::new(parallel.window.open()?)?);
+    }
+    std::thread::scope(|scope| {
+        let mut queues = Vec::with_capacity(count);
+        let mut handles: Vec<(usize, std::thread::ScopedJoinHandle<'_, ()>)> =
+            Vec::with_capacity(count);
+        for (worker, mut reader) in readers.into_iter().enumerate() {
+            let (send_job, receive_job) = sync_channel::<(&mut [ImportObjectFact], usize)>(1);
+            let (send_result, receive_result) = sync_channel(1);
+            let cancelled = parallel.cancelled;
+            let handle = std::thread::Builder::new().spawn_scoped(scope, move || {
+                while let Ok((objects, capacity)) = receive_job.recv() {
+                    let mut edges = Vec::with_capacity(capacity);
+                    let result =
+                        resolve_objects(&mut reader, context, objects, &mut edges, cancelled)
+                            .map(|()| edges);
+                    let failed = result.is_err();
+                    if send_result.send(result).is_err() || failed {
+                        break;
+                    }
+                }
+            });
+            let handle = match handle {
+                Ok(handle) => handle,
+                Err(error) => {
+                    drop(queues);
+                    for (_, handle) in handles {
+                        let _ = handle.join();
+                    }
+                    return Err(ParseError::Io(error));
+                }
+            };
+            queues.push((send_job, receive_result));
+            handles.push((worker, handle));
+        }
+        let mut outcome = (|| {
+            let mut remaining = objects;
+            let mut pending = VecDeque::<usize>::new();
+            let mut next_worker = 0;
+            while !remaining.is_empty() || !pending.is_empty() {
+                check_cancel(parallel.cancelled)?;
+                let oversized = remaining
+                    .first()
+                    .is_some_and(|object| object_edge_bound(object, context) > MAX_BATCH_EDGES);
+                if pending.len() == count
+                    || remaining.is_empty()
+                    || oversized && !pending.is_empty()
+                {
+                    if let Some(worker) = pending.pop_front() {
+                        let result: Result<Vec<ImportEdgeFact>, ParseError> = queues[worker]
+                            .1
+                            .recv()
+                            .map_err(|_| ParseError::WorkerPanicked { worker })?;
+                        edges.append(&mut result?);
+                    }
+                    continue;
+                }
+                if oversized {
+                    // Inherited layouts can exceed u16 fields. Decode that one
+                    // object straight into canonical edges after older jobs drain.
+                    let (object, tail) = remaining.split_at_mut(1);
+                    resolve_objects(source, context, object, edges, parallel.cancelled)?;
+                    remaining = tail;
+                    continue;
+                }
+                let mut length = 0;
+                let mut capacity = 0;
+                for object in remaining.iter().take(MAX_BATCH_OBJECTS) {
+                    let bound = object_edge_bound(object, context);
+                    if capacity + bound > MAX_BATCH_EDGES {
+                        break;
+                    }
+                    capacity += bound;
+                    length += 1;
+                }
+                let (batch, tail) = remaining.split_at_mut(length);
+                remaining = tail;
+                let worker = next_worker;
+                queues[worker]
+                    .0
+                    .send((batch, capacity))
+                    .map_err(|_| ParseError::WorkerPanicked { worker })?;
+                pending.push_back(worker);
+                next_worker = (next_worker + 1) % count;
+            }
+            Ok(())
+        })();
+        // Drop both ends before joining: on any error/panic, a later worker
+        // cannot deadlock on an unconsumed bounded result channel.
+        drop(queues);
+        for (worker, handle) in handles {
+            if handle.join().is_err() && outcome.is_ok() {
+                outcome = Err(ParseError::WorkerPanicked { worker });
+            }
+        }
+        outcome
     })
 }
 

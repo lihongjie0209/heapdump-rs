@@ -32,6 +32,9 @@ pub enum ParseError {
     /// Caller requested cooperative cancellation.
     #[error("HPROF parsing cancelled")]
     Cancelled,
+    /// A scoped parser worker panicked; all workers were joined before returning.
+    #[error("HPROF parser worker {worker} panicked")]
+    WorkerPanicked { worker: usize },
 }
 
 fn invalid(offset: u64, message: impl Into<String>) -> ParseError {

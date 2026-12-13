@@ -2017,30 +2017,16 @@ fn embedded_native_window_matches_serial_offsets_and_excludes_container_bytes() 
         bytes.extend(&fixture.data);
         bytes.extend(b"not an HPROF record");
         fs::write(container.path(), bytes).unwrap();
-        let actual = scan_native_window_with_control(
-            container.path(),
-            64,
-            fixture.data.len() as u64,
-            1,
-            &|| false,
-        )
-        .unwrap();
-        assert_eq!(
-            serde_json::to_value(&actual.header).unwrap(),
-            serde_json::to_value(&expected.header).unwrap()
-        );
-        assert_eq!(actual.snapshots.len(), expected.snapshots.len());
-        for (actual, expected) in actual.snapshots.iter().zip(&expected.snapshots) {
-            assert_eq!(actual.objects, expected.objects);
-            assert_eq!(actual.edges, expected.edges);
-            assert_eq!(
-                actual.deferred_reference_warning,
-                expected.deferred_reference_warning
-            );
-            assert_eq!(
-                serde_json::to_value(&actual.metadata).unwrap(),
-                serde_json::to_value(&expected.metadata).unwrap()
-            );
+        for workers in [1, 2, 4] {
+            let actual = scan_native_window_with_control(
+                container.path(),
+                64,
+                fixture.data.len() as u64,
+                workers,
+                &|| false,
+            )
+            .unwrap();
+            assert_compact_equal(actual, &expected);
         }
     }
 }
@@ -2050,7 +2036,7 @@ fn embedded_native_window_checks_bounds_workers_cancellation_and_relative_errors
     use heap_parser::compact::scan_native_window_with_control;
     let fixture = populated(8);
     let file = fixture.write();
-    for (offset, length, workers) in [(u64::MAX, 1, 1), (0, u64::MAX, 1), (0, 1, 0), (0, 1, 2)] {
+    for (offset, length, workers) in [(u64::MAX, 1, 1), (0, u64::MAX, 1), (0, 1, 0), (0, 1, 33)] {
         assert!(matches!(
             scan_native_window_with_control(file.path(), offset, length, workers, &|| false),
             Err(ParseError::Invalid { .. })
@@ -2071,4 +2057,195 @@ fn embedded_native_window_checks_bounds_workers_cancellation_and_relative_errors
     ));
     // A truncated segment cannot consume the valid bytes following its declared end.
     assert!(scan_native_window_with_control(file.path(), 0, 10, 1, &|| false).is_err());
+}
+
+fn parallel_fixture(width: u32, count: u64, invalid: &[u64]) -> Fixture {
+    let mut f = Fixture::new(width);
+    f.string(101, "referent");
+    f.string(102, "live");
+    f.string(103, "number");
+    let mut heap = f.class(10, "java/lang/ref/Reference", 0, &[(101, 2)], &[]);
+    heap.extend(f.class(20, "example/Node", 10, &[(102, 4), (103, 11)], &[]));
+    heap.extend(f.class(30, "[Lexample/Node;", 0, &[], &[]));
+    for index in 0..count {
+        let mut payload = vec![if invalid.contains(&index) { 2 } else { 1 }];
+        payload.extend(i64::MIN.to_be_bytes());
+        payload.extend(f.id(1000 + (index + 1) % count));
+        heap.extend(f.instance(1000 + index, 20, &payload));
+    }
+    heap.extend(f.object_array(1000000, 30, &[1000, 0, 1001]));
+    heap.extend(f.primitive_array(1000001, 10, 1, &42i32.to_be_bytes()));
+    heap.extend(f.root(5, 1000));
+    // Two segments and separate snapshots exercise all accumulation boundaries.
+    f.record(0x1c, &heap);
+    f.record(0x2c, &[]);
+    f.record(0x0c, &heap);
+    f
+}
+
+fn assert_compact_equal(
+    actual: heap_model::compact::CompactDump,
+    expected: &heap_model::compact::CompactDump,
+) {
+    assert_eq!(
+        serde_json::to_value(&actual.header).unwrap(),
+        serde_json::to_value(&expected.header).unwrap()
+    );
+    assert_eq!(actual.snapshots.len(), expected.snapshots.len());
+    for (actual, expected) in actual.snapshots.iter().zip(&expected.snapshots) {
+        assert_eq!(actual.objects, expected.objects);
+        assert_eq!(actual.edges, expected.edges);
+        assert_eq!(
+            actual.deferred_reference_warning,
+            expected.deferred_reference_warning
+        );
+        assert_eq!(
+            serde_json::to_value(&actual.metadata).unwrap(),
+            serde_json::to_value(&expected.metadata).unwrap()
+        );
+    }
+}
+
+#[test]
+fn parallel_instance_decode_matches_serial_order_weak_edges_and_multiple_snapshots() {
+    use heap_parser::compact::{
+        scan_file_for_native_storage_with_control, scan_native_window_with_control,
+    };
+    for width in [4, 8] {
+        let fixture = parallel_fixture(width, 35000, &[]);
+        let file = fixture.write();
+        let expected = scan_file_for_native_storage_with_control(file.path(), &|| false).unwrap();
+        for workers in [2, 4, 32] {
+            let actual = scan_native_window_with_control(
+                file.path(),
+                0,
+                fixture.data.len() as u64,
+                workers,
+                &|| false,
+            )
+            .unwrap();
+            assert_compact_equal(actual, &expected);
+        }
+    }
+}
+
+#[test]
+fn parallel_instance_errors_choose_original_object_order_and_join_later_jobs() {
+    use heap_parser::compact::{
+        scan_file_for_native_storage_with_control, scan_native_window_with_control,
+    };
+    for invalid in [&[500, 17000, 33000][..], &[17000, 33000][..]] {
+        let fixture = parallel_fixture(8, 35000, invalid);
+        let file = fixture.write();
+        let expected = scan_file_for_native_storage_with_control(file.path(), &|| false)
+            .unwrap_err()
+            .to_string();
+        for workers in [2, 4, 32] {
+            for _ in 0..3 {
+                let actual = scan_native_window_with_control(
+                    file.path(),
+                    0,
+                    fixture.data.len() as u64,
+                    workers,
+                    &|| false,
+                )
+                .unwrap_err();
+                assert_eq!(actual.to_string(), expected);
+            }
+        }
+    }
+}
+
+#[test]
+fn parallel_worker_cancellation_and_panic_are_typed_and_do_not_deadlock() {
+    use heap_parser::compact::scan_native_window_with_control;
+    let fixture = parallel_fixture(8, 35000, &[]);
+    let file = fixture.write();
+    let coordinator = std::thread::current().id();
+    let cancelled = || std::thread::current().id() != coordinator;
+    assert!(matches!(
+        scan_native_window_with_control(file.path(), 0, fixture.data.len() as u64, 4, &cancelled),
+        Err(ParseError::Cancelled)
+    ));
+    let panicked = || {
+        assert_eq!(
+            std::thread::current().id(),
+            coordinator,
+            "injected worker callback panic"
+        );
+        false
+    };
+    assert!(matches!(
+        scan_native_window_with_control(file.path(), 0, fixture.data.len() as u64, 4, &panicked),
+        Err(ParseError::WorkerPanicked { .. })
+    ));
+}
+
+#[test]
+fn serial_precancel_precedes_missing_source_io() {
+    use heap_parser::compact::{scan_file_for_native_storage_with_control, scan_file_with_control};
+    let missing = tempfile::tempdir().unwrap().path().join("missing.hprof");
+    assert!(matches!(
+        scan_file_with_control(&missing, &|| true),
+        Err(ParseError::Cancelled)
+    ));
+    assert!(matches!(
+        scan_file_for_native_storage_with_control(&missing, &|| true),
+        Err(ParseError::Cancelled)
+    ));
+}
+
+#[test]
+fn parallel_oversized_inherited_layout_falls_back_after_prior_batches() {
+    use heap_parser::compact::{
+        scan_file_for_native_storage_with_control, scan_native_window_with_control,
+    };
+    let mut fixture = Fixture::new(4);
+    fixture.string(101, "value");
+    let mut heap = fixture.class(10, "example/Base", 0, &vec![(101, 2); 65535], &[]);
+    heap.extend(fixture.class(20, "example/Child", 10, &[(101, 2)], &[]));
+    heap.extend(fixture.class(30, "example/Empty", 0, &[], &[]));
+    heap.extend(fixture.instance(100, 30, &[]));
+    let mut payload = vec![0; 65536 * 4];
+    payload[..4].copy_from_slice(&100u32.to_be_bytes());
+    heap.extend(fixture.instance(101, 20, &payload));
+    heap.extend(fixture.instance(102, 30, &[]));
+    fixture.record(0x0c, &heap);
+    let file = fixture.write();
+    let expected = scan_file_for_native_storage_with_control(file.path(), &|| false).unwrap();
+    for workers in [2, 4] {
+        let actual = scan_native_window_with_control(
+            file.path(),
+            0,
+            fixture.data.len() as u64,
+            workers,
+            &|| false,
+        )
+        .unwrap();
+        assert_compact_equal(actual, &expected);
+    }
+}
+
+#[test]
+fn parallel_reference_dense_batches_preserve_edges_across_edge_budget() {
+    use heap_parser::compact::{
+        scan_file_for_native_storage_with_control, scan_native_window_with_control,
+    };
+    let mut fixture = Fixture::new(8);
+    fixture.string(101, "link");
+    let mut heap = fixture.class(10, "example/Dense", 0, &[(101, 2); 8], &[]);
+    for index in 0..9000 {
+        let mut payload = Vec::new();
+        for slot in 0..8 {
+            payload.extend(fixture.id(1000 + (index + slot + 1) % 9000));
+        }
+        heap.extend(fixture.instance(1000 + index, 10, &payload));
+    }
+    fixture.record(0xc, &heap);
+    let file = fixture.write();
+    let expected = scan_file_for_native_storage_with_control(file.path(), &|| false).unwrap();
+    let actual =
+        scan_native_window_with_control(file.path(), 0, fixture.data.len() as u64, 4, &|| false)
+            .unwrap();
+    assert_compact_equal(actual, &expected);
 }
