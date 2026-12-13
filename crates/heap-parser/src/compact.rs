@@ -776,7 +776,7 @@ fn resolve_snapshot<R: Read + Seek>(
         )?;
     }
     source.reset_limit();
-    raw.objects.sort_unstable_by_key(|object| object.address);
+    crate::address_sort::sort_objects(&mut raw.objects, cancelled)?;
     if raw
         .objects
         .windows(2)

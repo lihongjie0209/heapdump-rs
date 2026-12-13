@@ -1,5 +1,6 @@
 //! Streaming HPROF decoding, with lazy primitive payloads and explicit layout estimates.
 //! No JVM, HTTP server, or database is needed to use this crate.
+mod address_sort;
 mod reader;
 mod window;
 
