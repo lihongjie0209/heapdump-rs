@@ -50,3 +50,28 @@ sample and failure, stop on mismatch. Host/disk/memory lease and owned-process
 timeout guard remain required even though the source is read-only. No raw perf
 capture is generated or published. No performance experiment has been run by
 this tool's initial development tests.
+
+`ab.py` implements the prepared H2 experiment and reuses
+`tools/remote-validation/p2_ab.py` Guard/digest functions. It never starts SSH or
+creates a lease: root must supply a live approved host-volume lease. Required
+flags explicitly fix the physical free floor at 80GiB and planned source/storage
+writes at zero. Runtime checks retain existing 120GiB guest startup, 30GiB startup
+memory, 6GiB runtime memory and 1GiB swap-growth limits. An additional 64MiB
+allocated-log cap is checked at every 0.5s process poll; JSON records are capped
+at 1MiB each. The polling cap can overshoot before the next check; it is an abort
+threshold rather than a filesystem quota. Only newly created evidence/work
+paths are used; symlinks there are rejected. Each child has a 900s deadline;
+cleanup targets only the PGID created by that child. Failure is retained without
+a retry, and all prior successful samples remain recorded.
+
+The driver intentionally gates the original H2 source size/SHA and historical
+32,336,395 object / 77,838,532 edge counts. A discrepancy stops the experiment;
+it does not silently revise expectations. All six canonical signatures must
+match. GNU process metrics and parser interval are stored in separate fields.
+Syntax/help and pure unit tests do not run any source reads, host checks or
+benchmark child process:
+
+```sh
+python3 -m unittest discover -s tools/validation/import-parallel -p test_ab.py -v
+python3 tools/validation/import-parallel/ab.py --help
+```
