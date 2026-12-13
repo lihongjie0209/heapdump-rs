@@ -12,6 +12,13 @@ fn check_cancel(cancelled: &dyn Fn() -> bool) -> Result<(), ParseError> {
     }
 }
 #[path = "../../../crates/heap-parser/src/address_sort.rs"]
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "Only MSD is reused; the budgeted parallel helper is measured through the parser probe"
+    )
+)]
 mod address_sort;
 
 const ALGORITHMS: [&str; 6] = [

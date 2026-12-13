@@ -776,7 +776,15 @@ fn resolve_snapshot<R: Read + Seek>(
         )?;
     }
     source.reset_limit();
-    crate::address_sort::sort_objects(&mut raw.objects, cancelled)?;
+    if let Some(parallel) = parallel {
+        crate::address_sort::sort_objects_parallel(
+            &mut raw.objects,
+            parallel.workers,
+            parallel.cancelled,
+        )?;
+    } else {
+        crate::address_sort::sort_objects(&mut raw.objects, cancelled)?;
+    }
     if raw
         .objects
         .windows(2)

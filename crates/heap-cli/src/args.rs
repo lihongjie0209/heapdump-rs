@@ -92,7 +92,7 @@ pub struct ImportArgs {
         help = "Explicitly select the default: copy and hash, then parse the controlled private snapshot"
     )]
     pub copy_first: bool,
-    #[arg(long, default_value_t = 1, value_parser = parse_thread_count, help = "Instance decoding workers (1..32); framing and class metadata stay ordered")]
+    #[arg(long, default_value_t = 1, value_parser = parse_thread_count, help = "Parser worker budget (1..32), including large-table sorting; framing and class metadata stay ordered")]
     pub parse_threads: usize,
 }
 

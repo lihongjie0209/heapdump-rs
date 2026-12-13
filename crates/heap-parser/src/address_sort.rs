@@ -3,6 +3,36 @@ use crate::{ParseError, check_cancel};
 use heap_model::compact::ImportObjectFact;
 
 const SMALL: usize = 256;
+// Real/synthetic measurements cover parallel sorting from one million records.
+const PARALLEL_MIN: usize = 1_000_000;
+
+pub(crate) fn sort_objects_parallel(
+    objects: &mut [ImportObjectFact],
+    workers: usize,
+    cancelled: &(dyn Fn() -> bool + Sync),
+) -> Result<(), ParseError> {
+    check_cancel(cancelled)?;
+    if !(1..=32).contains(&workers) {
+        return Err(crate::invalid(0, "sort workers must be in 1..=32"));
+    }
+    if workers == 1 || objects.len() < PARALLEL_MIN {
+        return sort_objects(objects, cancelled);
+    }
+    use rayon::prelude::*;
+    // Decoder workers have already joined. An explicit private pool respects
+    // the requested budget regardless of RAYON_NUM_THREADS or global pools.
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(workers)
+        .thread_name(|index| format!("heap-sort-{index}"))
+        .build()
+        .map_err(|error| ParseError::Io(std::io::Error::other(error)))?;
+    check_cancel(cancelled)?;
+    pool.install(|| objects.par_sort_unstable_by_key(|object| object.address));
+    // Rayon sorting has no cooperative interruption API. Join the bounded pool
+    // before returning cancellation; never publish facts after cancellation.
+    drop(pool);
+    check_cancel(cancelled)
+}
 
 pub(crate) fn sort_objects(
     objects: &mut [ImportObjectFact],
@@ -154,5 +184,32 @@ mod tests {
             calls.get() > 9
         });
         assert!(matches!(result, Err(ParseError::Cancelled)));
+    }
+
+    #[test]
+    fn parallel_sort_preserves_full_records_and_reports_pending_cancellation()
+    -> Result<(), ParseError> {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let mut values: Vec<_> = (0..PARALLEL_MIN as u64)
+            .map(|i| fact(i.wrapping_mul(0x9e3779b97f4a7c15), i))
+            .collect();
+        let mut expected = values.clone();
+        expected.sort_unstable_by_key(|v| v.address);
+        sort_objects_parallel(&mut values, 2, &|| false)?;
+        assert_eq!(values, expected);
+        values.reverse();
+        // A pending request observed after Rayon returns must suppress success,
+        // even though the full table is already sorted and all tasks joined.
+        let polls = AtomicUsize::new(0);
+        let result = sort_objects_parallel(&mut values, 2, &|| {
+            polls.fetch_add(1, Ordering::Relaxed) >= 2
+        });
+        assert!(matches!(result, Err(ParseError::Cancelled)));
+        assert_eq!(values, expected);
+        assert!(matches!(
+            sort_objects_parallel(&mut values, 2, &|| true),
+            Err(ParseError::Cancelled)
+        ));
+        Ok(())
     }
 }

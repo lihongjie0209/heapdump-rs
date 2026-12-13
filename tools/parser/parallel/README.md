@@ -44,3 +44,14 @@ No throughput improvement is claimed until comparable release measurements exist
 Framing and symbol/layout preparation remain serial, and additional read streams
 can compete for I/O. Measure 1/2/4/8 workers on identical storage and sources,
 retaining all samples, peak RSS, CPU time, and exact snapshot/query signatures.
+
+## Address sorting
+
+After decoder workers join, tables of at least1,000,000 objects use Rayon's
+`par_sort_unstable_by_key` when workers>1. A private pool explicitly caps threads
+at the same requested budget, independent of the global Rayon pool/environment.
+Smaller tables and single-worker/non-Sync legacy APIs retain the in-place MSD.
+No full object-table scratch buffer is introduced. Thread creation failures
+return typed I/O errors. Cancellation is checked before pool creation, before
+sorting and after the pool joins; Rayon does not expose cooperative interruption
+inside sorting. A pending cancellation suppresses successful facts/publication.
