@@ -6,6 +6,10 @@
 
 原生实现闭环及标签修复已在 `6ef8d8a` 集成，105项工作区测试通过，五次独立真实规模导入/精确签名验收完成。导入和内存改善、通用字段查询退化，见[NATIVE_PERFORMANCE_REPORT.md](NATIVE_PERFORMANCE_REPORT.md)。按用户最新要求不做旧格式兼容；DuckDB已退出当前工作区、依赖与CI。
 
+## 追加任务：摘要单遍复制与解析并行（进行中）
+
+用户授权独立Agent优化大文件摘要，并要求评估/实现解析并行。已创建HERDR工作区hash_stream/wCK与parser_parallel/wCM；root协调独立文件所有权和虚拟raw段/分阶段builder契约。首步保持SHA256和RHEAP002格式，通过受控副本减少重复扫描；解析先并行类布局完成后的实例payload，不任意切字节块。详见[IMPORT_PIPELINE_PLAN.md](IMPORT_PIPELINE_PLAN.md)。未运行新远端性能实验，不把进行中实现算作收益；v0.1.0标签保持不动。
+
 ## 最新导入实验：实现完成，稳定提速尚未验收（2026-12-13）
 
 早期并行候选9e9cc1e两对1.215→1.120秒，但补充源身份检查后393a9e5单次1.59秒，全部记录保留。909e8c1保持默认串行，以`--parallel-import`保留实验路径；156测试/9QA通过，新增64MiB CLI逐字节/源独立集成测试。四个早期和一个补充完整文件均严格等于参考SHA；最后单次不并入早期候选。当前磁盘余量不够再保留平衡对照或10GB新库，未删除旧数据/降低80GiB底线，默认启用门槛仍未达到。详见[IMPORT_OVERLAP_PERFORMANCE_REPORT.md](IMPORT_OVERLAP_PERFORMANCE_REPORT.md)。

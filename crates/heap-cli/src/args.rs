@@ -86,6 +86,25 @@ pub struct ImportArgs {
         help = "Experimental: overlap initial hashing and parsing for new-sized large inputs"
     )]
     pub parallel_import: bool,
+    #[arg(
+        long,
+        conflicts_with = "parallel_import",
+        help = "Experimental: copy and hash once, then parse the controlled private snapshot"
+    )]
+    pub copy_first: bool,
+    #[arg(long, default_value_t = 1, value_parser = parse_thread_count, help = "Instance decoding workers (1..32); framing and class metadata stay ordered")]
+    pub parse_threads: usize,
+}
+
+fn parse_thread_count(value: &str) -> Result<usize, String> {
+    let count = value
+        .parse::<usize>()
+        .map_err(|_| "parse threads must be an integer in 1..32".to_owned())?;
+    if (1..=32).contains(&count) {
+        Ok(count)
+    } else {
+        Err("parse threads must be in 1..32".to_owned())
+    }
 }
 
 #[derive(Debug, Args)]
@@ -191,5 +210,40 @@ mod tests {
         ])
         .unwrap();
         assert_eq!(args.format, OutputFormat::Json);
+    }
+    #[test]
+    fn import_pipeline_options_are_bounded_and_independent() {
+        for value in ["0", "33", "-1", "18446744073709551616", "invalid"] {
+            assert!(
+                Cli::try_parse_from(["heapdump", "import", "dump.hprof", "--parse-threads", value])
+                    .is_err()
+            );
+        }
+        assert!(
+            Cli::try_parse_from([
+                "heapdump",
+                "import",
+                "dump.hprof",
+                "--copy-first",
+                "--parallel-import"
+            ])
+            .is_err()
+        );
+        let cli = Cli::try_parse_from([
+            "heapdump",
+            "import",
+            "dump.hprof",
+            "--copy-first",
+            "--parse-threads",
+            "4",
+        ])
+        .unwrap();
+        if let Command::Import(args) = cli.command {
+            assert!(args.copy_first);
+            assert_eq!(args.parse_threads, 4);
+            assert!(!args.parallel_import);
+        } else {
+            panic!("expected import");
+        }
     }
 }

@@ -1,0 +1,70 @@
+# Import pipeline and parser parallelism
+
+2026-12-13, based on public main f2a52fc / published v0.1.0. The existing native
+RHEAP002 single-file design in DEVELOPMENT_PLAN.md and CLI.md is authoritative;
+this work does not reintroduce the historical DuckDB prototype. Existing evidence,
+private captures and stopped worktrees stay intact. v0.1.0 is not moved/replaced.
+
+## Independent ownership
+
+- hash_stream: HERDR wCK, perf-import-hash-stream. CLI orchestration/backend and
+  heap-snapshot staged builder, tools/hash-stream. First keep SHA-256 and wire
+  format unchanged; reduce complete input passes before changing hash algorithms.
+- parser_parallel: HERDR wCM, perf-import-parser-parallel. heap-parser and its
+  targeted differential tests/tools. No shared model, CLI or root Cargo changes.
+- root: contracts, CLI arguments, dependencies if needed, integration and budgets.
+
+## Approved boundary
+
+SnapshotBuilder::stage(path,source,cancel) creates an exclusive private same-FS
+partial file (Unix0600), copies raw HPROF once while computing SHA-256, checks
+source identity/size/timestamps around the copy, and flushes. Accessors expose
+raw_path/raw_offset/source_size/source_sha256. finish(self,dump,cancel) appends
+indexes/analysis, fsyncs and atomically publishes. Raw bytes are sealed before
+parsing; parser readers use independent opens, not cloned OS offsets. Original
+source changes after a successful sealed copy do not change the snapshot parsed.
+Existing SnapshotFile::create continues to enforce its expected-SHA contract.
+
+Parser addition:
+scan_native_window_with_control(path,offset,length,workers,&(Fn()->bool+Sync))
+returns CompactDump with HPROF-relative offsets. The window validates arithmetic,
+physical bounds and virtual EOF. Independent handles serve framing, symbol reads
+and workers. Old path/non-Sync callback APIs remain serial. First integrate window
+support with workers1, then add true per-instance parallel decoding.
+
+## Parser work distribution
+
+Keep framing, metadata and inheritance layouts serial initially. Existing object
+facts provide legal boundaries. Parallelize instance payload validation/reference
+extraction only after immutable class layouts are ready, including forward
+metadata. Preserve original object/field/edge order, weak-reference policy,
+snapshot isolation and earliest source-order error. Always join all workers.
+
+Use persistent workers and bounded channels. Proposed batches are at most16K
+facts and64K possible additional edges; a single inherited layout exceeding that
+bound is processed serially directly into the main edge vector after earlier
+batches drain. Never copy a full graph/edge vector per worker or split arbitrary
+file bytes. Separate worker readers avoid a global seek mutex.
+
+## CLI experiments and acceptance
+
+Root adds --copy-first (conflicts with old --parallel-import) and --parse-threads
+1..32/default1. Keep the old hash/parse overlap flag's meaning unchanged. Compare
+hash-only, parser-only and combined changes independently; do not multiply wins.
+
+Same-size catalog candidates retain hash-first verified reuse; new sizes may copy
+and hash once. Preserve id/name/output/force/concurrent registration and atomic
+failure cleanup, including external destination filesystems. For staged parsing,
+the controlled copied bytes are canonical, not a later read of the original path.
+
+Required tests: serial/window/parallel exact facts and entire native bytes;
+4/8-byte IDs, multiple snapshots/segments, late class metadata, inheritance and
+hidden fields, weak referents, large arrays, corruption/booleans/bounds, source
+replacement during copy, cancellation and worker failure/ordered errors.
+
+No uncoordinated remote workload. Current home-ubuntu D: reserve floor80GiB and
+remaining approximately80.4GiB prevent new large retained-output experiments.
+No old result deletion or floor change is authorized here. Start with targeted
+local tests at -j2 and separate cache paths, root schedules full/release checks.
+Performance claims require matched pinned inputs/binaries, all samples and exact
+semantic gates. Parser-stage results are not complete-import or MAT wins.
