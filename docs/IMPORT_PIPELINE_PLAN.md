@@ -68,3 +68,26 @@ No old result deletion or floor change is authorized here. Start with targeted
 local tests at -j2 and separate cache paths, root schedules full/release checks.
 Performance claims require matched pinned inputs/binaries, all samples and exact
 semantic gates. Parser-stage results are not complete-import or MAT wins.
+
+## Integrated implementation and local verification
+
+Implemented bounded-window parsing, ordered worker batches, staged copy+SHA-256,
+source/private-raw identity checks and all CLI combinations. Default remains
+serial and opt-in flags are documented in CLI.md. Root verification:172 workspace
+tests passed, one existing ignored; all-target clippy -D warnings and release
+build passed. Seven import modes produce byte-identical native files and reopen
+after source deletion. The unchanged nine fault checks also pass under four
+worker/copy combinations (36/36). Standalone probes add four parser-signature,
+three hash and four driver tests; their independent workspaces do not alter
+production dependencies.
+
+A read-only same-binary workers1/2 comparison on the original9,974,245,298-byte
+H2 dump completed with fixedCPU0,1 and AB/BA/AB. Full-source SHA preceded each
+sample; canonical metadata/objects/edges must match exactly. No new native
+container is generated because the host physical-volume80GiB floor leaves
+insufficient space for retained full-import outputs. The dedicated results
+report records parser-stage results only, never a complete-import or MAT claim.
+
+Six complete canonical signatures passed. Parser medians8.108s (one worker) and
+7.408s (two workers),8.63% less time; third pair only1.84% less. Keep default1.
+All samples, memory and limitations: [results](../tools/validation/import-parallel/RESULTS.md).

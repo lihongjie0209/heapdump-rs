@@ -29,6 +29,10 @@ heapdump remove restored
 
 import --output PATH 可指定 DB 路径；默认 catalog-dir/dumps/<UUID>.heap。对相同内容 SHA-256 已完成且版本有效的导入复用 DB，返回 reused=true；hash 文件扫描不是格式解析。--force 创建新临时数据库成功后替换目标，不先删除旧结果。--name 必须唯一，不用有歧义的名称静默选择。register 验证格式和版本并登记已有 DB；list 标明缺失 DB。remove 默认只取消登记，--delete-database 才删除该 DB，任何情况都不删除原始 dump。
 
+导入实验选项（v0.1.0之后的源码版本）：`--copy-first` 在复制原始数据到私有临时容器时流式计算SHA-256，再解析该受控副本，避免新内容先完整哈希、随后再完整复制。已有同大小候选需要先验证SHA才能安全复用，未命中时仍可能额外扫描一次。该选项与原有哈希/解析重叠选项 `--parallel-import` 互斥。
+
+`--parse-threads N` 接受1–32，默认1，可与上述任一导入方式组合。例如 `heapdump import app.hprof --copy-first --parse-threads 2`。记录边界、类元数据和继承布局先串行处理，再以有界批次并行解码实例字段及引用；结果保持原始顺序。它不代表整个导入流水线均已并行，也不保证线程越多越快。默认值需经真实数据测量后再考虑调整。
+
 catalog.json 使用原子写和进程锁，记录 dump_id、name、database_path、source_name、source_sha256、source_size、created_at。多个进程写目录不能丢条目。数据库内部保存元数据、所有 snapshots、对象/类/字段/边/roots/线程以及 primitive payload 和派生结果；关闭后查询无需源文件。临时/lock 文件不算另一个 dump DB，但完成关闭后交付数据必须汇聚在单个数据库文件内。
 
 ## 输出与退出

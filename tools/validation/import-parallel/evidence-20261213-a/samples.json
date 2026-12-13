@@ -1,0 +1,152 @@
+[
+  {
+    "pair": 0,
+    "arm": "a",
+    "metrics_scope": "whole process including full signature verification",
+    "phase_scope": "parser+resolve only",
+    "metrics": {
+      "wall_seconds": 12.23,
+      "user_seconds": 8.08,
+      "system_seconds": 4.2,
+      "peak_rss_kib": 3856912
+    },
+    "probe": {
+      "phase_seconds": 8.861343921,
+      "schema": 1,
+      "signature": {
+        "edges": 77838532,
+        "objects": 32336395,
+        "sha256": "6caee261efe61b2171343df37279e12d57cc3e4e96a23bb8dddcb8c8e21a59a6",
+        "snapshots": 1
+      },
+      "signature_seconds": 3.146821829,
+      "source_bytes": 9974245298,
+      "workers": 1
+    }
+  },
+  {
+    "pair": 0,
+    "arm": "b",
+    "metrics_scope": "whole process including full signature verification",
+    "phase_scope": "parser+resolve only",
+    "metrics": {
+      "wall_seconds": 10.74,
+      "user_seconds": 7.36,
+      "system_seconds": 4.28,
+      "peak_rss_kib": 3860568
+    },
+    "probe": {
+      "phase_seconds": 7.408270767,
+      "schema": 1,
+      "signature": {
+        "edges": 77838532,
+        "objects": 32336395,
+        "sha256": "6caee261efe61b2171343df37279e12d57cc3e4e96a23bb8dddcb8c8e21a59a6",
+        "snapshots": 1
+      },
+      "signature_seconds": 3.101567824,
+      "source_bytes": 9974245298,
+      "workers": 2
+    }
+  },
+  {
+    "pair": 1,
+    "arm": "b",
+    "metrics_scope": "whole process including full signature verification",
+    "phase_scope": "parser+resolve only",
+    "metrics": {
+      "wall_seconds": 10.46,
+      "user_seconds": 7.42,
+      "system_seconds": 3.98,
+      "peak_rss_kib": 3860520
+    },
+    "probe": {
+      "phase_seconds": 7.088902007,
+      "schema": 1,
+      "signature": {
+        "edges": 77838532,
+        "objects": 32336395,
+        "sha256": "6caee261efe61b2171343df37279e12d57cc3e4e96a23bb8dddcb8c8e21a59a6",
+        "snapshots": 1
+      },
+      "signature_seconds": 3.118705603,
+      "source_bytes": 9974245298,
+      "workers": 2
+    }
+  },
+  {
+    "pair": 1,
+    "arm": "a",
+    "metrics_scope": "whole process including full signature verification",
+    "phase_scope": "parser+resolve only",
+    "metrics": {
+      "wall_seconds": 11.64,
+      "user_seconds": 7.69,
+      "system_seconds": 3.86,
+      "peak_rss_kib": 3856948
+    },
+    "probe": {
+      "phase_seconds": 8.107655996,
+      "schema": 1,
+      "signature": {
+        "edges": 77838532,
+        "objects": 32336395,
+        "sha256": "6caee261efe61b2171343df37279e12d57cc3e4e96a23bb8dddcb8c8e21a59a6",
+        "snapshots": 1
+      },
+      "signature_seconds": 3.3136223559999998,
+      "source_bytes": 9974245298,
+      "workers": 1
+    }
+  },
+  {
+    "pair": 2,
+    "arm": "a",
+    "metrics_scope": "whole process including full signature verification",
+    "phase_scope": "parser+resolve only",
+    "metrics": {
+      "wall_seconds": 11.03,
+      "user_seconds": 7.13,
+      "system_seconds": 4.0,
+      "peak_rss_kib": 3856928
+    },
+    "probe": {
+      "phase_seconds": 7.742576471,
+      "schema": 1,
+      "signature": {
+        "edges": 77838532,
+        "objects": 32336395,
+        "sha256": "6caee261efe61b2171343df37279e12d57cc3e4e96a23bb8dddcb8c8e21a59a6",
+        "snapshots": 1
+      },
+      "signature_seconds": 3.065723821,
+      "source_bytes": 9974245298,
+      "workers": 1
+    }
+  },
+  {
+    "pair": 2,
+    "arm": "b",
+    "metrics_scope": "whole process including full signature verification",
+    "phase_scope": "parser+resolve only",
+    "metrics": {
+      "wall_seconds": 10.96,
+      "user_seconds": 7.87,
+      "system_seconds": 4.01,
+      "peak_rss_kib": 3860568
+    },
+    "probe": {
+      "phase_seconds": 7.599946839,
+      "schema": 1,
+      "signature": {
+        "edges": 77838532,
+        "objects": 32336395,
+        "sha256": "6caee261efe61b2171343df37279e12d57cc3e4e96a23bb8dddcb8c8e21a59a6",
+        "snapshots": 1
+      },
+      "signature_seconds": 3.133891303,
+      "source_bytes": 9974245298,
+      "workers": 2
+    }
+  }
+]
