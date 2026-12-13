@@ -60,6 +60,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y musl-tools
       - name: Build standalone CLI
         run: cargo build --release --locked --no-default-features -p heap-cli --target ${{ matrix.target }}
+      - name: Exercise native parallel sort and cancellation
+        run: cargo test --release --locked --no-default-features -p heap-parser --lib --target ${{ matrix.target }} -j 2
       - name: Verify Linux binary has no dynamic interpreter
         if: runner.os == 'Linux'
         shell: bash
