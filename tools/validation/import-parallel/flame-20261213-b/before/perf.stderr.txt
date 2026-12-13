@@ -1,0 +1,2 @@
+[ perf record: Woken up 2 times to write data ]
+[ perf record: Captured and wrote 0.419 MB /root/heapdump-rs-validation/20261213/parser-flame-b/before/perf.data (2346 samples) ]

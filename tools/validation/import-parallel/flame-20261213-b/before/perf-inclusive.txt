@@ -1,0 +1,99 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 2K of event 'cpu-clock'
+# Event count (approx.): 11788943250
+#
+# Children      Self  Command          Shared Object          Symbol                                                                                                                   
+# ........  ........  ...............  .....................  .........................................................................................................................
+#
+    87.08%     0.00%  import-parallel  import-parallel-probe  [.] _RNvNtCs75vJTIYSa2J_3std2rt19lang_start_internal
+    87.08%     0.00%  import-parallel  import-parallel-probe  [.] _ZN3std2rt10lang_start28_$u7b$$u7b$closure$u7d$$u7d$17hb253301c61f15797E.llvm.12993568377069901765
+    87.08%     0.00%  import-parallel  import-parallel-probe  [.] _start
+    87.08%     0.00%  import-parallel  import-parallel-probe  [.] import_parallel_probe::main
+    87.08%     0.00%  import-parallel  import-parallel-probe  [.] main
+    87.08%     0.00%  import-parallel  import-parallel-probe  [.] std::sys::backtrace::__rust_begin_short_backtrace
+    87.08%     0.00%  import-parallel  libc.so.6              [.] __libc_start_call_main
+    87.08%     0.00%  import-parallel  libc.so.6              [.] __libc_start_main@@GLIBC_2.34
+    58.87%     0.00%  import-parallel  import-parallel-probe  [.] heap_parser::compact::scan_native_window_with_control
+    58.87%     0.00%  import-parallel  import-parallel-probe  [.] heap_parser::compact::scan_window_internal
+    30.43%     3.96%  import-parallel  import-parallel-probe  [.] heap_parser::compact::scan_heap
+    28.01%     0.04%  import-parallel  import-parallel-probe  [.] heap_parser::compact::resolve_snapshot
+    23.70%     0.00%  import-parallel  [kernel.kallsyms]      [k] asm_exc_page_fault
+    23.70%     0.00%  import-parallel  [kernel.kallsyms]      [k] exc_page_fault
+    23.32%     1.83%  import-parallel  [kernel.kallsyms]      [k] do_user_addr_fault
+    21.91%     2.39%  import-parallel  import-parallel-probe  [.] import_parallel_probe::signature
+    21.27%     0.26%  import-parallel  [kernel.kallsyms]      [k] handle_mm_fault
+    20.50%     0.77%  import-parallel  [kernel.kallsyms]      [k] __handle_mm_fault
+    19.52%    19.52%  import-parallel  import-parallel-probe  [.] sha2::sha256::x86::digest_blocks
+    18.84%     0.72%  import-parallel  [kernel.kallsyms]      [k] do_anonymous_page
+    17.43%    16.33%  import-parallel  import-parallel-probe  [.] core::slice::sort::unstable::quicksort::quicksort
+    17.43%     0.00%  import-parallel  import-parallel-probe  [.] core::slice::<impl [T]>::sort_unstable_by_key
+    15.30%     0.17%  import-parallel  [kernel.kallsyms]      [k] vma_alloc_folio_noprof
+    15.00%     0.09%  import-parallel  [kernel.kallsyms]      [k] alloc_pages_mpol
+    14.83%     0.26%  import-parallel  [kernel.kallsyms]      [k] __alloc_frozen_pages_noprof
+    12.92%    12.92%  import-parallel  [kernel.kallsyms]      [k] clear_page_erms
+    12.92%     0.00%  import-parallel  import-parallel-probe  [.] _RNvNvMs0_NtNtNtCs75vJTIYSa2J_3std3sys6thread4unixNtB7_6Thread3new12thread_start
+    12.92%     0.00%  import-parallel  import-parallel-probe  [.] core::ops::function::FnOnce::call_once$u7b$$u7b$vtable.shim$u7d$$u7d$::hcb2d9f8cc71b6ff7
+    12.92%     0.00%  import-parallel  libc.so.6              [.] clone3
+    12.92%     0.00%  import-parallel  libc.so.6              [.] start_thread
+    12.87%     0.00%  import-parallel  import-parallel-probe  [.] std::sys::backtrace::__rust_begin_short_backtrace
+    12.57%     4.86%  import-parallel  import-parallel-probe  [.] heap_parser::compact::resolve_objects
+    12.36%     0.21%  import-parallel  [kernel.kallsyms]      [k] do_syscall_64
+    12.36%     0.00%  import-parallel  [kernel.kallsyms]      [k] entry_SYSCALL_64_after_hwframe
+    12.15%     0.00%  import-parallel  [kernel.kallsyms]      [k] x64_sys_call
+    11.30%     4.31%  import-parallel  libc.so.6              [.] __memmove_avx_unaligned_erms
+     9.72%     0.00%  import-parallel  import-parallel-probe  [.] heap_parser::compact::resolve_objects_parallel
+     9.59%     0.04%  import-parallel  import-parallel-probe  [.] <std::io::buffered::bufreader::BufReader<R> as std::io::Read>::read
+     9.55%     0.00%  import-parallel  [kernel.kallsyms]      [k] __x64_sys_read
+     9.55%     0.00%  import-parallel  [kernel.kallsyms]      [k] ksys_read
+     9.55%     0.00%  import-parallel  [kernel.kallsyms]      [k] vfs_read
+     9.55%     0.00%  import-parallel  libc.so.6              [.] read
+     9.51%     0.04%  import-parallel  [kernel.kallsyms]      [k] ext4_file_read_iter
+     9.46%     0.00%  import-parallel  [kernel.kallsyms]      [k] generic_file_read_iter
+     9.42%     0.13%  import-parallel  [kernel.kallsyms]      [k] filemap_read
+     9.12%     0.21%  import-parallel  [kernel.kallsyms]      [k] copy_page_to_iter
+     8.95%     8.95%  import-parallel  [kernel.kallsyms]      [k] _copy_to_iter
+     7.72%     0.90%  import-parallel  import-parallel-probe  [.] heap_parser::reader::Reader<R>::id
+     6.99%     1.92%  import-parallel  import-parallel-probe  [.] heap_parser::reader::Reader<R>::u64
+     6.95%     2.30%  import-parallel  import-parallel-probe  [.] heap_parser::compact::edge
+     5.12%     0.85%  import-parallel  import-parallel-probe  [.] heap_parser::reader::Reader<R>::u8
+     4.86%     0.00%  import-parallel  import-parallel-probe  [.] _RNvXsa_NtCs75vJTIYSa2J_3std2fsNtB5_4FileNtNtB7_2io4Read4read
+     2.22%     1.83%  import-parallel  import-parallel-probe  [.] std::thread::scoped::scope
+     2.05%     0.00%  import-parallel  [kernel.kallsyms]      [k] do_vmi_align_munmap
+     2.05%     0.00%  import-parallel  [kernel.kallsyms]      [k] do_vmi_munmap
+     2.05%     0.00%  import-parallel  [kernel.kallsyms]      [k] unmap_single_vma.isra.0
+     2.05%     0.00%  import-parallel  [kernel.kallsyms]      [k] unmap_vmas
+     2.05%     0.00%  import-parallel  [kernel.kallsyms]      [k] vms_clear_ptes.part.0
+     2.05%     0.00%  import-parallel  [kernel.kallsyms]      [k] vms_complete_munmap_vmas
+     2.00%     0.26%  import-parallel  [kernel.kallsyms]      [k] unmap_page_range
+     1.96%     0.00%  import-parallel  [kernel.kallsyms]      [k] __vm_munmap
+     1.96%     0.00%  import-parallel  [kernel.kallsyms]      [k] __x64_sys_munmap
+     1.96%     0.00%  import-parallel  import-parallel-probe  [.] core::ptr::drop_in_place<heap_model::compact::CompactDump>
+     1.96%     0.00%  import-parallel  libc.so.6              [.] __munmap
+     1.88%     1.88%  import-parallel  [kernel.kallsyms]      [k] _raw_spin_unlock_irqrestore
+     1.79%     1.45%  import-parallel  import-parallel-probe  [.] heap_parser::reader::Reader<R>::seek
+     1.36%     0.00%  import-parallel  [kernel.kallsyms]      [k] __tlb_batch_free_encoded_pages
+     1.36%     0.00%  import-parallel  [kernel.kallsyms]      [k] folios_put_refs
+     1.36%     0.00%  import-parallel  [kernel.kallsyms]      [k] free_pages_and_swap_cache
+     1.36%     0.00%  import-parallel  [kernel.kallsyms]      [k] tlb_flush_mmu
+     1.15%     0.43%  import-parallel  [kernel.kallsyms]      [k] get_page_from_freelist
+     0.94%     0.00%  import-parallel  import-parallel-probe  [.] _ZN4core3ptr57drop_in_place$LT$heap_model..compact..CompactSnapshot$GT$17hf2804c088842d1c0E.llvm.12993568377069901765
+     0.90%     0.90%  import-parallel  import-parallel-probe  [.] core::slice::sort::shared::smallsort::small_sort_general
+     0.81%     0.17%  import-parallel  [kernel.kallsyms]      [k] folio_add_new_anon_rmap
+     0.77%     0.77%  import-parallel  import-parallel-probe  [.] heap_parser::reader::Reader<R>::u32
+     0.77%     0.38%  import-parallel  [kernel.kallsyms]      [k] __lruvec_stat_mod_folio
+     0.68%     0.04%  import-parallel  [kernel.kallsyms]      [k] __mem_cgroup_charge
+     0.64%     0.30%  import-parallel  [kernel.kallsyms]      [k] __folio_throttle_swaprate
+     0.64%     0.00%  import-parallel  [kernel.kallsyms]      [k] __folio_mod_stat
+     0.55%     0.55%  import-parallel  import-parallel-probe  [.] core::iter::traits::iterator::Iterator::try_fold
+     0.55%     0.55%  import-parallel  import-parallel-probe  [.] sha2::sha256::compress256
+     0.55%     0.26%  import-parallel  [kernel.kallsyms]      [k] free_unref_folios
+     0.55%     0.04%  import-parallel  [kernel.kallsyms]      [k] __rmqueue_pcplist
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

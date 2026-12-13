@@ -1,0 +1,152 @@
+[
+  {
+    "pair": 0,
+    "arm": "a",
+    "metrics_scope": "whole process including full signature verification",
+    "phase_scope": "parser+resolve only",
+    "metrics": {
+      "wall_seconds": 10.83,
+      "user_seconds": 7.38,
+      "system_seconds": 4.37,
+      "peak_rss_kib": 3860388
+    },
+    "probe": {
+      "phase_seconds": 7.443879884,
+      "schema": 1,
+      "signature": {
+        "edges": 77838532,
+        "objects": 32336395,
+        "sha256": "6caee261efe61b2171343df37279e12d57cc3e4e96a23bb8dddcb8c8e21a59a6",
+        "snapshots": 1
+      },
+      "signature_seconds": 3.168654255,
+      "source_bytes": 9974245298,
+      "workers": 2
+    }
+  },
+  {
+    "pair": 0,
+    "arm": "b",
+    "metrics_scope": "whole process including full signature verification",
+    "phase_scope": "parser+resolve only",
+    "metrics": {
+      "wall_seconds": 9.24,
+      "user_seconds": 6.41,
+      "system_seconds": 3.87,
+      "peak_rss_kib": 3860456
+    },
+    "probe": {
+      "phase_seconds": 5.912360284,
+      "schema": 1,
+      "signature": {
+        "edges": 77838532,
+        "objects": 32336395,
+        "sha256": "6caee261efe61b2171343df37279e12d57cc3e4e96a23bb8dddcb8c8e21a59a6",
+        "snapshots": 1
+      },
+      "signature_seconds": 3.101781368,
+      "source_bytes": 9974245298,
+      "workers": 2
+    }
+  },
+  {
+    "pair": 1,
+    "arm": "b",
+    "metrics_scope": "whole process including full signature verification",
+    "phase_scope": "parser+resolve only",
+    "metrics": {
+      "wall_seconds": 9.42,
+      "user_seconds": 6.22,
+      "system_seconds": 4.13,
+      "peak_rss_kib": 3860540
+    },
+    "probe": {
+      "phase_seconds": 6.096644514,
+      "schema": 1,
+      "signature": {
+        "edges": 77838532,
+        "objects": 32336395,
+        "sha256": "6caee261efe61b2171343df37279e12d57cc3e4e96a23bb8dddcb8c8e21a59a6",
+        "snapshots": 1
+      },
+      "signature_seconds": 3.095004483,
+      "source_bytes": 9974245298,
+      "workers": 2
+    }
+  },
+  {
+    "pair": 1,
+    "arm": "a",
+    "metrics_scope": "whole process including full signature verification",
+    "phase_scope": "parser+resolve only",
+    "metrics": {
+      "wall_seconds": 10.7,
+      "user_seconds": 7.55,
+      "system_seconds": 4.05,
+      "peak_rss_kib": 3860468
+    },
+    "probe": {
+      "phase_seconds": 7.331122154,
+      "schema": 1,
+      "signature": {
+        "edges": 77838532,
+        "objects": 32336395,
+        "sha256": "6caee261efe61b2171343df37279e12d57cc3e4e96a23bb8dddcb8c8e21a59a6",
+        "snapshots": 1
+      },
+      "signature_seconds": 3.142637253,
+      "source_bytes": 9974245298,
+      "workers": 2
+    }
+  },
+  {
+    "pair": 2,
+    "arm": "a",
+    "metrics_scope": "whole process including full signature verification",
+    "phase_scope": "parser+resolve only",
+    "metrics": {
+      "wall_seconds": 10.46,
+      "user_seconds": 7.5,
+      "system_seconds": 4.04,
+      "peak_rss_kib": 3860468
+    },
+    "probe": {
+      "phase_seconds": 7.16484311,
+      "schema": 1,
+      "signature": {
+        "edges": 77838532,
+        "objects": 32336395,
+        "sha256": "6caee261efe61b2171343df37279e12d57cc3e4e96a23bb8dddcb8c8e21a59a6",
+        "snapshots": 1
+      },
+      "signature_seconds": 3.070504159,
+      "source_bytes": 9974245298,
+      "workers": 2
+    }
+  },
+  {
+    "pair": 2,
+    "arm": "b",
+    "metrics_scope": "whole process including full signature verification",
+    "phase_scope": "parser+resolve only",
+    "metrics": {
+      "wall_seconds": 9.27,
+      "user_seconds": 6.38,
+      "system_seconds": 3.81,
+      "peak_rss_kib": 3860464
+    },
+    "probe": {
+      "phase_seconds": 5.958609701,
+      "schema": 1,
+      "signature": {
+        "edges": 77838532,
+        "objects": 32336395,
+        "sha256": "6caee261efe61b2171343df37279e12d57cc3e4e96a23bb8dddcb8c8e21a59a6",
+        "snapshots": 1
+      },
+      "signature_seconds": 3.09224756,
+      "source_bytes": 9974245298,
+      "workers": 2
+    }
+  }
+]

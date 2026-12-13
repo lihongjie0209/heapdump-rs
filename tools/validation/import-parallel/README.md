@@ -75,3 +75,17 @@ benchmark child process:
 python3 -m unittest discover -s tools/validation/import-parallel -p test_ab.py -v
 python3 tools/validation/import-parallel/ab.py --help
 ```
+
+For an implementation A/B, supply `--candidate PATH --candidate-sha256 SHA
+--candidate-source REV --workers 2` together. Both arms then use the same worker
+count with separate frozen binaries; otherwise the original single-binary1/2
+worker comparison remains unchanged. Six fresh processes, source gates, complete
+signatures and retained-sample policy are identical.
+
+`profile.py` captures one read-only probe using199Hz cpu-clock and frame-pointer
+call graphs. Root builds with release debug1 and force-frame-pointers=yes. It
+requires the same physical-volume lease and64MiB evidence threshold, checks the
+known complete H2 canonical signature, and renders with the existing development
+FlameGraph checkout (CDDL-1.0, see tools/profiling/native/THIRD_PARTY.md). The
+profile includes post-parse signature verification; that branch must be excluded
+when attributing parser costs. Raw perf.data is private/ignored and not published.

@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "/usr/lib/linux-tools/6.8.0-155-generic/perf",
+    "record",
+    "-F",
+    "199",
+    "-e",
+    "cpu-clock",
+    "--call-graph",
+    "fp",
+    "-m",
+    "256",
+    "-o",
+    "/root/heapdump-rs-validation/20261213/parser-radix-c/after/perf.data",
+    "--",
+    "/usr/bin/taskset",
+    "-c",
+    "0,1",
+    "/root/heapdump-rs-validation/20261213/parser-radix-c/profile-tools/import-parallel-probe",
+    "/root/heapdump-rs-validation/20261212/large-generation/full-2120000/heap.hprof",
+    "2"
+  ],
+  "probe_sha256": "880d98fd26f9c542e256036ba6a129603ea1fa15fabf04698ff063ae858c08c1",
+  "source_sha256": "b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597",
+  "source_bytes": 9974245298,
+  "scope": "whole probe sampled; parser stacks distinguished from signature; frame pointers, no DWARF stack memory"
+}

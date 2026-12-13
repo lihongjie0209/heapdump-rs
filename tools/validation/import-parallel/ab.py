@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepared read-only same-binary workers1/2 parser-stage A/B; root lease required."""
+"""Read-only parser-stage A/B: same-binary workers1/2 or two binaries at fixed workers; lease required."""
 import argparse
 import json
 import math
@@ -66,7 +66,13 @@ def main():
     for name in ['probe-sha256','probe-source','window']:parser.add_argument('--'+name,required=True)
     parser.add_argument('--min-free-gib',type=int,choices=[80],required=True)
     parser.add_argument('--planned-write-gib',type=int,choices=[0],required=True)
+    parser.add_argument('--candidate', type=Path)
+    parser.add_argument('--candidate-sha256')
+    parser.add_argument('--candidate-source')
+    parser.add_argument('--workers', type=int, choices=[1, 2])
     args=parser.parse_args()
+    require((args.candidate is not None) == (args.candidate_sha256 is not None) == (args.candidate_source is not None) == (args.workers is not None), 'candidate mode requires candidate/SHA/source/workers together')
+    workers = {'a': args.workers or 1, 'b': args.workers or 2}
     require(re.fullmatch('[a-z0-9][a-z0-9-]{0,95}',args.window),'invalid window')
     for sha in [args.probe_sha256]:require(re.fullmatch('[0-9a-f]{64}',sha),'unfrozen binary identity')
     source=args.source.resolve(strict=True)
@@ -79,6 +85,10 @@ def main():
     require(not work.exists()and not evidence.exists()and work!=evidence and work not in evidence.parents and evidence not in work.parents,'fresh distinct directories required')
     binaries={'a':args.probe.resolve(strict=True),'b':args.probe.resolve(strict=True)}
     pins={'a':args.probe_sha256,'b':args.probe_sha256}
+    if args.candidate is not None:
+        require(re.fullmatch('[0-9a-f]{64}',args.candidate_sha256), 'candidate SHA invalid')
+        binaries['b']=args.candidate.resolve(strict=True)
+        pins['b']=args.candidate_sha256
     for arm,path in binaries.items():require(digest_range(path,0,path.stat().st_size,guard.check)==pins[arm],'binary identity mismatch')
     guard.check();work.mkdir(parents=True);guard.check();evidence.mkdir(parents=True)
     env={key:os.environ[key]for key in ['HOME','USER','LOGNAME']if key in os.environ}
@@ -95,7 +105,7 @@ def main():
         sha=digest_range(source,0,SOURCE_BYTES,guard.check)
         hashes.append(dict(tag=tag,bytes=SOURCE_BYTES,sha256=sha,elapsed_seconds=time.monotonic()-started));write('source-hashes.json',hashes)
         require(sha==SOURCE_SHA,'source identity changed')
-    write('identity.json',dict(window=args.window,probe=str(binaries['a']),probe_sha256=pins['a'],probe_source=args.probe_source,workers={'a':1,'b':2},source=str(source),source_bytes=SOURCE_BYTES,source_sha256=SOURCE_SHA,runner_sha256=digest_range(Path(__file__),0,Path(__file__).stat().st_size,guard.check),scope='parser+resolve only; no writer/indexes/dominators/import',cpus=[0,1],planned_write_gib=0,policy='AB/BA/AB; full source SHA before each timed new process and after all; exact canonical fact+metadata hashes; all samples kept; no old sample pooling'))
+    write('identity.json',dict(window=args.window,probe=str(binaries['a']),probe_sha256=pins['a'],probe_source=args.probe_source,workers=workers,candidate=str(binaries['b']),candidate_sha256=pins['b'],candidate_source=args.candidate_source,source=str(source),source_bytes=SOURCE_BYTES,source_sha256=SOURCE_SHA,runner_sha256=digest_range(Path(__file__),0,Path(__file__).stat().st_size,guard.check),scope='parser+resolve only; no writer/indexes/dominators/import',cpus=[0,1],planned_write_gib=0,policy='AB/BA/AB; full source SHA before each timed new process and after all; exact canonical fact+metadata hashes; all samples kept; no old sample pooling'))
     golden=None
     try:
         for pair in range(3):
@@ -103,7 +113,7 @@ def main():
                 guard.preflight();tag=f'{pair:02d}-{arm}';location=work/tag;guard.check();location.mkdir()
                 warm(tag+'-before-probe')
                 prefix=evidence/tag
-                command=['/usr/bin/time','-f','{"wall_seconds":%e,"user_seconds":%U,"system_seconds":%S,"peak_rss_kib":%M}','-o',str(prefix)+'.time.json','/usr/bin/taskset','-c','0,1',str(binaries[arm]),str(source),str(1 if arm=='a' else 2)]
+                command=['/usr/bin/time','-f','{"wall_seconds":%e,"user_seconds":%U,"system_seconds":%S,"peak_rss_kib":%M}','-o',str(prefix)+'.time.json','/usr/bin/taskset','-c','0,1',str(binaries[arm]),str(source),str(workers[arm])]
                 record=dict(tag=tag,argv=command,cwd=str(location),environment=env,utc_start=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()))
                 commands.append(record);write('commands.json',commands);started=time.monotonic();guard.check()
                 with open(str(prefix)+'.stdout.json','w')as stdout,open(str(prefix)+'.stderr.txt','w')as stderr,open(str(prefix)+'.memory.jsonl','w')as memlog:
@@ -126,7 +136,7 @@ def main():
                 validate_log_budget(work,evidence)
                 require(child.returncode==0,'probe failed')
                 result=json.loads(Path(str(prefix)+'.stdout.json').read_text());signature=semantic(result);validate_measurement(result)
-                require(type(result.get('workers')) is int and result['workers'] == (1 if arm == 'a' else 2), 'wrong worker count')
+                require(type(result.get('workers')) is int and result['workers'] == workers[arm], 'wrong worker count')
                 if golden is None:golden=signature
                 require(signature==golden,'complete canonical semantic mismatch')
                 metrics=json.loads(Path(str(prefix)+'.time.json').read_text());validate_process_metrics(metrics);record['metrics']=metrics;write('commands.json',commands)

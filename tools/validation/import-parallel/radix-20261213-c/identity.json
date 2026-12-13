@@ -1,0 +1,24 @@
+{
+  "window": "parser-radix-20261213-c",
+  "probe": "/root/heapdump-rs-validation/20261213/parser-workers-a/tools/import-parallel-probe",
+  "probe_sha256": "ad206e2a96a41ba4f14f8628ebecd853d61293e61094b53502f9b1ee7de5909b",
+  "probe_source": "7300480",
+  "workers": {
+    "a": 2,
+    "b": 2
+  },
+  "candidate": "/root/heapdump-rs-validation/20261213/parser-radix-c/tools/import-parallel-probe",
+  "candidate_sha256": "7e7a661784b4a20c7d18520b8d6b2b193078cd56c3bc7fedd4cc307fd189076b",
+  "candidate_source": "f7f906e",
+  "source": "/root/heapdump-rs-validation/20261212/large-generation/full-2120000/heap.hprof",
+  "source_bytes": 9974245298,
+  "source_sha256": "b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597",
+  "runner_sha256": "2d3154e82a23b052bbfcfa2723bb43549fa10a9dcad363a86208d899365f6400",
+  "scope": "parser+resolve only; no writer/indexes/dominators/import",
+  "cpus": [
+    0,
+    1
+  ],
+  "planned_write_gib": 0,
+  "policy": "AB/BA/AB; full source SHA before each timed new process and after all; exact canonical fact+metadata hashes; all samples kept; no old sample pooling"
+}

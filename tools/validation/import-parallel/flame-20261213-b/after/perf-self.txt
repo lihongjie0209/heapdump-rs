@@ -1,0 +1,40 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 2K of event 'cpu-clock'
+# Event count (approx.): 10472360500
+#
+# Overhead  Command          Shared Object          Symbol                                                                               
+# ........  ...............  .....................  .....................................................................................
+#
+    21.83%  import-parallel  import-parallel-probe  [.] sha2::sha256::x86::digest_blocks
+    15.16%  import-parallel  [kernel.kallsyms]      [k] clear_page_erms
+     9.69%  import-parallel  [kernel.kallsyms]      [k] _copy_to_iter
+     5.33%  import-parallel  import-parallel-probe  [.] heap_parser::compact::resolve_objects
+     5.28%  import-parallel  import-parallel-probe  [.] _ZN11heap_parser12address_sort5radix17hbb886fd6ad16e962E.llvm.3614473358138160710
+     4.99%  import-parallel  libc.so.6              [.] __memmove_avx_unaligned_erms
+     4.56%  import-parallel  import-parallel-probe  [.] heap_parser::compact::scan_heap
+     2.69%  import-parallel  import-parallel-probe  [.] import_parallel_probe::signature
+     2.45%  import-parallel  import-parallel-probe  [.] std::thread::scoped::scope
+     2.40%  import-parallel  [kernel.kallsyms]      [k] _raw_spin_unlock_irqrestore
+     2.40%  import-parallel  import-parallel-probe  [.] heap_parser::compact::edge
+     2.02%  import-parallel  [kernel.kallsyms]      [k] do_user_addr_fault
+     1.82%  import-parallel  import-parallel-probe  [.] heap_parser::reader::Reader<R>::u64
+     1.06%  import-parallel  import-parallel-probe  [.] core::slice::sort::unstable::quicksort::quicksort
+     1.06%  import-parallel  import-parallel-probe  [.] heap_parser::reader::Reader<R>::u32
+     0.96%  import-parallel  import-parallel-probe  [.] heap_parser::reader::Reader<R>::id
+     0.91%  import-parallel  import-parallel-probe  [.] heap_parser::reader::Reader<R>::seek
+     0.82%  import-parallel  [kernel.kallsyms]      [k] __handle_mm_fault
+     0.77%  import-parallel  import-parallel-probe  [.] heap_parser::reader::Reader<R>::u8
+     0.72%  import-parallel  import-parallel-probe  [.] core::slice::sort::shared::smallsort::small_sort_general
+     0.67%  import-parallel  import-parallel-probe  [.] heap_parser::address_sort::sort_objects
+     0.58%  import-parallel  import-parallel-probe  [.] core::iter::traits::iterator::Iterator::try_fold
+     0.53%  import-parallel  [kernel.kallsyms]      [k] do_anonymous_page
+     0.53%  import-parallel  import-parallel-probe  [.] sha2::sha256::compress256
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#
