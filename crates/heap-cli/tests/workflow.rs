@@ -649,3 +649,75 @@ fn experimental_parallel_import_matches_serial_bytes_and_reopens_without_source(
     let value: Value = serde_json::from_slice(&response.stdout).unwrap();
     assert_eq!(value["data"]["object_count"], "1");
 }
+
+#[test]
+fn copy_first_and_parallel_decoding_preserve_complete_native_files() {
+    let dir = TempDir::new().unwrap();
+    let source = dir.path().join("source.hprof");
+    fixture(&source);
+    let modes: &[(&str, &[&str])] = &[
+        ("serial", &[]),
+        ("workers2", &["--parse-threads", "2"]),
+        ("workers4", &["--parse-threads", "4"]),
+        ("copy", &["--copy-first"]),
+        ("copy2", &["--copy-first", "--parse-threads", "2"]),
+        ("copy4", &["--copy-first", "--parse-threads", "4"]),
+        ("overlap2", &["--parallel-import", "--parse-threads", "2"]),
+    ];
+    let mut reference = None;
+    let mut databases = Vec::new();
+    for (label, flags) in modes {
+        let database = dir.path().join(format!("{label}.heap"));
+        let output = Command::new(env!("CARGO_BIN_EXE_heapdump"))
+            .arg("--catalog-dir")
+            .arg(dir.path().join(format!("catalog-{label}")))
+            .args(["--format", "json", "--quiet", "import"])
+            .arg(&source)
+            .arg("--output")
+            .arg(&database)
+            .args(*flags)
+            .env("PATH", "/nonexistent")
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{label}: {} {}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let value: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(value["data"]["reused"], false);
+        let bytes = fs::read(&database).unwrap();
+        if let Some(expected) = &reference {
+            assert_eq!(&bytes, expected, "{label}");
+        } else {
+            reference = Some(bytes);
+        }
+        databases.push(database);
+    }
+    fs::remove_file(source).unwrap();
+    for database in databases {
+        let response = Command::new(env!("CARGO_BIN_EXE_heapdump"))
+            .arg("--catalog-dir")
+            .arg(dir.path().join("empty-catalog"))
+            .args(["--format", "json", "--quiet", "query"])
+            .arg(database)
+            .args([
+                "--oql",
+                "SELECT n.number AS number FROM example.Node n ORDER BY n.number",
+            ])
+            .env("PATH", "/nonexistent")
+            .output()
+            .unwrap();
+        assert!(
+            response.status.success(),
+            "{}",
+            String::from_utf8_lossy(&response.stdout)
+        );
+        let result: Value = serde_json::from_slice(&response.stdout).unwrap();
+        assert_eq!(
+            result["data"]["items"],
+            serde_json::json!([{"number":"7"},{"number":"42"}])
+        );
+    }
+}

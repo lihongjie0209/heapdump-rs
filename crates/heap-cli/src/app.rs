@@ -450,6 +450,9 @@ fn import_copy_first(
     cancelled: &AtomicBool,
 ) -> Result<Value> {
     let source = args.source.canonicalize()?;
+    if !quiet {
+        eprintln!("Copying and hashing controlled source {}", source.display());
+    }
     let stamp = source_stamp(&source)?;
     let mut size = stamp.len;
     let same_size = LockedCatalog::open(directory)?
