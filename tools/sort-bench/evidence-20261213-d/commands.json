@@ -1,0 +1,135 @@
+[
+  {
+    "tag": "random",
+    "argv": [
+      "/usr/bin/time",
+      "-f",
+      "{\"wall_seconds\":%e,\"user_seconds\":%U,\"system_seconds\":%S,\"peak_rss_kib\":%M}",
+      "-o",
+      "/root/heapdump-rs-validation/20261213/sort-research-d/evidence/random.time.json",
+      "/usr/bin/taskset",
+      "-c",
+      "0,1",
+      "/root/heapdump-rs-validation/20261213/sort-research-d/tools/heap-sort-bench",
+      "synthetic",
+      "1000000",
+      "random"
+    ],
+    "exit_code": 0,
+    "observed_seconds": 3.0037780569982715
+  },
+  {
+    "tag": "aligned",
+    "argv": [
+      "/usr/bin/time",
+      "-f",
+      "{\"wall_seconds\":%e,\"user_seconds\":%U,\"system_seconds\":%S,\"peak_rss_kib\":%M}",
+      "-o",
+      "/root/heapdump-rs-validation/20261213/sort-research-d/evidence/aligned.time.json",
+      "/usr/bin/taskset",
+      "-c",
+      "0,1",
+      "/root/heapdump-rs-validation/20261213/sort-research-d/tools/heap-sort-bench",
+      "synthetic",
+      "1000000",
+      "aligned"
+    ],
+    "exit_code": 0,
+    "observed_seconds": 3.0039595480047865
+  },
+  {
+    "tag": "sorted",
+    "argv": [
+      "/usr/bin/time",
+      "-f",
+      "{\"wall_seconds\":%e,\"user_seconds\":%U,\"system_seconds\":%S,\"peak_rss_kib\":%M}",
+      "-o",
+      "/root/heapdump-rs-validation/20261213/sort-research-d/evidence/sorted.time.json",
+      "/usr/bin/taskset",
+      "-c",
+      "0,1",
+      "/root/heapdump-rs-validation/20261213/sort-research-d/tools/heap-sort-bench",
+      "synthetic",
+      "1000000",
+      "sorted"
+    ],
+    "exit_code": 0,
+    "observed_seconds": 2.0033019649999915
+  },
+  {
+    "tag": "reversed",
+    "argv": [
+      "/usr/bin/time",
+      "-f",
+      "{\"wall_seconds\":%e,\"user_seconds\":%U,\"system_seconds\":%S,\"peak_rss_kib\":%M}",
+      "-o",
+      "/root/heapdump-rs-validation/20261213/sort-research-d/evidence/reversed.time.json",
+      "/usr/bin/taskset",
+      "-c",
+      "0,1",
+      "/root/heapdump-rs-validation/20261213/sort-research-d/tools/heap-sort-bench",
+      "synthetic",
+      "1000000",
+      "reversed"
+    ],
+    "exit_code": 0,
+    "observed_seconds": 2.503828501998214
+  },
+  {
+    "tag": "equal",
+    "argv": [
+      "/usr/bin/time",
+      "-f",
+      "{\"wall_seconds\":%e,\"user_seconds\":%U,\"system_seconds\":%S,\"peak_rss_kib\":%M}",
+      "-o",
+      "/root/heapdump-rs-validation/20261213/sort-research-d/evidence/equal.time.json",
+      "/usr/bin/taskset",
+      "-c",
+      "0,1",
+      "/root/heapdump-rs-validation/20261213/sort-research-d/tools/heap-sort-bench",
+      "synthetic",
+      "1000000",
+      "equal"
+    ],
+    "exit_code": 0,
+    "observed_seconds": 2.0033935269893846
+  },
+  {
+    "tag": "runs",
+    "argv": [
+      "/usr/bin/time",
+      "-f",
+      "{\"wall_seconds\":%e,\"user_seconds\":%U,\"system_seconds\":%S,\"peak_rss_kib\":%M}",
+      "-o",
+      "/root/heapdump-rs-validation/20261213/sort-research-d/evidence/runs.time.json",
+      "/usr/bin/taskset",
+      "-c",
+      "0,1",
+      "/root/heapdump-rs-validation/20261213/sort-research-d/tools/heap-sort-bench",
+      "synthetic",
+      "1000000",
+      "runs"
+    ],
+    "exit_code": 0,
+    "observed_seconds": 2.5041724080074346
+  },
+  {
+    "tag": "h2-real",
+    "argv": [
+      "/usr/bin/time",
+      "-f",
+      "{\"wall_seconds\":%e,\"user_seconds\":%U,\"system_seconds\":%S,\"peak_rss_kib\":%M}",
+      "-o",
+      "/root/heapdump-rs-validation/20261213/sort-research-d/evidence/h2-real.time.json",
+      "/usr/bin/taskset",
+      "-c",
+      "0,1",
+      "/root/heapdump-rs-validation/20261213/sort-research-d/tools/heap-sort-bench",
+      "real",
+      "/root/heapdump-rs-validation/20261212/large-generation/full-2120000/heap.hprof",
+      "all"
+    ],
+    "exit_code": 0,
+    "observed_seconds": 91.12355631600076
+  }
+]

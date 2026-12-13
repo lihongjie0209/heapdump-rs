@@ -1,0 +1,13 @@
+{
+  "binary_sha256": "d1168c8aed9d2208df0a0e63d412690342080eeb825650950490fdfa5efa9efc",
+  "source_revision": "e2c705c",
+  "source_sha256": "b25ac7a675ff23ba73336b744c852d7b358c91ee52b0072c7216a5f823846597",
+  "source_bytes": 9974245298,
+  "cpus": [
+    0,
+    1
+  ],
+  "threads": 2,
+  "scope": "warm in-process sort only; no import/MAT claim",
+  "runner_sha256": "ed547e456fa5af0c3ddf208091a652899146039b183de11387a1cb5010c54242"
+}
