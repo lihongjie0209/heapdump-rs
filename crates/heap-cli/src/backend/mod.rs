@@ -51,10 +51,16 @@ impl Database {
         path: &Path,
         source: &Path,
         sha: &str,
-        cancelled: &dyn Fn() -> bool,
+        workers: usize,
+        cancelled: &(dyn Fn() -> bool + Sync),
     ) -> Result<Self> {
-        let dump =
-            heap_parser::compact::scan_file_for_native_storage_with_control(source, cancelled)?;
+        let dump = heap_parser::compact::scan_native_window_with_control(
+            source,
+            0,
+            std::fs::metadata(source)?.len(),
+            workers,
+            cancelled,
+        )?;
         Self::create_from_dump(path, source, sha, dump, cancelled)
     }
 
@@ -68,6 +74,31 @@ impl Database {
         Ok(Self(SnapshotFile::create(
             path, source, sha, dump, cancelled,
         )?))
+    }
+
+    pub(crate) fn stage_source(
+        path: &Path,
+        source: &Path,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<heap_snapshot::SnapshotBuilder> {
+        Ok(heap_snapshot::SnapshotBuilder::stage(
+            path, source, cancelled,
+        )?)
+    }
+
+    pub(crate) fn finish_staged(
+        builder: heap_snapshot::SnapshotBuilder,
+        workers: usize,
+        cancelled: &(dyn Fn() -> bool + Sync),
+    ) -> Result<Self> {
+        let dump = heap_parser::compact::scan_native_window_with_control(
+            builder.raw_path(),
+            builder.raw_offset(),
+            builder.source_size(),
+            workers,
+            cancelled,
+        )?;
+        Ok(Self(builder.finish(dump, cancelled)?))
     }
 
     pub fn metadata(&self) -> Result<Metadata> {

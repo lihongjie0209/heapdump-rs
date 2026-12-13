@@ -258,6 +258,7 @@ fn check_source_stamp(path: &Path, expected: &SourceStamp) -> Result<()> {
 fn prepare_fresh_import(
     source: &Path,
     cancelled: &AtomicBool,
+    workers: usize,
 ) -> Result<(String, u64, heap_model::compact::CompactDump)> {
     // Overlapping readers must not accept a file modified/replaced between
     // their opens, even if the hash reader only sees its later contents.
@@ -266,9 +267,13 @@ fn prepare_fresh_import(
         let hashing = std::thread::Builder::new()
             .name("heap-source-hash".into())
             .spawn_scoped(scope, || hash_source(source, cancelled))?;
-        let dump = heap_parser::compact::scan_file_for_native_storage_with_control(source, &|| {
-            cancelled.load(Ordering::Relaxed)
-        });
+        let dump = heap_parser::compact::scan_native_window_with_control(
+            source,
+            0,
+            stamp.len,
+            workers,
+            &|| cancelled.load(Ordering::Relaxed),
+        );
         // Join even after a parse error. Hash/cancellation errors retain their
         // hash-first precedence, and no background work can outlive the import.
         let (hash, size) = hashing
@@ -299,6 +304,9 @@ fn import(
     quiet: bool,
     cancelled: &AtomicBool,
 ) -> Result<Value> {
+    if args.copy_first {
+        return import_copy_first(directory, args, quiet, cancelled);
+    }
     let source = args.source.canonicalize()?;
     if !quiet {
         eprintln!("Hashing {}", source.display());
@@ -314,7 +322,7 @@ fn import(
         false
     };
     let (hash, size, prepared) = if fresh_large {
-        let (hash, size, dump) = prepare_fresh_import(&source, cancelled)?;
+        let (hash, size, dump) = prepare_fresh_import(&source, cancelled, args.parse_threads)?;
         (hash, size, Some(dump))
     } else {
         let (hash, size) = hash_source(&source, cancelled)?;
@@ -380,7 +388,7 @@ fn import(
     let created = if let Some(dump) = prepared {
         Database::create_from_dump(&temporary.0, &source, &hash, dump, &control)
     } else {
-        Database::create(&temporary.0, &source, &hash, &control)
+        Database::create(&temporary.0, &source, &hash, args.parse_threads, &control)
     };
     let database = created.map_err(|error| {
         if cancelled.load(Ordering::Relaxed) {
@@ -397,6 +405,187 @@ fn import(
     let (final_hash, final_size) = hash_source(&source, cancelled)?;
     if final_hash != hash || final_size != size {
         return Err(CliError::conflict("source changed during import"));
+    }
+    let mut catalog = LockedCatalog::open(directory)?;
+    if !args.force
+        && let Some(entry) = catalog.by_hash(&hash)
+    {
+        validate_reuse(entry, args)?;
+        return Ok(json!({"reused":true,"dump":entry}));
+    }
+    catalog.ensure_name(&name, previous.as_ref().map(|e| e.id.as_str()))?;
+    if catalog
+        .entries()
+        .iter()
+        .any(|e| e.database_path == destination && e.id != id)
+    {
+        return Err(CliError::conflict(
+            "output database is registered under another dump ID",
+        ));
+    }
+    if destination.exists() && !args.force {
+        return Err(CliError::conflict("output appeared during import"));
+    }
+    let entry = Entry {
+        id,
+        name,
+        database_path: destination,
+        source_name: source
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned(),
+        source_sha256: hash,
+        source_size: size,
+        created_at: timestamp(),
+    };
+    publish_database(&temporary.0, &entry, &mut catalog)?;
+    Ok(json!({"reused":false,"dump":entry}))
+}
+
+fn import_copy_first(
+    directory: &Path,
+    args: &ImportArgs,
+    quiet: bool,
+    cancelled: &AtomicBool,
+) -> Result<Value> {
+    let source = args.source.canonicalize()?;
+    let stamp = source_stamp(&source)?;
+    let size = stamp.len;
+    let same_size = LockedCatalog::open(directory)?
+        .entries()
+        .iter()
+        .any(|entry| entry.source_size == size);
+    let expected = if same_size {
+        Some(hash_source(&source, cancelled)?.0)
+    } else {
+        None
+    };
+    check_source_stamp(&source, &stamp)?;
+    let provisional_id = Uuid::new_v4().to_string();
+    let mut staged = None;
+    let hash = if let Some(hash) = &expected {
+        hash.clone()
+    } else {
+        let destination = args.output.clone().unwrap_or_else(|| {
+            directory
+                .join("dumps")
+                .join(format!("{provisional_id}.heap"))
+        });
+        let destination = absolute_output(&destination)?;
+        if destination == source {
+            return Err(CliError::invalid("output cannot overwrite the source dump"));
+        }
+        let temporary = TemporaryDatabase(
+            destination.with_file_name(format!(".import-{}.heap", Uuid::new_v4())),
+        );
+        let builder =
+            Database::stage_source(&temporary.0, &source, &|| cancelled.load(Ordering::Relaxed))
+                .map_err(|error| {
+                    if cancelled.load(Ordering::Relaxed) {
+                        CliError::cancelled()
+                    } else {
+                        store_error(error)
+                    }
+                })?;
+        check_source_stamp(&source, &stamp)?;
+        let hash = builder.source_sha256().to_owned();
+        staged = Some((temporary, builder));
+        hash
+    };
+    let (id, name, destination, previous) = {
+        let catalog = LockedCatalog::open(directory)?;
+        let existing = catalog.by_hash(&hash).cloned();
+        if !args.force
+            && let Some(entry) = &existing
+        {
+            validate_reuse(entry, args)?;
+            // Validate schema and metadata before advertising a successful reuse.
+            let db = Database::open(&entry.database_path).map_err(store_error)?;
+            if db.metadata().map_err(store_error)?.source_sha256 != hash {
+                return Err(CliError::conflict(
+                    "catalog fingerprint differs from database",
+                ));
+            }
+            return Ok(json!({"reused":true,"dump":entry}));
+        }
+        let id = existing
+            .as_ref()
+            .map(|e| e.id.clone())
+            .unwrap_or(provisional_id);
+        let name = args
+            .name
+            .clone()
+            .or_else(|| existing.as_ref().map(|e| e.name.clone()))
+            .unwrap_or_else(|| {
+                format!(
+                    "{}-{}",
+                    source.file_name().unwrap_or_default().to_string_lossy(),
+                    &id[..8]
+                )
+            });
+        catalog.ensure_name(&name, existing.as_ref().map(|e| e.id.as_str()))?;
+        let destination = args
+            .output
+            .clone()
+            .or_else(|| existing.as_ref().map(|e| e.database_path.clone()))
+            .unwrap_or_else(|| directory.join("dumps").join(format!("{id}.heap")));
+        (id, name, destination, existing)
+    };
+    let destination = absolute_output(&destination)?;
+    if destination == source {
+        return Err(CliError::invalid("output cannot overwrite the source dump"));
+    }
+    if destination.exists() {
+        if !args.force {
+            return Err(CliError::conflict("output exists; use --force to rebuild"));
+        }
+        Database::open(&destination).map_err(|_| {
+            CliError::conflict("refusing to replace a file that is not a valid heap database")
+        })?;
+    }
+    let (temporary, builder) = if let Some((temporary, builder)) = staged {
+        if temporary.0.parent() != destination.parent() {
+            return Err(CliError::conflict(
+                "concurrent catalog change selected another filesystem path; retry import",
+            ));
+        }
+        (temporary, builder)
+    } else {
+        let temporary = TemporaryDatabase(
+            destination.with_file_name(format!(".import-{}.heap", Uuid::new_v4())),
+        );
+        check_source_stamp(&source, &stamp)?;
+        let builder =
+            Database::stage_source(&temporary.0, &source, &|| cancelled.load(Ordering::Relaxed))
+                .map_err(|error| {
+                    if cancelled.load(Ordering::Relaxed) {
+                        CliError::cancelled()
+                    } else {
+                        store_error(error)
+                    }
+                })?;
+        check_source_stamp(&source, &stamp)?;
+        if builder.source_sha256() != hash {
+            return Err(CliError::conflict("source changed during import"));
+        }
+        (temporary, builder)
+    };
+    if !quiet {
+        eprintln!("Indexing controlled HPROF copy into a self-contained native snapshot");
+    }
+    let control = || cancelled.load(Ordering::Relaxed);
+    let database =
+        Database::finish_staged(builder, args.parse_threads, &control).map_err(|error| {
+            if cancelled.load(Ordering::Relaxed) {
+                CliError::cancelled()
+            } else {
+                store_error(error)
+            }
+        })?;
+    drop(database);
+    if cancelled.load(Ordering::Relaxed) {
+        return Err(CliError::cancelled());
     }
     let mut catalog = LockedCatalog::open(directory)?;
     if !args.force
@@ -640,17 +829,17 @@ mod tests {
         }
         fs::write(&source, &bytes).unwrap();
         let cancelled = AtomicBool::new(false);
-        let (hash, size, dump) = prepare_fresh_import(&source, &cancelled).unwrap();
+        let (hash, size, dump) = prepare_fresh_import(&source, &cancelled, 1).unwrap();
         assert_eq!(hash, format!("{:x}", Sha256::digest(&bytes)));
         assert_eq!(size, bytes.len() as u64);
         let serial = dir.path().join("serial.heap");
         let parallel = dir.path().join("parallel.heap");
-        Database::create(&serial, &source, &hash, &|| false).unwrap();
+        Database::create(&serial, &source, &hash, 1, &|| false).unwrap();
         Database::create_from_dump(&parallel, &source, &hash, dump, &|| false).unwrap();
         assert_eq!(fs::read(serial).unwrap(), fs::read(parallel).unwrap());
         cancelled.store(true, Ordering::Relaxed);
         assert_eq!(
-            prepare_fresh_import(&source, &cancelled)
+            prepare_fresh_import(&source, &cancelled, 1)
                 .err()
                 .unwrap()
                 .code,
@@ -659,7 +848,7 @@ mod tests {
         cancelled.store(false, Ordering::Relaxed);
         fs::write(&source, b"invalid hprof").unwrap();
         assert_eq!(
-            prepare_fresh_import(&source, &cancelled)
+            prepare_fresh_import(&source, &cancelled, 1)
                 .err()
                 .unwrap()
                 .code,
@@ -667,7 +856,7 @@ mod tests {
         );
         fs::remove_file(&source).unwrap();
         assert_eq!(
-            prepare_fresh_import(&source, &cancelled)
+            prepare_fresh_import(&source, &cancelled, 1)
                 .err()
                 .unwrap()
                 .code,
@@ -722,5 +911,120 @@ mod tests {
                 panic!("expected import command");
             }
         }
+    }
+    fn copy_first_fixture(source: &Path) {
+        let mut bytes = b"JAVA PROFILE 1.0.2\0".to_vec();
+        bytes.extend_from_slice(&8u32.to_be_bytes());
+        bytes.extend_from_slice(&0u64.to_be_bytes());
+        let mut heap = vec![0x23];
+        heap.extend_from_slice(&1u64.to_be_bytes());
+        heap.extend_from_slice(&0u32.to_be_bytes());
+        heap.extend_from_slice(&1u32.to_be_bytes());
+        heap.extend_from_slice(&[8, 7]);
+        bytes.push(0x0c);
+        bytes.extend_from_slice(&0u32.to_be_bytes());
+        bytes.extend_from_slice(&(heap.len() as u32).to_be_bytes());
+        bytes.extend_from_slice(&heap);
+        fs::write(source, bytes).unwrap();
+    }
+    fn copy_args(source: &Path, output: &Path, force: bool) -> ImportArgs {
+        use clap::Parser;
+        let mut words = vec![
+            "heapdump".into(),
+            "import".into(),
+            source.as_os_str().to_owned(),
+            "--copy-first".into(),
+            "--output".into(),
+            output.as_os_str().to_owned(),
+        ];
+        if force {
+            words.push("--force".into());
+        }
+        match Cli::try_parse_from(words).unwrap().command {
+            Command::Import(args) => args,
+            _ => panic!("expected import"),
+        }
+    }
+    #[test]
+    fn copy_first_matches_legacy_bytes_reuses_and_preserves_external_force_destination() {
+        let directory = tempfile::tempdir().unwrap();
+        let source = directory.path().join("heap.hprof");
+        copy_first_fixture(&source);
+        let catalog = directory.path().join("catalog");
+        let external = directory.path().join("external").join("dump.heap");
+        let args = copy_args(&source, &external, false);
+        let cancelled = AtomicBool::new(false);
+        let created = import(&catalog, &args, true, &cancelled).unwrap();
+        assert_eq!(created["reused"], false);
+        let expected = fs::read(&external).unwrap();
+        let legacy = directory.path().join("legacy.heap");
+        let (sha, _) = hash_source(&source, &cancelled).unwrap();
+        Database::create(&legacy, &source, &sha, 1, &|| false).unwrap();
+        assert_eq!(fs::read(&legacy).unwrap(), expected);
+        let reused = import(&catalog, &args, true, &cancelled).unwrap();
+        assert_eq!(reused["reused"], true);
+        let mut force = copy_args(&source, &external, true);
+        force.output = None;
+        let rebuilt = import(&catalog, &force, true, &cancelled).unwrap();
+        assert_eq!(rebuilt["reused"], false);
+        assert_eq!(rebuilt["dump"]["id"], created["dump"]["id"]);
+        assert_eq!(fs::read(&external).unwrap(), expected);
+        fs::remove_file(&source).unwrap();
+        assert_eq!(
+            Database::open(&external)
+                .unwrap()
+                .metadata()
+                .unwrap()
+                .source_sha256,
+            sha
+        );
+    }
+    #[test]
+    fn controlled_parser_reads_only_private_raw_after_original_is_deleted() {
+        let directory = tempfile::tempdir().unwrap();
+        let source = directory.path().join("heap.hprof");
+        copy_first_fixture(&source);
+        let output = directory.path().join("snapshot.heap");
+        let staged = Database::stage_source(&output, &source, &|| false).unwrap();
+        let hash = staged.source_sha256().to_owned();
+        fs::remove_file(&source).unwrap();
+        let completed = Database::finish_staged(staged, 1, &|| false).unwrap();
+        assert_eq!(completed.metadata().unwrap().source_sha256, hash);
+        drop(completed);
+        assert_eq!(
+            Database::open(&output)
+                .unwrap()
+                .metadata()
+                .unwrap()
+                .snapshot_count,
+            1
+        );
+    }
+    #[test]
+    fn copy_first_malformed_or_cancelled_input_never_registers_or_publishes() {
+        let directory = tempfile::tempdir().unwrap();
+        let source = directory.path().join("heap.hprof");
+        fs::write(&source, b"invalid HPROF").unwrap();
+        let output = directory.path().join("output.heap");
+        let catalog = directory.path().join("catalog");
+        let args = copy_args(&source, &output, false);
+        assert!(import(&catalog, &args, true, &AtomicBool::new(false)).is_err());
+        assert!(!output.exists());
+        assert!(LockedCatalog::open(&catalog).unwrap().entries().is_empty());
+        assert!(!fs::read_dir(directory.path()).unwrap().any(|entry| {
+            entry
+                .unwrap()
+                .file_name()
+                .to_string_lossy()
+                .ends_with("partial")
+        }));
+        assert_eq!(
+            import(&catalog, &args, true, &AtomicBool::new(true))
+                .err()
+                .unwrap()
+                .code,
+            "CANCELLED"
+        );
+        assert!(!output.exists());
     }
 }

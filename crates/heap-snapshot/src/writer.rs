@@ -18,22 +18,60 @@ impl Drop for Cleanup {
         }
     }
 }
-impl SnapshotFile {
-    /// Build an immutable container, atomically publish without replacing an existing path.
-    /// The original HPROF is embedded byte-for-byte; construction vectors are not external-sorted.
-    pub fn create(
-        path: &Path,
-        source: &Path,
-        sha: &str,
-        dump: CompactDump,
-        cancel: &dyn Fn() -> bool,
-    ) -> Result<Self> {
+#[derive(PartialEq, Eq)]
+struct SourceStamp {
+    len: u64,
+    modified: std::time::SystemTime,
+    #[cfg(unix)]
+    identity: (u64, u64, i64, i64),
+}
+impl SourceStamp {
+    fn read(metadata: &fs::Metadata) -> Result<Self> {
+        Ok(Self {
+            len: metadata.len(),
+            modified: metadata.modified()?,
+            #[cfg(unix)]
+            identity: {
+                use std::os::unix::fs::MetadataExt;
+                (
+                    metadata.dev(),
+                    metadata.ino(),
+                    metadata.ctime(),
+                    metadata.ctime_nsec(),
+                )
+            },
+        })
+    }
+}
+
+/// A private native container with one verified embedded source copy.
+/// Dropping an unfinished builder removes its partial file.
+pub struct SnapshotBuilder {
+    destination: PathBuf,
+    temporary: PathBuf,
+    output: BufWriter<File>,
+    cleanup: Cleanup,
+    source_name: String,
+    source_sha256: String,
+    source_size: u64,
+}
+impl SnapshotBuilder {
+    /// Copy and hash the source once into a private sibling of the destination.
+    /// The source may be removed after this returns; subsequent parsing uses `raw_path`.
+    pub fn stage(path: &Path, source: &Path, cancel: &dyn Fn() -> bool) -> Result<Self> {
         check(cancel)?;
         if path.exists() {
             return Err(invalid("destination already exists"));
         }
         let mut input = File::open(source)?;
-        let source_size = input.metadata()?.len();
+        let before = SourceStamp::read(&input.metadata()?)?;
+        if !input.metadata()?.is_file() {
+            return Err(invalid("input must be a regular HPROF file"));
+        }
+        if SourceStamp::read(&fs::metadata(source)?)? != before {
+            return Err(invalid("source changed before copying"));
+        }
+        let source_size = before.len;
         let parent = path
             .parent()
             .filter(|p| !p.as_os_str().is_empty())
@@ -49,12 +87,14 @@ impl SnapshotFile {
                 std::process::id(),
                 NEXT_TEMP.fetch_add(1, Ordering::Relaxed)
             ));
-            match OpenOptions::new()
-                .read(true)
-                .write(true)
-                .create_new(true)
-                .open(&p)
+            let mut options = OpenOptions::new();
+            options.read(true).write(true).create_new(true);
+            #[cfg(unix)]
             {
+                use std::os::unix::fs::OpenOptionsExt;
+                options.mode(0o600);
+            }
+            match options.open(&p) {
                 Ok(file) => {
                     temporary = Some((p, file));
                     break;
@@ -65,7 +105,7 @@ impl SnapshotFile {
         }
         let (temp, output) =
             temporary.ok_or_else(|| invalid("could not reserve temporary file"))?;
-        let _cleanup = Cleanup(Some(temp.clone()));
+        let cleanup = Cleanup(Some(temp.clone()));
         let mut output = BufWriter::with_capacity(1024 * 1024, output);
         output.write_all(&[0; HEADER_SIZE as usize])?;
         let mut digest = Sha256::new();
@@ -87,15 +127,66 @@ impl SnapshotFile {
             return Err(invalid("source changed while copying"));
         }
         let actual = format!("{:x}", digest.finalize());
-        if !actual.eq_ignore_ascii_case(sha) {
-            return Err(invalid("source SHA-256 does not match import fingerprint"));
+        if SourceStamp::read(&input.metadata()?)? != before
+            || SourceStamp::read(&fs::metadata(source)?)? != before
+        {
+            return Err(invalid("source changed while copying"));
         }
-        let metadata = SnapshotFileMetadata {
-            schema_version: VERSION,
+        output.flush()?;
+        check(cancel)?;
+        Ok(Self {
+            destination: path.to_path_buf(),
+            temporary: temp,
+            output,
+            cleanup,
             source_name: source
                 .file_name()
                 .map(|v| v.to_string_lossy().into_owned())
                 .unwrap_or_default(),
+            source_sha256: actual,
+            source_size,
+        })
+    }
+
+    /// Private container path. Its raw section is immutable until `finish` consumes this builder.
+    pub fn raw_path(&self) -> &Path {
+        &self.temporary
+    }
+    /// Physical offset of the embedded original HPROF.
+    pub fn raw_offset(&self) -> u64 {
+        HEADER_SIZE
+    }
+    /// Complete copied source length in bytes.
+    pub fn source_size(&self) -> u64 {
+        self.source_size
+    }
+    /// SHA-256 of precisely the bytes copied into the private raw section.
+    pub fn source_sha256(&self) -> &str {
+        &self.source_sha256
+    }
+
+    /// Append native indexes and atomically publish the completed container.
+    /// Parsing must use the bounded raw section of this builder, with HPROF-relative offsets.
+    pub fn finish(self, dump: CompactDump, cancel: &dyn Fn() -> bool) -> Result<SnapshotFile> {
+        let Self {
+            destination: path,
+            temporary: temp,
+            output,
+            cleanup,
+            source_name,
+            source_sha256: actual,
+            source_size,
+        } = self;
+        let _cleanup = cleanup;
+        let mut output = output;
+        check(cancel)?;
+        // Never seek through or rewrite the embedded source bytes while appending indexes.
+        if output.stream_position()? != HEADER_SIZE + source_size {
+            return Err(invalid("private raw section length changed"));
+        }
+        let metadata = SnapshotFileMetadata {
+            schema_version: VERSION,
+            source_name,
             source_sha256: actual,
             source_size,
             snapshot_count: dump.snapshots.len(),
@@ -149,17 +240,39 @@ impl SnapshotFile {
         check(cancel)?;
         // Hard-link publication is atomic and fails if another writer won this name.
         // The temporary is on the same filesystem and is always removed by Cleanup.
-        let reopened = Self::open(&temp)?;
+        let reopened = SnapshotFile::open(&temp)?;
         check(cancel)?;
-        fs::hard_link(&temp, path)?;
+        fs::hard_link(&temp, &path)?;
         let mut published = Cleanup(Some(path.to_path_buf()));
-        if let Ok(parent_file) = File::open(parent) {
+        if let Ok(parent_file) = File::open(
+            path.parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or_else(|| Path::new(".")),
+        ) {
             parent_file.sync_all()?;
         }
         published.0 = None;
         Ok(reopened)
     }
 }
+
+impl SnapshotFile {
+    /// Build a container while verifying the caller's expected source SHA-256.
+    pub fn create(
+        path: &Path,
+        source: &Path,
+        sha: &str,
+        dump: CompactDump,
+        cancel: &dyn Fn() -> bool,
+    ) -> Result<Self> {
+        let builder = SnapshotBuilder::stage(path, source, cancel)?;
+        if !builder.source_sha256().eq_ignore_ascii_case(sha) {
+            return Err(invalid("source SHA-256 does not match import fingerprint"));
+        }
+        builder.finish(dump, cancel)
+    }
+}
+
 /// Dense endpoints are construction-only. The persisted edge retains both raw
 /// addresses, origin and strength, including dangling and parallel references.
 #[derive(Clone, Copy)]
@@ -1163,5 +1276,114 @@ mod graph_column_readback_tests {
         assert!(!destination.exists());
         assert_eq!(fs::read(&old).unwrap(), b"old result is immutable");
         assert_eq!(fs::read_dir(&directory.0).unwrap().count(), 2);
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod staged_tests {
+    use super::*;
+    use std::cell::Cell;
+
+    struct Directory(PathBuf);
+    impl Drop for Directory {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+    fn fixture() -> (Directory, PathBuf, Vec<u8>) {
+        let directory = Directory(std::env::temp_dir().join(format!(
+            "heap-stage-{}-{}",
+            std::process::id(),
+            NEXT_TEMP.fetch_add(1, Ordering::Relaxed)
+        )));
+        fs::create_dir(&directory.0).unwrap();
+        let source = directory.0.join("heap.hprof");
+        let mut bytes = b"JAVA PROFILE 1.0.2\0".to_vec();
+        bytes.extend_from_slice(&8u32.to_be_bytes());
+        bytes.extend_from_slice(&0u64.to_be_bytes());
+        let mut heap = vec![0x23];
+        heap.extend_from_slice(&1u64.to_be_bytes());
+        heap.extend_from_slice(&0u32.to_be_bytes());
+        heap.extend_from_slice(&1u32.to_be_bytes());
+        heap.extend_from_slice(&[8, 7]);
+        bytes.push(0x0c);
+        bytes.extend_from_slice(&0u32.to_be_bytes());
+        bytes.extend_from_slice(&(heap.len() as u32).to_be_bytes());
+        bytes.extend_from_slice(&heap);
+        fs::write(&source, &bytes).unwrap();
+        (directory, source, bytes)
+    }
+    #[test]
+    fn staged_raw_is_exact_private_and_finishes_without_original_source() {
+        let (directory, source, bytes) = fixture();
+        let hash = format!("{:x}", Sha256::digest(&bytes));
+        let dump =
+            heap_parser::compact::scan_file_for_native_storage_with_control(&source, &|| false)
+                .unwrap();
+        let legacy = directory.0.join("legacy.heap");
+        SnapshotFile::create(&legacy, &source, &hash, dump.clone(), &|| false).unwrap();
+        let destination = directory.0.join("staged.heap");
+        let builder = SnapshotBuilder::stage(&destination, &source, &|| false).unwrap();
+        let partial = builder.raw_path().to_path_buf();
+        assert_eq!(builder.source_sha256(), hash);
+        assert_eq!(builder.source_size(), bytes.len() as u64);
+        assert_eq!(
+            &fs::read(&partial).unwrap()[builder.raw_offset() as usize..],
+            bytes
+        );
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                fs::metadata(&partial).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
+        }
+        fs::remove_file(&source).unwrap();
+        let file = builder.finish(dump, &|| false).unwrap();
+        assert_eq!(file.metadata().source_sha256, hash);
+        assert_eq!(file.snapshot(0).unwrap().object_count(), 1);
+        drop(file);
+        assert!(!partial.exists());
+        assert_eq!(fs::read(legacy).unwrap(), fs::read(destination).unwrap());
+    }
+    #[test]
+    fn stage_drop_cancel_and_source_mutation_remove_unpublished_files() {
+        let (directory, source, _) = fixture();
+        let destination = directory.0.join("staged.heap");
+        let builder = SnapshotBuilder::stage(&destination, &source, &|| false).unwrap();
+        let partial = builder.raw_path().to_path_buf();
+        drop(builder);
+        assert!(!partial.exists() && !destination.exists());
+        let calls = Cell::new(0);
+        let result = SnapshotBuilder::stage(&destination, &source, &|| {
+            let count = calls.get();
+            calls.set(count + 1);
+            count >= 2
+        });
+        assert!(matches!(result, Err(crate::SnapshotError::Cancelled)));
+        assert_eq!(fs::read_dir(&directory.0).unwrap().count(), 1);
+        let changed = Cell::new(false);
+        let result = SnapshotBuilder::stage(&destination, &source, &|| {
+            if !changed.replace(true) {
+                fs::write(&source, b"changed").unwrap();
+            }
+            false
+        });
+        // Mutating before opening is a coherent new source, so this alone is accepted.
+        drop(result);
+        assert_eq!(fs::read_dir(&directory.0).unwrap().count(), 1);
+        let calls = Cell::new(0);
+        let result = SnapshotBuilder::stage(&destination, &source, &|| {
+            let count = calls.get();
+            calls.set(count + 1);
+            if count == 1 {
+                fs::write(&source, b"different length during copying").unwrap();
+            }
+            false
+        });
+        assert!(matches!(result, Err(crate::SnapshotError::Invalid(_))));
+        assert_eq!(fs::read_dir(&directory.0).unwrap().count(), 1);
     }
 }
