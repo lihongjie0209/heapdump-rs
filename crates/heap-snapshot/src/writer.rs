@@ -460,8 +460,10 @@ fn write_snapshot(
             .checked_add(object.shallow_size)
             .ok_or_else(|| invalid("histogram size overflow"))?;
     }
-    // Class membership is persisted while sorted facts are available. Reuse
-    // histogram counts; allocate only one u32 per known-class object plus O(C).
+    // Once written, use the persisted class column during graph readback.
+    // Avoid replaying and decompressing the entire sorted object stream.
+    let external_objects = objects.is_spilled();
+    drop(objects);
     let mut class_buckets = Vec::new();
     let mut class_lookup = BTreeMap::new();
     let mut known = 0u64;
@@ -481,19 +483,36 @@ fn write_snapshot(
     let mut class_ids =
         vec![0u32; usize::try_from(known).map_err(|_| invalid("class index too large"))?];
     let mut class_cursors: Vec<u64> = class_buckets.iter().map(|bucket| bucket.offset).collect();
-    for (dense, object) in objects.iter()?.enumerate() {
-        let object = object?;
-        if dense % BUILD_STEP == 0 {
-            check(cancel)?;
-        }
-        if let Some(class) = object.class_address() {
-            let bucket = *class_lookup
-                .get(&class)
-                .ok_or_else(|| invalid("missing class histogram bucket"))?;
-            let cursor = &mut class_cursors[bucket];
-            class_ids[*cursor as usize] = dense as u32;
-            *cursor += 1;
-        }
+    check(cancel)?;
+    file.flush()?;
+    check(cancel)?;
+    // Independent file description: try_clone would move the output cursor.
+    let mut graph = read_columns(
+        &mut File::open(temporary)?,
+        &object_section,
+        cancel,
+        |dense, class| {
+            if class != 0 {
+                let bucket = *class_lookup
+                    .get(&class)
+                    .ok_or_else(|| invalid("missing class histogram bucket"))?;
+                let cursor = &mut class_cursors[bucket];
+                let info = &class_buckets[bucket];
+                if *cursor >= info.offset + info.count {
+                    return Err(invalid("class bucket overflow during readback"));
+                }
+                class_ids[*cursor as usize] = dense as u32;
+                *cursor += 1;
+            }
+            Ok(())
+        },
+    )?;
+    if class_cursors
+        .iter()
+        .zip(&class_buckets)
+        .any(|(end, b)| *end != b.offset + b.count)
+    {
+        return Err(invalid("class bucket underflow during readback"));
     }
     let class_objects = section(file, known, 4)?;
     for (index, id) in class_ids.iter().enumerate() {
@@ -505,17 +524,6 @@ fn write_snapshot(
     drop(class_ids);
     drop(class_cursors);
     drop(class_lookup);
-    // Do not overlap the two graph columns with object facts/class staging.
-    // Flush before opening a separate file description: try_clone shares the
-    // OS cursor on Unix and seeking it would invalidate BufWriter's position.
-    let external_objects = objects.is_spilled();
-    drop(objects);
-    check(cancel)?;
-    file.flush()?;
-    check(cancel)?;
-    let mut readback = File::open(temporary)?;
-    let mut graph = read_graph_columns(&mut readback, &object_section, cancel)?;
-    drop(readback);
     let ids = AddressIndex::new(&graph.addresses, cancel)?;
     let edge_section = section(file, edges.len() as u64, EDGE_SIZE)?;
     let mut mapped = Column::new(temporary.parent(), 1 << 22);
@@ -747,12 +755,21 @@ fn write_snapshot(
     })
 }
 
-// Read only the fixed-width object section, in bounded blocks. This deliberately
-// trades one sequential 64*N-byte pass for avoiding 16*N bytes alongside facts.
+#[cfg(test)]
 fn read_graph_columns<R: Read + Seek>(
     source: &mut R,
     objects: &Section,
     cancel: &dyn Fn() -> bool,
+) -> Result<DenseGraph> {
+    read_columns(source, objects, cancel, |_, _| Ok(()))
+}
+
+// Read the fixed-width object section in bounded blocks.
+fn read_columns<R: Read + Seek>(
+    source: &mut R,
+    objects: &Section,
+    cancel: &dyn Fn() -> bool,
+    mut visit_class: impl FnMut(usize, u64) -> Result<()>,
 ) -> Result<DenseGraph> {
     check(cancel)?;
     if objects.width != OBJECT_SIZE
@@ -792,6 +809,7 @@ fn read_graph_columns<R: Read + Seek>(
                 return Err(invalid("invalid object address order in graph readback"));
             }
             previous = Some(address);
+            visit_class(graph.addresses.len(), u64_at(object, 8))?;
             graph.addresses.push(address);
             graph.shallow_sizes.push(u64_at(object, 48));
         }

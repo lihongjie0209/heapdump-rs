@@ -1,26 +1,31 @@
 //! Private temporary storage. Only locally encoded, fixed-domain facts are read.
 //! Scratch records are not a snapshot ABI and never contain Rust memory images.
 use super::*;
+use lz4_flex::frame::{BlockSize, FrameDecoder, FrameEncoder, FrameInfo};
+
 use serde::{Serialize, de::DeserializeOwned};
 use std::{
     cmp::Reverse,
     collections::BinaryHeap,
     fs::File,
-    io::{self, BufReader, BufWriter, Write},
+    io::{self, BufReader, BufWriter},
     path::PathBuf,
 };
+
+type ScratchWriter = BufWriter<FrameEncoder<File>>;
 
 /// Sequential import column. Appending stops before the first read.
 pub struct Column<T> {
     pub(super) memory: Vec<T>,
     dir: Option<PathBuf>,
     limit: usize,
-    file: Option<BufWriter<File>>,
+    writer: Option<Box<ScratchWriter>>,
+    file: Option<File>,
     count: usize,
     sealed: bool,
 }
 
-fn encode<T: Serialize>(file: &mut BufWriter<File>, value: &T) -> io::Result<()> {
+fn encode<T: Serialize>(file: &mut ScratchWriter, value: &T) -> io::Result<()> {
     bincode::serialize_into(file, value).map_err(io::Error::other)
 }
 
@@ -31,6 +36,7 @@ impl<T: Copy + Serialize + DeserializeOwned> Column<T> {
             memory: Vec::new(),
             dir: dir.map(Path::to_owned),
             limit,
+            writer: None,
             file: None,
             count: 0,
             sealed: false,
@@ -44,15 +50,23 @@ impl<T: Copy + Serialize + DeserializeOwned> Column<T> {
         }
     }
     fn spill(&mut self) -> io::Result<()> {
-        if self.file.is_none()
+        if !self.is_spilled()
             && let Some(dir) = &self.dir
         {
-            let mut file = BufWriter::with_capacity(256 * 1024, tempfile::tempfile_in(dir)?);
+            // Compress only private spill data. Block checksums detect corruption
+            // before any field from a damaged block reaches the index builder.
+            let frame = FrameInfo::new()
+                .block_size(BlockSize::Max256KB)
+                .block_checksums(true);
+            let mut file = Box::new(BufWriter::with_capacity(
+                64 * 1024,
+                FrameEncoder::with_frame_info(frame, tempfile::tempfile_in(dir)?),
+            ));
             for item in &self.memory {
                 encode(&mut file, item)?;
             }
             self.memory = Vec::new();
-            self.file = Some(file);
+            self.writer = Some(file);
         }
         Ok(())
     }
@@ -65,7 +79,7 @@ impl<T: Copy + Serialize + DeserializeOwned> Column<T> {
         if self.count == self.limit {
             self.spill()?;
         }
-        if let Some(file) = &mut self.file {
+        if let Some(file) = &mut self.writer {
             encode(file, &item)?;
         } else {
             self.memory.push(item);
@@ -80,21 +94,34 @@ impl<T: Copy + Serialize + DeserializeOwned> Column<T> {
         self.count == 0
     }
     pub fn is_spilled(&self) -> bool {
-        self.file.is_some()
+        self.writer.is_some() || self.file.is_some()
+    }
+    fn seal(&mut self) -> io::Result<()> {
+        self.sealed = true;
+        if let Some(writer) = self.writer.take() {
+            let encoder = writer.into_inner().map_err(|e| e.into_error())?;
+            self.file = Some(encoder.finish().map_err(io::Error::other)?);
+        }
+        Ok(())
     }
     pub fn iter(&mut self) -> io::Result<impl Iterator<Item = io::Result<T>> + '_> {
-        self.sealed = true;
+        self.seal()?;
         let mut reader = if let Some(file) = &mut self.file {
-            file.flush()?;
-            file.get_mut().rewind()?;
-            Some(BufReader::with_capacity(128 * 1024, file.get_mut()))
+            file.rewind()?;
+            Some(BufReader::with_capacity(
+                64 * 1024,
+                FrameDecoder::new(BufReader::with_capacity(64 * 1024, file)),
+            ))
         } else {
             None
         };
         let memory = &self.memory;
         Ok((0..self.count).map(move |i| match &mut reader {
             Some(input) => bincode::deserialize_from(input).map_err(io::Error::other),
-            None => Ok(memory[i]),
+            None => memory
+                .get(i)
+                .copied()
+                .ok_or_else(|| io::Error::other("incomplete import column")),
         }))
     }
     pub(super) fn into_vec(self) -> Result<Vec<T>, ParseError> {
@@ -192,6 +219,7 @@ fn merge(
             heap.push(Reverse((heads[i].address, i)));
         }
     }
+    output.seal()?;
     Ok(output)
 }
 
@@ -225,7 +253,13 @@ pub(super) fn resolve<R: Read + Seek>(
         .clone()
         .ok_or_else(|| invalid(0, "missing scratch directory"))?;
     let limit = objects.limit.max(1);
-    // Hierarchical merges cap open descriptors even for adversarial inputs.
+    // One merge for medium-sized imports. Keep the smaller fan-in for
+    // very long run lists, where multiple levels hold open files at once.
+    let fan_in = if (33..=128).contains(&objects.len().div_ceil(limit)) {
+        128
+    } else {
+        32
+    };
     let mut levels: Vec<Vec<Objects>> = Vec::new();
     let mut input = objects.iter()?;
     loop {
@@ -247,12 +281,13 @@ pub(super) fn resolve<R: Read + Seek>(
             }
             run.push(item)?;
         }
+        run.seal()?;
         for level in 0.. {
             if levels.len() == level {
                 levels.push(Vec::new());
             }
             levels[level].push(run);
-            if levels[level].len() < 32 {
+            if levels[level].len() < fan_in {
                 break;
             }
             run = merge(std::mem::take(&mut levels[level]), &dir, cancel)?;
@@ -271,4 +306,36 @@ pub(super) fn resolve<R: Read + Seek>(
         };
     }
     result.ok_or_else(|| invalid(0, "empty spilled object column"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{SeekFrom, Write};
+
+    #[test]
+    fn compressed_spill_rewinds_and_detects_damaged_blocks() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let mut col = Column::new(Some(dir.path()), 8);
+        for i in 0..100_000u64 {
+            col.push(i % 7)?;
+        }
+        for _ in 0..2 {
+            for (i, item) in col.iter()?.enumerate() {
+                assert_eq!(item?, i as u64 % 7);
+            }
+        }
+        let file = col
+            .file
+            .as_mut()
+            .ok_or_else(|| io::Error::other("expected spilled file"))?;
+        assert!(file.metadata()?.len() < 100_000);
+        file.seek(SeekFrom::Start(20))?;
+        let mut byte = [0];
+        file.read_exact(&mut byte)?;
+        file.seek(SeekFrom::Start(20))?;
+        file.write_all(&[byte[0] ^ 1])?;
+        assert!(matches!(col.iter()?.next(), Some(Err(_))));
+        Ok(())
+    }
 }

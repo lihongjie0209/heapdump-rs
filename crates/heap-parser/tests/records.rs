@@ -2434,3 +2434,39 @@ fn reading_a_spill_column_seals_it_even_on_partial_iteration() {
     assert!(column.push(12).is_err());
     assert!(column.iter().unwrap().map(Result::unwrap).eq(0..50000));
 }
+
+#[test]
+fn multi_level_merge_keeps_short_last_run_and_full_width_addresses() {
+    let mut f = Fixture::new(8);
+    let mut heap = Vec::new();
+    let mut expected = Vec::new();
+    for i in 0..259u64 {
+        let id = u64::MAX - (i * 47 % 259);
+        heap.extend(f.primitive_array(id, 8, 1, &[1]));
+        expected.push(id);
+    }
+    f.record(0x0c, &heap);
+    let file = f.write();
+    let scratch = tempfile::tempdir().unwrap();
+    expected.sort_unstable();
+    for limit in [2, 3, 8, 9] {
+        let mut dump = heap_parser::compact::scan_for_writer_with_limit(
+            file.path(),
+            0,
+            f.data.len() as u64,
+            1,
+            scratch.path(),
+            limit,
+            &|| false,
+        )
+        .unwrap();
+        assert!(
+            dump.snapshots[0]
+                .objects
+                .iter()
+                .unwrap()
+                .map(|v| v.unwrap().address)
+                .eq(expected.iter().copied())
+        );
+    }
+}

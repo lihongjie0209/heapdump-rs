@@ -12,6 +12,7 @@ thiserror.workspace = true
 rayon.workspace = true
 tempfile = "3"
 bincode = "1.3.3"
+lz4_flex = "0.13.0"
 
 [lints]
 workspace = true
