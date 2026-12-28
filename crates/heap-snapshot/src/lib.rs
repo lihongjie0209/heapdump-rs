@@ -1,5 +1,6 @@
 //! Immutable, self-contained heap snapshots with paged fixed-width native indexes.
 //! Dense identifiers are private snapshot-local positions, not HPROF addresses.
+mod blocks;
 mod format;
 mod reader;
 mod writer;

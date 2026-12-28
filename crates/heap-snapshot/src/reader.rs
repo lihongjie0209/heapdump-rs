@@ -1,3 +1,4 @@
+use crate::blocks::{self, BlockSection};
 use crate::{Result, SnapshotError, SnapshotFileMetadata, check, format::*, invalid};
 use heap_model::{FieldValue, Header, HeapValue, HistogramRow, compact::*};
 use sha2::{Digest, Sha256};
@@ -6,7 +7,7 @@ use std::{
     fs::File,
     io::{self, Read, Seek, SeekFrom},
     path::Path,
-    sync::Mutex,
+    sync::{Arc, Mutex},
 };
 
 const PAGE: u64 = 16384;
@@ -16,6 +17,7 @@ pub const MAX_PAGE_ITEMS: usize = 65536;
 struct CachedFile {
     file: File,
     pages: VecDeque<(u64, Vec<u8>)>,
+    blocks: VecDeque<(u64, Arc<Vec<u8>>)>,
 }
 /// An immutable self-contained native index file. Opening reads only the directory.
 pub struct SnapshotFile {
@@ -125,8 +127,6 @@ impl SnapshotFile {
         for s in &directory.snapshots {
             let n = s.objects.count;
             if n >= u64::from(u32::MAX)
-                || s.objects.width != OBJECT_SIZE
-                || s.edges.width != EDGE_SIZE
                 || s.analysis.width != ANALYSIS_SIZE
                 || s.analysis.count != n
             {
@@ -172,6 +172,10 @@ impl SnapshotFile {
                     return Err(invalid("invalid CSR body shape"));
                 }
             }
+            for (section, width) in [(&s.objects, OBJECT_SIZE), (&s.edges, EDGE_SIZE)] {
+                section.validate(width)?;
+                intervals.push((section.offset, section.end()));
+            }
             for sec in s.sections() {
                 intervals.push((sec.offset, sec.end()?));
             }
@@ -188,6 +192,7 @@ impl SnapshotFile {
             io: Mutex::new(CachedFile {
                 file,
                 pages: VecDeque::new(),
+                blocks: VecDeque::new(),
             }),
             len,
             directory,
@@ -204,6 +209,66 @@ impl SnapshotFile {
             return Err(invalid("snapshot index out of bounds"));
         }
         Ok(SnapshotView { file: self, index })
+    }
+    fn block<const WIDTH: usize>(&self, section: &BlockSection, id: u64) -> Result<Arc<Vec<u8>>> {
+        let (offset, size, rows) = section.locate(id)?;
+        let mut io = self
+            .io
+            .lock()
+            .map_err(|_| invalid("snapshot reader poisoned"))?;
+        if let Some(index) = io.blocks.iter().rposition(|entry| entry.0 == offset) {
+            let entry = io
+                .blocks
+                .remove(index)
+                .ok_or_else(|| invalid("block cache inconsistency"))?;
+            let bytes = Arc::clone(&entry.1);
+            io.blocks.push_back(entry);
+            return Ok(bytes);
+        }
+        let mut bytes = vec![0; size];
+        io.file.seek(SeekFrom::Start(offset))?;
+        io.file.read_exact(&mut bytes)?;
+        let decoded = Arc::new(blocks::decode::<WIDTH>(offset, &bytes, rows)?);
+        io.blocks.push_back((offset, Arc::clone(&decoded)));
+        if io.blocks.len() > CACHE_PAGES {
+            io.blocks.pop_front();
+        }
+        Ok(decoded)
+    }
+
+    fn record<const WIDTH: usize, T>(
+        &self,
+        section: &BlockSection,
+        id: u64,
+        decode: fn(&[u8]) -> Result<T>,
+    ) -> Result<T> {
+        let bytes = self.block::<WIDTH>(section, id)?;
+        let start = (id % blocks::ROWS as u64) as usize * WIDTH;
+        decode(&bytes[start..start + WIDTH])
+    }
+
+    fn records<const WIDTH: usize, T>(
+        &self,
+        section: &BlockSection,
+        mut start: u64,
+        limit: usize,
+        decode: fn(&[u8]) -> Result<T>,
+    ) -> Result<Vec<T>> {
+        page_limit(limit)?;
+        let count = section.count.saturating_sub(start).min(limit as u64) as usize;
+        let mut records = Vec::with_capacity(count);
+        while records.len() < count {
+            let bytes = self.block::<WIDTH>(section, start)?;
+            let offset = (start % blocks::ROWS as u64) as usize * WIDTH;
+            for row in bytes[offset..]
+                .chunks_exact(WIDTH)
+                .take(count - records.len())
+            {
+                records.push(decode(row)?);
+                start += 1;
+            }
+        }
+        Ok(records)
     }
     pub(crate) fn read_at(&self, offset: u64, len: usize) -> Result<Vec<u8>> {
         self.read_end(offset, len)?;
@@ -342,25 +407,19 @@ impl<'a> SnapshotView<'a> {
         })
     }
     pub fn object(&self, id: u32) -> Result<ObjectFact> {
-        let mut bytes = [0; OBJECT_SIZE as usize];
-        self.file
-            .read_at_into(self.dir().objects.at(u64::from(id))?, &mut bytes)?;
-        decode_object(&bytes)
+        self.file.record::<{ OBJECT_SIZE as usize }, _>(
+            &self.dir().objects,
+            u64::from(id),
+            decode_object,
+        )
     }
     pub fn objects(&self, start: usize, limit: usize) -> Result<Vec<ObjectFact>> {
-        page_limit(limit)?;
-        let count = self.object_count().saturating_sub(start).min(limit);
-        if count == 0 {
-            return Ok(Vec::new());
-        }
-        let bytes = self.file.read_at(
-            self.dir().objects.at(start as u64)?,
-            count * OBJECT_SIZE as usize,
-        )?;
-        bytes
-            .chunks_exact(OBJECT_SIZE as usize)
-            .map(decode_object)
-            .collect()
+        self.file.records::<{ OBJECT_SIZE as usize }, _>(
+            &self.dir().objects,
+            start as u64,
+            limit,
+            decode_object,
+        )
     }
     pub fn find_object(&self, address: u64) -> Result<Option<u32>> {
         let (mut lo, mut hi) = (0, self.object_count());
@@ -385,25 +444,12 @@ impl<'a> SnapshotView<'a> {
     }
     /// Original import order, independent of either adjacency index.
     pub fn edges(&self, start: u64, limit: usize) -> Result<Vec<EdgeFact>> {
-        page_limit(limit)?;
-        let count = self.edge_count().saturating_sub(start).min(limit as u64) as usize;
-        if count == 0 {
-            return Ok(Vec::new());
-        }
-        let bytes = self
-            .file
-            .read_at(self.dir().edges.at(start)?, count * EDGE_SIZE as usize)?;
-        bytes
-            .chunks_exact(EDGE_SIZE as usize)
-            .map(decode_edge)
-            .collect()
+        self.file
+            .records::<{ EDGE_SIZE as usize }, _>(&self.dir().edges, start, limit, decode_edge)
     }
     fn edge(&self, id: u64) -> Result<EdgeFact> {
-        decode_edge(
-            &self
-                .file
-                .read_at(self.dir().edges.at(id)?, EDGE_SIZE as usize)?,
-        )
+        self.file
+            .record::<{ EDGE_SIZE as usize }, _>(&self.dir().edges, id, decode_edge)
     }
     fn number(&self, section: &Section, id: u64) -> Result<u64> {
         Ok(Self::word(
@@ -521,12 +567,7 @@ impl<'a> SnapshotView<'a> {
         let mut incoming = vec![0u64; n + 1];
         for start in (0..self.dir().edges.count).step_by(STEP) {
             check(cancelled)?;
-            let count = (self.dir().edges.count - start).min(STEP as u64) as usize;
-            let bytes = self
-                .file
-                .read_at(self.dir().edges.at(start)?, count * EDGE_SIZE as usize)?;
-            for b in bytes.chunks_exact(EDGE_SIZE as usize) {
-                let e = decode_edge(b)?;
+            for e in self.edges(start, STEP)? {
                 if !include_weak && e.strength == EdgeStrength::Weak {
                     continue;
                 }
@@ -849,6 +890,7 @@ mod buffer_tests {
             io: Mutex::new(CachedFile {
                 file,
                 pages: VecDeque::new(),
+                blocks: VecDeque::new(),
             }),
             len: bytes.len() as u64,
             directory: Directory {

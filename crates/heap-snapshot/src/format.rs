@@ -1,9 +1,10 @@
+use crate::blocks::BlockSection;
 use crate::{Result, SnapshotFileMetadata, invalid};
 use heap_model::{Header, HistogramRow, compact::*};
 use serde::{Deserialize, Serialize};
 
-pub(crate) const VERSION: u32 = 2;
-pub(crate) const MAGIC: &[u8; 8] = b"RHEAP002";
+pub(crate) const VERSION: u32 = 3;
+pub(crate) const MAGIC: &[u8; 8] = b"RHEAP003";
 pub(crate) const FOOTER: &[u8; 8] = b"RHEAPEND";
 pub(crate) const HEADER_SIZE: u64 = 64;
 pub(crate) const FOOTER_SIZE: u64 = 64;
@@ -52,10 +53,10 @@ pub(crate) struct ClassBucket {
 #[derive(Serialize, Deserialize)]
 pub(crate) struct SnapshotDirectory {
     pub metadata: SnapshotMetadata,
-    pub objects: Section,
+    pub objects: BlockSection,
     pub class_objects: Section,
     pub class_buckets: Vec<ClassBucket>,
-    pub edges: Section,
+    pub edges: BlockSection,
     pub out_offsets: Section,
     pub out_edges: Section,
     pub in_offsets: Section,
@@ -65,11 +66,9 @@ pub(crate) struct SnapshotDirectory {
     pub histogram: Vec<HistogramRow>,
 }
 impl SnapshotDirectory {
-    pub fn sections(&self) -> [&Section; 8] {
+    pub fn sections(&self) -> [&Section; 6] {
         [
-            &self.objects,
             &self.class_objects,
-            &self.edges,
             &self.out_offsets,
             &self.out_edges,
             &self.in_offsets,
@@ -97,9 +96,10 @@ pub(crate) fn encode_object(o: &ObjectFact) -> [u8; 64] {
         o.address,
         o.class_address.unwrap_or(0),
         o.record_offset,
-        o.payload_offset,
+        // Most payloads begin a fixed distance from their record header.
+        o.payload_offset.wrapping_sub(o.record_offset),
         o.payload_len,
-        o.array_len.unwrap_or(u64::MAX),
+        o.array_len.unwrap_or(0),
         o.shallow_size,
     ]
     .iter()
@@ -114,11 +114,15 @@ pub(crate) fn encode_object(o: &ObjectFact) -> [u8; 64] {
         ObjectKind::PrimitiveArray => 3,
     };
     b[57] = o.primitive_type.unwrap_or(0);
+    b[58] = u8::from(o.array_len.is_some()) | (u8::from(o.primitive_type.is_some()) << 1);
     b
 }
 pub(crate) fn decode_object(b: &[u8]) -> Result<ObjectFact> {
     if b.len() != 64 {
         return Err(invalid("invalid object width"));
+    }
+    if b[58] > 3 {
+        return Err(invalid("invalid object presence flags"));
     }
     let kind = match b[56] {
         0 => ObjectKind::Class,
@@ -133,11 +137,11 @@ pub(crate) fn decode_object(b: &[u8]) -> Result<ObjectFact> {
         address: u64_at(b, 0),
         class_address: (class != 0).then_some(class),
         record_offset: u64_at(b, 16),
-        payload_offset: u64_at(b, 24),
+        payload_offset: u64_at(b, 16).wrapping_add(u64_at(b, 24)),
         payload_len: u64_at(b, 32),
-        array_len: (len != u64::MAX).then_some(len),
+        array_len: (b[58] & 1 != 0).then_some(len),
         kind,
-        primitive_type: (b[57] != 0).then_some(b[57]),
+        primitive_type: (b[58] & 2 != 0).then_some(b[57]),
         shallow_size: u64_at(b, 48),
     })
 }

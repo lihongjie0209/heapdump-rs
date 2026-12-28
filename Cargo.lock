@@ -402,10 +402,12 @@ dependencies = [
  "heap-analyzer",
  "heap-model",
  "heap-parser",
+ "lz4_flex",
  "serde",
  "serde_json",
  "sha2",
  "thiserror",
+ "twox-hash",
 ]
 
 [[package]]

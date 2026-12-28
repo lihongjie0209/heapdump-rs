@@ -12,6 +12,8 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 sha2 = "0.10"
+lz4_flex = "0.13.0"
+twox-hash = { version = "2", default-features = false, features = ["xxhash64"] }
 
 [lints]
 workspace = true

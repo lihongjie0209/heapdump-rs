@@ -1,3 +1,4 @@
+use crate::blocks::Encoder;
 mod staged_graph;
 use crate::{Result, SnapshotFile, SnapshotFileMetadata, check, format::*, invalid};
 use heap_model::{HistogramRow, compact::*};
@@ -352,7 +353,7 @@ fn write_snapshot(
     let mut histogram = BTreeMap::<(Option<u64>, Option<u8>, u8), (u64, u64, usize)>::new();
     let mut unknown_count = 0u64;
     let mut previous = None;
-    let object_section = section(file, n as u64, OBJECT_SIZE)?;
+    let mut object_blocks = Encoder::new(file.stream_position()?);
     for (index, object) in objects.iter()?.enumerate() {
         let object = object?;
         if index % BUILD_STEP == 0 {
@@ -373,7 +374,7 @@ fn write_snapshot(
         {
             return Err(invalid("object payload lies outside source"));
         }
-        file.write_all(&encode_object(&object.to_fact()))?;
+        object_blocks.push(file, &encode_object(&object.to_fact()))?;
         let unknown = object.class_address().is_none();
         if unknown {
             unknown_count += 1;
@@ -411,10 +412,11 @@ fn write_snapshot(
             .checked_add(object.shallow_size)
             .ok_or_else(|| invalid("histogram size overflow"))?;
     }
+    let object_section = object_blocks.finish(file)?;
     drop(objects);
     file.flush()?;
     check(cancel)?;
-    if file.get_ref().metadata()?.len() != object_section.end()? {
+    if file.get_ref().metadata()?.len() != object_section.end() {
         return Err(invalid("object section length changed during import"));
     }
     let mut class_buckets = Vec::new();
@@ -475,7 +477,7 @@ fn write_snapshot(
     drop(class_cursors);
     drop(class_lookup);
     let ids = ranks.finish(cancel)?;
-    let edge_section = section(file, edges.len() as u64, EDGE_SIZE)?;
+    let mut edge_blocks = Encoder::new(file.stream_position()?);
     let mut mapped = Column::new(temporary.parent(), 1 << 22);
     // Count outgoing degrees while resolving addresses. At this point the
     // rank index is still live, so defer allocating incoming cursors.
@@ -490,7 +492,7 @@ fn write_snapshot(
         if index % BUILD_STEP == 0 {
             check(cancel)?;
         }
-        file.write_all(&encode_edge(&edge.to_fact()))?;
+        edge_blocks.push(file, &encode_edge(&edge.to_fact()))?;
         let source = match last_source {
             Some((address, id)) if address == edge.source => id,
             _ => {
@@ -517,6 +519,7 @@ fn write_snapshot(
             strength: edge.strength,
         })?;
     }
+    let edge_section = edge_blocks.finish(file)?;
     drop(edges);
     if let Some(index) = deferred_reference_warning
         && missing_targets != 0

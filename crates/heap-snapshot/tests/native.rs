@@ -818,19 +818,19 @@ fn field_labels_preserve_declaring_classes_for_hidden_and_static_fields() {
 }
 
 #[test]
-fn native_v2_format_has_explicit_new_golden_for_reference_fixture() {
+fn native_v3_format_has_explicit_new_golden_for_reference_fixture() {
     let f = fixture();
     drop(
         SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap(),
     );
     let bytes = fs::read(&f.destination).unwrap();
     let sha = format!("{:x}", Sha256::digest(&bytes));
-    // V2 deliberately changes the format: class membership index + version2.
+    // V3 uses independent compressed object and edge blocks.
     // V1 golden a503a319...479ce26 remains historical, not compatibility.
     // This new golden covers source, class IDs, refs, CSR, analysis and metadata.
     assert_eq!(
         sha,
-        "6a7912fee3b57fca62770c17f0b519456255d3755b1fc5f7bc273596f18b60b4"
+        "329504c97d2317474044cd4abcb7bd754c883818396b0e3c85076550856e7112"
     );
 }
 
@@ -1021,14 +1021,14 @@ fn class_index_fixture() -> Fixture {
     f
 }
 #[test]
-fn v2_class_pages_match_independent_full_scan_for_instances_arrays_and_metaclasses() {
+fn v3_class_pages_match_independent_full_scan_for_instances_arrays_and_metaclasses() {
     let mut f = class_index_fixture();
     let mut second = f.dump.snapshots[0].clone();
     second.objects.retain(|o| o.address != BIG);
     f.dump.snapshots.push(second);
     let file =
         SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap();
-    assert_eq!(file.metadata().schema_version, 2);
+    assert_eq!(file.metadata().schema_version, 3);
     fs::remove_file(&f.source).unwrap();
     for snapshot in 0..2 {
         let view = file.snapshot(snapshot).unwrap();
@@ -1075,7 +1075,7 @@ fn v2_class_pages_match_independent_full_scan_for_instances_arrays_and_metaclass
         2
     );
     let bytes = fs::read(&f.destination).unwrap();
-    assert_eq!(&bytes[..8], b"RHEAP002");
+    assert_eq!(&bytes[..8], b"RHEAP003");
     let mut old = bytes;
     old[..8].copy_from_slice(b"RHEAP001");
     old[8..12].copy_from_slice(&1u32.to_le_bytes());
@@ -1100,7 +1100,7 @@ fn mutate_directory(path: &std::path::Path, mutate: impl FnOnce(&mut serde_json:
     fs::write(path, bytes).unwrap();
 }
 #[test]
-fn v2_class_directory_and_lazy_members_reject_corrupt_bounds_order_and_membership() {
+fn v3_class_directory_and_lazy_members_reject_corrupt_bounds_order_and_membership() {
     let f = class_index_fixture();
     drop(
         SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap(),
@@ -1237,7 +1237,7 @@ fn deferred_target_diagnostic_is_byte_exact_with_prevalidated_warnings() {
     assert_eq!(
         fs::read(&baseline).unwrap(),
         fs::read(&f.destination).unwrap(),
-        "runtime pending marker must not change V2 bytes"
+        "runtime pending marker must not change V3 bytes"
     );
     assert_eq!(
         second.snapshot(0).unwrap().metadata().warnings,
@@ -1511,16 +1511,31 @@ fn object_handles_keep_raw_tag_address_class_length_bounds_and_type_guards() {
         fs::write(&f.destination, bytes).unwrap();
         compare_errors();
     }
-    let toc_offset = u64::from_le_bytes(original[16..24].try_into().unwrap()) as usize;
-    let toc_len = u64::from_le_bytes(original[24..32].try_into().unwrap()) as usize;
-    let toc: serde_json::Value =
-        serde_json::from_slice(&original[toc_offset..toc_offset + toc_len]).unwrap();
-    let objects = toc["snapshots"][0]["objects"]["offset"].as_u64().unwrap() as usize;
-    let mut bytes = original.clone();
-    bytes[raw + 21..raw + 25].copy_from_slice(&1000000u32.to_be_bytes());
-    let payload_len = objects + 2 * 64 + 32;
-    bytes[payload_len..payload_len + 8].copy_from_slice(&1000000u64.to_le_bytes());
-    fs::write(&f.destination, bytes).unwrap();
+    // Forge matching oversized raw + index lengths before compression.
+    let mut oversized = f.dump.clone();
+    let index = oversized.snapshots[0]
+        .objects
+        .iter_mut()
+        .find(|o| o.address == BIG)
+        .unwrap();
+    index.payload_len = 1_000_000;
+    let mut source = fs::read(&f.source).unwrap();
+    let at = fact.record_offset as usize + 21;
+    source[at..at + 4].copy_from_slice(&1_000_000u32.to_be_bytes());
+    source.resize(source.len() + 1_000_000, 0);
+    fs::write(&f.source, &source).unwrap();
+    fs::remove_file(&f.destination).unwrap();
+    let sha = format!("{:x}", Sha256::digest(&source));
+    drop(SnapshotFile::create(&f.destination, &f.source, &sha, oversized, &|| false).unwrap());
+    // Shorten only the embedded source bounds, keeping compressed data intact.
+    let mut truncated = fs::read(&f.destination).unwrap();
+    truncated[40..48].copy_from_slice(&original[40..48]);
+    fs::write(&f.destination, truncated).unwrap();
+    let raw_size = u64::from_le_bytes(original[40..48].try_into().unwrap());
+    mutate_directory(&f.destination, |toc| {
+        toc["raw"]["count"] = serde_json::json!(raw_size);
+        toc["metadata"]["source_size"] = serde_json::json!(raw_size);
+    });
     compare_errors();
     fs::write(&f.destination, &original).unwrap();
     mutate_directory(&f.destination, |toc| {
@@ -1557,4 +1572,32 @@ fn projected_analysis_rows_match_graph_and_allow_nested_reads() {
         view.visit_analysis(&|| true, |_, _, _| panic!("cancelled")),
         Err(SnapshotError::Cancelled)
     ));
+}
+
+#[test]
+fn corrupted_record_blocks_fail_on_access_and_bad_offsets_fail_on_open() {
+    let f = fixture();
+    drop(
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap(),
+    );
+    let original = fs::read(&f.destination).unwrap();
+    let offset = u64::from_le_bytes(original[16..24].try_into().unwrap()) as usize;
+    let size = u64::from_le_bytes(original[24..32].try_into().unwrap()) as usize;
+    let toc: serde_json::Value = serde_json::from_slice(&original[offset..offset + size]).unwrap();
+    for section in ["objects", "edges"] {
+        let start = toc["snapshots"][0][section]["offset"].as_u64().unwrap() as usize;
+        let mut corrupted = original.clone();
+        corrupted[start + 8] ^= 1;
+        fs::write(&f.destination, &corrupted).unwrap();
+        let file = SnapshotFile::open(&f.destination).unwrap();
+        let view = file.snapshot(0).unwrap();
+        assert_eq!(view.object(0).is_err(), section == "objects");
+        assert_eq!(view.edges(0, 1).is_err(), section == "edges");
+        drop(file);
+        fs::write(&f.destination, &original).unwrap();
+        mutate_directory(&f.destination, |toc| {
+            toc["snapshots"][0][section]["ends"][0] = serde_json::json!(u64::MAX)
+        });
+        assert!(SnapshotFile::open(&f.destination).is_err());
+    }
 }
