@@ -157,13 +157,18 @@ impl SnapshotFile {
             if class_end != s.class_objects.count {
                 return Err(invalid("incomplete class bucket coverage"));
             }
+            let width = if u32::try_from(s.edges.count).is_ok() {
+                4
+            } else {
+                8
+            };
             for sec in [&s.out_offsets, &s.in_offsets] {
-                if sec.width != 8 || sec.count != n + 1 {
+                if sec.width != width || sec.count != n + 1 {
                     return Err(invalid("invalid CSR offsets shape"));
                 }
             }
             for sec in [&s.out_edges, &s.in_edges] {
-                if sec.width != 8 || sec.count > s.edges.count {
+                if sec.width != width || sec.count > s.edges.count {
                     return Err(invalid("invalid CSR body shape"));
                 }
             }
@@ -401,7 +406,16 @@ impl<'a> SnapshotView<'a> {
         )
     }
     fn number(&self, section: &Section, id: u64) -> Result<u64> {
-        Ok(u64_at(&self.file.read_at(section.at(id)?, 8)?, 0))
+        Ok(Self::word(
+            &self.file.read_at(section.at(id)?, section.width as usize)?,
+        ))
+    }
+    fn word(bytes: &[u8]) -> u64 {
+        if bytes.len() == 4 {
+            u64::from(u32_at(bytes, 0))
+        } else {
+            u64_at(bytes, 0)
+        }
     }
     fn adjacency(&self, id: u32, incoming: bool) -> Result<(u64, u64, &Section)> {
         self.object(id)?;
@@ -436,10 +450,12 @@ impl<'a> SnapshotView<'a> {
             if count == 0 {
                 return Ok(Vec::new());
             }
-            let ordinals = self.file.read_at(body.at(first)?, count * 8)?;
+            let ordinals = self
+                .file
+                .read_at(body.at(first)?, count * body.width as usize)?;
             return ordinals
-                .chunks_exact(8)
-                .map(|bytes| self.edge(u64_at(bytes, 0)))
+                .chunks_exact(body.width as usize)
+                .map(|bytes| self.edge(Self::word(bytes)))
                 .collect();
         }
         let mut skipped = 0u64;

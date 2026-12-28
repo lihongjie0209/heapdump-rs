@@ -314,74 +314,7 @@ struct MappedEdge {
     target: u32,
     strength: EdgeStrength,
 }
-/// Compact directory over the existing sorted/validated address column. Small
-/// snapshots use fewer radix bits; no address or per-object mapping is copied.
-struct AddressIndex<'a> {
-    addresses: &'a [u64],
-    minimum: u64,
-    maximum: u64,
-    shift: u32,
-    offsets: Vec<u32>,
-}
-impl<'a> AddressIndex<'a> {
-    fn new(addresses: &'a [u64], cancel: &dyn Fn() -> bool) -> Result<Self> {
-        check(cancel)?;
-        let minimum = addresses.first().copied().unwrap_or(0);
-        let maximum = addresses.last().copied().unwrap_or(0);
-        if addresses.is_empty() {
-            return Ok(Self {
-                addresses,
-                minimum,
-                maximum,
-                shift: 0,
-                offsets: Vec::new(),
-            });
-        }
-        let count = u32::try_from(addresses.len())
-            .map_err(|_| invalid("address index exceeds dense u32 capacity"))?;
-        let bits = (usize::BITS - addresses.len().leading_zeros()).min(16);
-        let shift = (u64::BITS - (maximum - minimum).leading_zeros()).saturating_sub(bits);
-        let buckets = 1usize << bits;
-        let mut offsets = vec![0u32; buckets + 1];
-        // Upstream object validation guarantees strictly increasing addresses.
-        for (index, &address) in addresses.iter().enumerate() {
-            if index % BUILD_STEP == 0 {
-                check(cancel)?;
-            }
-            let bucket = ((address - minimum) >> shift) as usize;
-            offsets[bucket + 1] += 1;
-        }
-        for bucket in 0..buckets {
-            if bucket % BUILD_STEP == 0 {
-                check(cancel)?;
-            }
-            offsets[bucket + 1] += offsets[bucket];
-        }
-        if offsets[buckets] != count {
-            return Err(invalid("inconsistent address directory count"));
-        }
-        check(cancel)?;
-        Ok(Self {
-            addresses,
-            minimum,
-            maximum,
-            shift,
-            offsets,
-        })
-    }
-    fn get(&self, address: u64) -> Option<u32> {
-        if self.addresses.is_empty() || address < self.minimum || address > self.maximum {
-            return None;
-        }
-        let bucket = ((address - self.minimum) >> self.shift) as usize;
-        let start = self.offsets[bucket];
-        let end = self.offsets[bucket + 1];
-        self.addresses[start as usize..end as usize]
-            .binary_search(&address)
-            .ok()
-            .map(|position| start + position as u32)
-    }
-}
+mod rank;
 const UNKNOWN: u32 = u32::MAX;
 const BUILD_STEP: usize = 4096;
 fn write_snapshot(
@@ -408,7 +341,15 @@ fn write_snapshot(
     }
     check(cancel)?;
 
-    let mut histogram = BTreeMap::<(Option<u64>, Option<u8>, u8), (u64, u64)>::new();
+    let staged =
+        (objects.is_spilled() || edges.len() > 1 << 22) && u32::try_from(edges.len()).is_ok();
+    let mut graph = DenseGraph::default();
+    let mut ranks = rank::Builder::default();
+    let mut sizes = Column::new(temporary.parent(), 0);
+    let mut primitive = Vec::new();
+    let mut membership = Column::new(temporary.parent(), 1 << 20);
+    // One ordinal per histogram entry. Class addresses need not be dense.
+    let mut histogram = BTreeMap::<(Option<u64>, Option<u8>, u8), (u64, u64, usize)>::new();
     let mut unknown_count = 0u64;
     let mut previous = None;
     let object_section = section(file, n as u64, OBJECT_SIZE)?;
@@ -447,29 +388,41 @@ fn write_snapshot(
         } else {
             0
         };
+        ranks.push(object.address);
+        if staged {
+            sizes.push(object.shallow_size)?;
+            primitive.push(object.kind == ObjectKind::PrimitiveArray);
+        } else {
+            graph.addresses.push(object.address);
+            graph.shallow_sizes.push(object.shallow_size);
+        }
+        let ordinal = histogram.len();
         let entry = histogram
             .entry((
                 object.class_address(),
                 if unknown { object.primitive_type } else { None },
                 kind,
             ))
-            .or_default();
+            .or_insert((0, 0, ordinal));
+        membership.push(if unknown { UNKNOWN } else { entry.2 as u32 })?;
         entry.0 += 1;
         entry.1 = entry
             .1
             .checked_add(object.shallow_size)
             .ok_or_else(|| invalid("histogram size overflow"))?;
     }
-    // Once written, use the persisted class column during graph readback.
-    // Avoid replaying and decompressing the entire sorted object stream.
-    let external_objects = objects.is_spilled();
     drop(objects);
+    file.flush()?;
+    check(cancel)?;
+    if file.get_ref().metadata()?.len() != object_section.end()? {
+        return Err(invalid("object section length changed during import"));
+    }
     let mut class_buckets = Vec::new();
-    let mut class_lookup = BTreeMap::new();
+    let mut class_lookup = vec![usize::MAX; histogram.len()];
     let mut known = 0u64;
-    for (&(class, _, _), &(count, _)) in &histogram {
+    for (&(class, _, _), &(count, _, ordinal)) in &histogram {
         if let Some(class_address) = class {
-            class_lookup.insert(class_address, class_buckets.len());
+            class_lookup[ordinal] = class_buckets.len();
             class_buckets.push(ClassBucket {
                 class_address,
                 offset: known,
@@ -483,36 +436,33 @@ fn write_snapshot(
     let mut class_ids =
         vec![0u32; usize::try_from(known).map_err(|_| invalid("class index too large"))?];
     let mut class_cursors: Vec<u64> = class_buckets.iter().map(|bucket| bucket.offset).collect();
-    check(cancel)?;
-    file.flush()?;
-    check(cancel)?;
-    // Independent file description: try_clone would move the output cursor.
-    let mut graph = read_columns(
-        &mut File::open(temporary)?,
-        &object_section,
-        cancel,
-        |dense, class| {
-            if class != 0 {
-                let bucket = *class_lookup
-                    .get(&class)
-                    .ok_or_else(|| invalid("missing class histogram bucket"))?;
-                let cursor = &mut class_cursors[bucket];
-                let info = &class_buckets[bucket];
-                if *cursor >= info.offset + info.count {
-                    return Err(invalid("class bucket overflow during readback"));
-                }
-                class_ids[*cursor as usize] = dense as u32;
-                *cursor += 1;
-            }
-            Ok(())
-        },
-    )?;
+    for (dense, ordinal) in membership.iter()?.enumerate() {
+        if dense.is_multiple_of(BUILD_STEP) {
+            check(cancel)?;
+        }
+        let ordinal = ordinal?;
+        if ordinal == UNKNOWN {
+            continue;
+        }
+        let bucket = *class_lookup
+            .get(ordinal as usize)
+            .filter(|&&i| i < class_buckets.len())
+            .ok_or_else(|| invalid("invalid class ordinal"))?;
+        let cursor = &mut class_cursors[bucket];
+        let info = &class_buckets[bucket];
+        if *cursor >= info.offset + info.count {
+            return Err(invalid("class bucket overflow"));
+        }
+        class_ids[*cursor as usize] = dense as u32;
+        *cursor += 1;
+    }
+    drop(membership);
     if class_cursors
         .iter()
         .zip(&class_buckets)
         .any(|(end, b)| *end != b.offset + b.count)
     {
-        return Err(invalid("class bucket underflow during readback"));
+        return Err(invalid("class bucket underflow"));
     }
     let class_objects = section(file, known, 4)?;
     for (index, id) in class_ids.iter().enumerate() {
@@ -524,9 +474,14 @@ fn write_snapshot(
     drop(class_ids);
     drop(class_cursors);
     drop(class_lookup);
-    let ids = AddressIndex::new(&graph.addresses, cancel)?;
+    let ids = ranks.finish(cancel)?;
     let edge_section = section(file, edges.len() as u64, EDGE_SIZE)?;
     let mut mapped = Column::new(temporary.parent(), 1 << 22);
+    // Count outgoing degrees while resolving addresses. At this point the
+    // rank index is still live, so defer allocating incoming cursors.
+    let mut out_degrees = u32::try_from(edges.len())
+        .is_ok()
+        .then(|| vec![0u32; n + 1]);
     let mut dangling = 0u64;
     let mut missing_targets = 0usize;
     let mut last_source: Option<(u64, u32)> = None;
@@ -550,6 +505,11 @@ fn write_snapshot(
         }
         if source == UNKNOWN || target == UNKNOWN {
             dangling += 1;
+        }
+        if source != UNKNOWN
+            && let Some(counts) = &mut out_degrees
+        {
+            counts[source as usize + 1] += 1;
         }
         mapped.push(MappedEdge {
             source,
@@ -581,22 +541,12 @@ fn write_snapshot(
         }
     }
     drop(ids);
-    drop(std::mem::take(&mut graph.addresses));
-    let staged = (external_objects || mapped.is_spilled()) && u32::try_from(mapped.len()).is_ok();
-    let mut sizes = Column::new(temporary.parent(), 0);
-    if staged {
-        for (i, size) in std::mem::take(&mut graph.shallow_sizes)
-            .into_iter()
-            .enumerate()
-        {
-            if i.is_multiple_of(BUILD_STEP) {
-                check(cancel)?;
-            }
-            sizes.push(size)?;
-        }
-    }
-    let (out_offsets, out_body, in_offsets, in_body) = if u32::try_from(mapped.len()).is_ok() {
-        write_indexes::<u32>(file, &mut mapped, n, cancel)?
+    let (out_offsets, out_body, in_offsets, in_body) = if let Some(counts) = out_degrees {
+        let (out_offsets, out_body) =
+            write_counted(file, &mut mapped, counts, |e| e.source, cancel)?;
+        let (in_offsets, in_body) =
+            write_direction::<u32>(file, &mut mapped, n, |e| e.target, cancel)?;
+        (out_offsets, out_body, in_offsets, in_body)
     } else {
         write_indexes::<u64>(file, &mut mapped, n, cancel)?
     };
@@ -695,7 +645,7 @@ fn write_snapshot(
     }
     let mut histogram: Vec<HistogramRow> = histogram
         .into_iter()
-        .map(|((class, primitive, kind), (count, shallow_size))| {
+        .map(|((class, primitive, kind), (count, shallow_size, _))| {
             let class_name = match class {
                 Some(id) => metadata
                     .classes
@@ -755,69 +705,6 @@ fn write_snapshot(
     })
 }
 
-#[cfg(test)]
-fn read_graph_columns<R: Read + Seek>(
-    source: &mut R,
-    objects: &Section,
-    cancel: &dyn Fn() -> bool,
-) -> Result<DenseGraph> {
-    read_columns(source, objects, cancel, |_, _| Ok(()))
-}
-
-// Read the fixed-width object section in bounded blocks.
-fn read_columns<R: Read + Seek>(
-    source: &mut R,
-    objects: &Section,
-    cancel: &dyn Fn() -> bool,
-    mut visit_class: impl FnMut(usize, u64) -> Result<()>,
-) -> Result<DenseGraph> {
-    check(cancel)?;
-    if objects.width != OBJECT_SIZE
-        || objects.count >= u64::from(u32::MAX)
-        || objects.offset < HEADER_SIZE
-    {
-        return Err(invalid("invalid object section for graph-column readback"));
-    }
-    let end = objects.end()?;
-    if end > source.seek(SeekFrom::End(0))? {
-        return Err(invalid("object section readback exceeds file length"));
-    }
-    let count = usize::try_from(objects.count)
-        .map_err(|_| invalid("object readback count exceeds platform capacity"))?;
-    let mut graph = DenseGraph {
-        addresses: Vec::with_capacity(count),
-        shallow_sizes: Vec::with_capacity(count),
-        ..DenseGraph::default()
-    };
-    if count == 0 {
-        return Ok(graph);
-    }
-    source.seek(SeekFrom::Start(objects.offset))?;
-    const BLOCK_OBJECTS: usize = 4096;
-    let mut buffer = vec![0u8; count.min(BLOCK_OBJECTS) * OBJECT_SIZE as usize];
-    let mut remaining = count;
-    let mut previous = None;
-    while remaining != 0 {
-        check(cancel)?;
-        let take = remaining.min(BLOCK_OBJECTS);
-        let bytes = &mut buffer[..take * OBJECT_SIZE as usize];
-        source.read_exact(bytes)?;
-        for object in bytes.chunks_exact(OBJECT_SIZE as usize) {
-            // These are the persisted little-endian columns, not Rust layout.
-            let address = u64_at(object, 0);
-            if address == 0 || previous.is_some_and(|previous| previous >= address) {
-                return Err(invalid("invalid object address order in graph readback"));
-            }
-            previous = Some(address);
-            visit_class(graph.addresses.len(), u64_at(object, 8))?;
-            graph.addresses.push(address);
-            graph.shallow_sizes.push(u64_at(object, 48));
-        }
-        remaining -= take;
-    }
-    check(cancel)?;
-    Ok(graph)
-}
 fn section(file: &mut BufWriter<File>, count: u64, width: u64) -> Result<Section> {
     let section = Section {
         offset: file.stream_position()?,
@@ -828,7 +715,7 @@ fn section(file: &mut BufWriter<File>, count: u64, width: u64) -> Result<Section
     Ok(section)
 }
 // Each cursor is bounded by the total number of mapped edges, even when
-// all parallel references belong to a single object. Persisted words stay u64.
+// all parallel references belong to a single object. Persist the same width as the cursor.
 trait IndexWord: Default + Copy + TryFrom<usize> + Into<u64> + From<u8> + std::ops::AddAssign {}
 impl IndexWord for u32 {}
 impl IndexWord for u64 {}
@@ -839,37 +726,48 @@ fn write_indexes<T: IndexWord>(
     cancel: &dyn Fn() -> bool,
 ) -> Result<(Section, Section, Section, Section)> {
     T::try_from(mapped.len()).map_err(|_| invalid("CSR index width overflow"))?;
-    let mut out_counts = vec![T::default(); n + 1];
-    let mut in_counts = vec![T::default(); n + 1];
+    let (out_offsets, out_body) = write_direction::<T>(file, mapped, n, |e| e.source, cancel)?;
+    let (in_offsets, in_body) = write_direction::<T>(file, mapped, n, |e| e.target, cancel)?;
+    Ok((out_offsets, out_body, in_offsets, in_body))
+}
+
+fn write_direction<T: IndexWord>(
+    file: &mut BufWriter<File>,
+    mapped: &mut Column<MappedEdge>,
+    n: usize,
+    endpoint: impl Fn(MappedEdge) -> u32,
+    cancel: &dyn Fn() -> bool,
+) -> Result<(Section, Section)> {
+    let mut counts = vec![T::default(); n + 1];
     for (index, edge) in mapped.iter()?.enumerate() {
         let edge = edge?;
         if index % BUILD_STEP == 0 {
             check(cancel)?;
         }
-        if edge.source != UNKNOWN {
-            out_counts[edge.source as usize + 1] += T::from(1u8);
-        }
-        if edge.target != UNKNOWN {
-            in_counts[edge.target as usize + 1] += T::from(1u8);
+        let node = endpoint(edge);
+        if node != UNKNOWN {
+            counts[node as usize + 1] += T::from(1u8);
         }
     }
-    for i in 0..n {
-        if i % BUILD_STEP == 0 {
+    write_counted(file, mapped, counts, endpoint, cancel)
+}
+fn write_counted<T: IndexWord>(
+    file: &mut BufWriter<File>,
+    mapped: &mut Column<MappedEdge>,
+    mut counts: Vec<T>,
+    endpoint: impl Fn(MappedEdge) -> u32,
+    cancel: &dyn Fn() -> bool,
+) -> Result<(Section, Section)> {
+    for i in 0..counts.len() - 1 {
+        if i.is_multiple_of(BUILD_STEP) {
             check(cancel)?;
         }
-        let out = out_counts[i];
-        out_counts[i + 1] += out;
-        let incoming = in_counts[i];
-        in_counts[i + 1] += incoming;
+        let count = counts[i];
+        counts[i + 1] += count;
     }
-    // Write one direction at a time. Offsets reach disk before becoming
-    // cursors. Edge IDs fit in 32 bits for most inputs, but the on-disk
-    // references always use u64 (including dumps with > 2^32 edges).
-    let out_offsets = write_numbers(file, &out_counts, cancel)?;
-    let out_body = write_edge_body(file, mapped, &mut out_counts, |e| e.source, cancel)?;
-    let in_offsets = write_numbers(file, &in_counts, cancel)?;
-    let in_body = write_edge_body(file, mapped, &mut in_counts, |e| e.target, cancel)?;
-    Ok((out_offsets, out_body, in_offsets, in_body))
+    let offsets = write_numbers(file, &counts, cancel)?;
+    let body = write_edge_body(file, mapped, &mut counts, endpoint, cancel)?;
+    Ok((offsets, body))
 }
 fn write_edge_body<T: IndexWord>(
     file: &mut BufWriter<File>,
@@ -883,7 +781,7 @@ fn write_edge_body<T: IndexWord>(
         .ok_or_else(|| invalid("missing CSR sentinel"))?)
     .into();
     let size = usize::try_from(total).map_err(|_| invalid("CSR too large"))?;
-    let body = section(file, total, 8)?;
+
     let mut indices = vec![T::default(); size];
     for (index, edge) in mapped.iter()?.enumerate() {
         if index.is_multiple_of(BUILD_STEP) {
@@ -897,13 +795,7 @@ fn write_edge_body<T: IndexWord>(
             *cursor += T::from(1u8);
         }
     }
-    for (i, edge) in indices.into_iter().enumerate() {
-        if i.is_multiple_of(65536) {
-            check(cancel)?;
-        }
-        file.write_all(&edge.into().to_le_bytes())?;
-    }
-    Ok(body)
+    write_numbers(file, &indices, cancel)
 }
 
 fn write_numbers<T: IndexWord>(
@@ -911,12 +803,12 @@ fn write_numbers<T: IndexWord>(
     values: &[T],
     cancel: &dyn Fn() -> bool,
 ) -> Result<Section> {
-    let section = section(file, values.len() as u64, 8)?;
+    let section = section(file, values.len() as u64, size_of::<T>() as u64)?;
     for (i, v) in values.iter().enumerate() {
         if i % 65536 == 0 {
             check(cancel)?;
         }
-        file.write_all(&(*v).into().to_le_bytes())?;
+        file.write_all(&(*v).into().to_le_bytes()[..size_of::<T>()])?;
     }
     Ok(section)
 }
@@ -936,7 +828,7 @@ mod tests {
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod address_index_tests {
-    use super::AddressIndex;
+    use super::rank::AddressIndex;
     use std::{cell::Cell, collections::HashMap};
     fn random(state: &mut u64) -> u64 {
         *state ^= *state << 13;
@@ -968,12 +860,8 @@ mod address_index_tests {
                 .map(|(id, &a)| (a, id as u32))
                 .collect();
             let index = AddressIndex::new(&addresses, &|| false).unwrap();
-            assert!(index.offsets.len() <= 65537);
             if addresses.is_empty() {
-                assert!(index.offsets.is_empty());
-            }
-            if addresses.len() == 1 {
-                assert_eq!(index.offsets.len(), 3);
+                assert_eq!(index.bytes(), 0);
             }
             for &address in &addresses {
                 assert_eq!(index.get(address), reference.get(&address).copied());
@@ -989,6 +877,22 @@ mod address_index_tests {
             for address in [0, 1, u64::MAX - 1, u64::MAX] {
                 assert_eq!(index.get(address), reference.get(&address).copied());
             }
+        }
+    }
+    #[test]
+    fn dense_pages_sparse_neighbors_and_holes_have_exact_ranks() {
+        let values: Vec<_> = (1..8192)
+            .map(|v| v * 8)
+            .chain([65537, 65539, 3 << 16])
+            .chain((1..8192).map(|v| (4 << 16) + v * 8))
+            .collect();
+        let index = AddressIndex::new(&values, &|| false).unwrap();
+        assert!(index.bytes() < values.len());
+        for a in 0..(5 << 16) {
+            assert_eq!(
+                index.get(a),
+                values.binary_search(&a).ok().map(|i| i as u32)
+            );
         }
     }
     #[test]
@@ -1010,10 +914,7 @@ mod address_index_tests {
         for count in 1..64 {
             let values: Vec<u64> = (0..count).map(|i| u64::MAX - 1000 + i * 8).collect();
             let index = AddressIndex::new(&values, &|| false).unwrap();
-            assert_eq!(
-                index.offsets.len(),
-                (1usize << (usize::BITS - values.len().leading_zeros())) + 1
-            );
+            assert!(index.bytes() < 1024);
         }
     }
     #[test]
@@ -1110,7 +1011,7 @@ mod address_index_tests {
                     addresses.len(),
                     queries.len(),
                     reference.capacity(),
-                    index.offsets.capacity() * 4,
+                    index.bytes(),
                     h.0,
                     r.0
                 );
@@ -1121,188 +1022,10 @@ mod address_index_tests {
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
-mod graph_column_readback_tests {
+mod object_section_tests {
     use super::*;
-    use std::{cell::Cell, io::Cursor};
+    use std::cell::Cell;
 
-    struct Source {
-        inner: Cursor<Vec<u8>>,
-        largest_read: usize,
-        reads: usize,
-        fail_after: Option<usize>,
-    }
-    impl Read for Source {
-        fn read(&mut self, bytes: &mut [u8]) -> std::io::Result<usize> {
-            self.largest_read = self.largest_read.max(bytes.len());
-            if self.fail_after == Some(self.reads) {
-                return Err(std::io::Error::other("injected readback failure"));
-            }
-            self.reads += 1;
-            self.inner.read(bytes)
-        }
-    }
-    impl Seek for Source {
-        fn seek(&mut self, from: SeekFrom) -> std::io::Result<u64> {
-            self.inner.seek(from)
-        }
-    }
-    fn encoded(count: usize) -> (Source, Section) {
-        let mut bytes = vec![0u8; HEADER_SIZE as usize];
-        for index in 0..count {
-            bytes.extend_from_slice(&encode_object(&ObjectFact {
-                address: u64::MAX - (count - index - 1) as u64 * 16,
-                class_address: None,
-                record_offset: u64::MAX,
-                payload_offset: u64::MAX - 1,
-                payload_len: 0,
-                array_len: None,
-                kind: ObjectKind::Instance,
-                primitive_type: None,
-                shallow_size: u64::MAX - index as u64,
-            }));
-        }
-        // Bytes after the object section must never enter graph-column decoding.
-        bytes.extend_from_slice(b"not another object record");
-        (
-            Source {
-                inner: Cursor::new(bytes),
-                largest_read: 0,
-                reads: 0,
-                fail_after: None,
-            },
-            Section {
-                offset: HEADER_SIZE,
-                count: count as u64,
-                width: OBJECT_SIZE,
-            },
-        )
-    }
-    #[test]
-    fn bounded_readback_preserves_little_endian_columns_across_blocks_and_u64_extremes() {
-        let count = 4096 + 17;
-        let (mut source, section) = encoded(count);
-        let graph = read_graph_columns(&mut source, &section, &|| false).unwrap();
-        assert_eq!(source.largest_read, 256 * 1024);
-        assert_eq!(source.reads, 2);
-        assert_eq!(source.inner.position(), section.end().unwrap());
-        assert_eq!(graph.addresses.len(), count);
-        for index in 0..count {
-            assert_eq!(
-                graph.addresses[index],
-                u64::MAX - (count - index - 1) as u64 * 16
-            );
-            assert_eq!(graph.shallow_sizes[index], u64::MAX - index as u64);
-        }
-        assert!(
-            graph.roots.is_empty() && graph.out_offsets.is_empty() && graph.in_offsets.is_empty()
-        );
-    }
-    #[test]
-    fn malformed_sections_truncation_and_read_errors_are_typed_failures() {
-        let (source, section) = encoded(2);
-        for bad in [
-            Section {
-                width: 63,
-                ..section.clone()
-            },
-            Section {
-                count: u64::from(u32::MAX),
-                ..section.clone()
-            },
-            Section {
-                offset: u64::MAX - 63,
-                ..section.clone()
-            },
-            Section {
-                offset: 0,
-                ..section.clone()
-            },
-        ] {
-            let mut cursor = Cursor::new(source.inner.get_ref().clone());
-            assert!(matches!(
-                read_graph_columns(&mut cursor, &bad, &|| false),
-                Err(crate::SnapshotError::Invalid(_))
-            ));
-        }
-        let mut truncated =
-            Cursor::new(source.inner.get_ref()[..section.end().unwrap() as usize - 1].to_vec());
-        assert!(matches!(
-            read_graph_columns(&mut truncated, &section, &|| false),
-            Err(crate::SnapshotError::Invalid(_))
-        ));
-        let (mut source, section) = encoded(4097);
-        source.fail_after = Some(1);
-        assert!(matches!(
-            read_graph_columns(&mut source, &section, &|| false),
-            Err(crate::SnapshotError::Io(_))
-        ));
-    }
-    #[test]
-    fn empty_and_cancellation_paths_do_not_read_past_their_boundary() {
-        let (mut empty, section) = encoded(0);
-        let graph = read_graph_columns(&mut empty, &section, &|| false).unwrap();
-        assert!(graph.addresses.is_empty() && graph.shallow_sizes.is_empty());
-        assert_eq!(empty.reads, 0);
-        assert!(matches!(
-            read_graph_columns(&mut empty, &section, &|| true),
-            Err(crate::SnapshotError::Cancelled)
-        ));
-        let (mut source, section) = encoded(4097);
-        let calls = Cell::new(0usize);
-        assert!(matches!(
-            read_graph_columns(&mut source, &section, &|| {
-                let previous = calls.get();
-                calls.set(previous + 1);
-                previous >= 2
-            }),
-            Err(crate::SnapshotError::Cancelled)
-        ));
-        assert_eq!(source.reads, 1);
-    }
-    #[test]
-    fn invalid_address_order_is_rejected_before_address_index_construction() {
-        for address in [0, u64::MAX - 16] {
-            let (mut source, section) = encoded(2);
-            let second = (section.offset + OBJECT_SIZE) as usize;
-            source.inner.get_mut()[second..second + 8].copy_from_slice(&address.to_le_bytes());
-            assert!(matches!(
-                read_graph_columns(&mut source, &section, &|| false),
-                Err(crate::SnapshotError::Invalid(_))
-            ));
-        }
-    }
-    #[test]
-    fn independent_file_description_does_not_move_buffered_writer_cursor() {
-        let path = std::env::temp_dir().join(format!(
-            "heap-graph-columns-{}-{}",
-            std::process::id(),
-            NEXT_TEMP.fetch_add(1, Ordering::Relaxed)
-        ));
-        let _cleanup = Cleanup(Some(path.clone()));
-        let (source, section) = encoded(3);
-        let bytes = source.inner.into_inner();
-        let mut output = BufWriter::with_capacity(
-            31,
-            OpenOptions::new()
-                .read(true)
-                .write(true)
-                .create_new(true)
-                .open(&path)
-                .unwrap(),
-        );
-        output.write_all(&bytes).unwrap();
-        output.flush().unwrap();
-        let writer_position = output.stream_position().unwrap();
-        let mut independent = File::open(&path).unwrap();
-        let graph = read_graph_columns(&mut independent, &section, &|| false).unwrap();
-        assert_eq!(graph.addresses.last(), Some(&u64::MAX));
-        assert_eq!(output.stream_position().unwrap(), writer_position);
-        output.write_all(b"tail").unwrap();
-        output.flush().unwrap();
-        let mut expected = bytes;
-        expected.extend_from_slice(b"tail");
-        assert_eq!(fs::read(&path).unwrap(), expected);
-    }
     #[test]
     fn readback_failure_cleans_unpublished_temporary_and_preserves_existing_results() {
         struct TestDirectory(PathBuf);
@@ -1336,7 +1059,7 @@ mod graph_column_readback_tests {
         let record = bytes.len() as u64;
         bytes.extend_from_slice(&heap);
         fs::write(&source, &bytes).unwrap();
-        let object_end = HEADER_SIZE + bytes.len() as u64 + OBJECT_SIZE;
+        let raw_end = HEADER_SIZE + bytes.len() as u64;
         let dump = CompactDump {
             header: heap_model::Header {
                 version: "JAVA PROFILE 1.0.2".into(),
@@ -1374,14 +1097,14 @@ mod graph_column_readback_tests {
                         if path
                             .extension()
                             .is_some_and(|extension| extension == "partial")
-                            && fs::metadata(&path).unwrap().len() == object_end
+                            && fs::metadata(&path).unwrap().len() > raw_end
                         {
-                            // This checkpoint is after flush, before graph-column reading.
+                            // This checkpoint is after flush, before checking the physical object section length.
                             File::options()
                                 .write(true)
                                 .open(path)
                                 .unwrap()
-                                .set_len(object_end - 1)
+                                .set_len(raw_end)
                                 .unwrap();
                             injected.set(true);
                         }
@@ -1392,7 +1115,7 @@ mod graph_column_readback_tests {
         );
         assert!(injected.get());
         assert!(
-            matches!(result, Err(crate::SnapshotError::Invalid(message)) if message.contains("readback exceeds file length"))
+            matches!(result, Err(crate::SnapshotError::Invalid(message)) if message.contains("object section length changed"))
         );
         assert!(!destination.exists());
         assert_eq!(fs::read(&old).unwrap(), b"old result is immutable");

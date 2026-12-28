@@ -187,7 +187,7 @@ mod tests {
     }
 
     #[test]
-    fn narrow_and_wide_reference_indexes_have_identical_bytes() -> Result<()> {
+    fn narrow_reference_indexes_halve_storage_preserving_all_ordinals() -> Result<()> {
         use super::super::write_indexes;
         use std::io::{BufWriter, Write};
         let dir = std::env::temp_dir();
@@ -213,7 +213,13 @@ mod tests {
             std::fs::remove_file(path)?;
             Ok(data)
         };
-        assert_eq!(encode(true, &mut column)?, encode(false, &mut column)?);
+        let wide = encode(true, &mut column)?;
+        let narrow = encode(false, &mut column)?;
+        assert_eq!(wide.len(), 2 * narrow.len());
+        for (a, b) in wide.chunks_exact(8).zip(narrow.chunks_exact(4)) {
+            assert_eq!(&a[..4], b);
+            assert_eq!(&a[4..], &[0; 4]);
+        }
         Ok(())
     }
 }
