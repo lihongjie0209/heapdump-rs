@@ -1,5 +1,6 @@
 //! Native snapshot storage and query boundary.
 mod native;
+pub(crate) use native::histogram_page;
 mod path;
 mod query;
 

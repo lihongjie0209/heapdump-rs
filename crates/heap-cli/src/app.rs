@@ -20,6 +20,41 @@ pub struct Outcome {
 }
 
 pub fn run(cli: &Cli, cancelled: &Arc<AtomicBool>) -> Result<Outcome> {
+    if let Command::Preview {
+        source,
+        snapshot,
+        search,
+        limit,
+        offset,
+    } = &cli.command
+    {
+        if offset.checked_add(u64::from(*limit) + 1).is_none() || usize::try_from(*offset).is_err()
+        {
+            return Err(CliError::invalid("invalid preview offset"));
+        }
+        let stop = || cancelled.load(Ordering::Relaxed);
+        let rows = heap_parser::compact::preview_histogram(source, *snapshot, &stop).map_err(
+            |e| match e {
+                heap_parser::ParseError::Cancelled => CliError::cancelled(),
+                heap_parser::ParseError::Io(e) => e.into(),
+                other => CliError::new("PARSE_ERROR", other.to_string(), 1),
+            },
+        )?;
+        let data = crate::backend::histogram_page(
+            rows,
+            &json!({"search": search}),
+            u64::from(*limit),
+            *offset,
+        )
+        .map_err(store_error)?;
+        if stop() {
+            return Err(CliError::cancelled());
+        }
+        return Ok(Outcome {
+            data,
+            incomplete: false,
+        });
+    }
     let directory = match &cli.catalog_dir {
         Some(path) => path.clone(),
         None => default_directory()?,

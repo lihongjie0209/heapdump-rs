@@ -53,6 +53,18 @@ pub enum Command {
     },
     Summary(QueryArgs),
     Histogram(QueryArgs),
+    /// Read a class histogram directly from an HPROF without writing a snapshot.
+    Preview {
+        source: PathBuf,
+        #[arg(long, default_value_t = 0)]
+        snapshot: usize,
+        #[arg(long)]
+        search: Option<String>,
+        #[arg(long,default_value_t=50,value_parser=clap::value_parser!(u16).range(1..=1000))]
+        limit: u16,
+        #[arg(long, default_value_t = 0)]
+        offset: u64,
+    },
     Classes(QueryArgs),
     Instances(QueryArgs),
     Object(QueryArgs),

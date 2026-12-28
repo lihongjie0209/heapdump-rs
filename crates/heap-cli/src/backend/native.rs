@@ -185,6 +185,44 @@ fn summary(
     )
 }
 
+pub(crate) fn histogram_page(
+    mut rows: Vec<(heap_model::HistogramRow, Option<u64>)>,
+    p: &Value,
+    limit: u64,
+    offset: u64,
+) -> Result<Value> {
+    let skip =
+        usize::try_from(offset).map_err(|_| BackendError::Invalid("offset overflow".into()))?;
+    let take = limit as usize + 1;
+    let search = p.get("search").and_then(Value::as_str).unwrap_or("");
+
+    rows.retain(|(r, _)| r.class_name.contains(search));
+    let ascending = match p.get("order").and_then(Value::as_str).unwrap_or("desc") {
+        "asc" => true,
+        "desc" => false,
+        _ => return Err(BackendError::Invalid("invalid order".into())),
+    };
+    let sort = p
+        .get("sort")
+        .and_then(Value::as_str)
+        .unwrap_or("shallow_size");
+    if !matches!(sort, "count" | "name" | "shallow_size") {
+        return Err(BackendError::Invalid("invalid histogram sort".into()));
+    }
+    rows.sort_by(|(a, _), (b, _)| {
+        let order = match sort {
+            "count" => a.count.cmp(&b.count),
+            "name" => a.class_name.cmp(&b.class_name),
+            _ => a.shallow_size.cmp(&b.shallow_size),
+        };
+        (if ascending { order } else { order.reverse() }).then(a.class_id.cmp(&b.class_id))
+    });
+    let items = rows.into_iter().skip(skip).take(take).map(|(row,loader)| {
+                let loader = loader.map(|id| id.to_string());
+                json!({"class_id":row.class_id.to_string(),"class_name":row.class_name,"loader_id":loader,"count":row.count.to_string(),"shallow_size":row.shallow_size.to_string()})
+            }).collect();
+    page(items, limit, offset)
+}
 fn thread_json(view: &SnapshotView<'_>, thread: &heap_model::HeapThread) -> Result<Value> {
     let mut row = serde_json::to_value(thread)?;
     if let Some(id) = view.find_object(thread.object_id)? {
@@ -255,34 +293,19 @@ pub(super) fn execute(
             &Ranking::scan(&view, weak, None, 0, &cancel)?,
         ),
         "histogram" | "classes" => {
-            let search = p.get("search").and_then(Value::as_str).unwrap_or("");
-            let mut rows = view.histogram()?;
-            rows.retain(|r| r.class_name.contains(search));
-            let ascending = match p.get("order").and_then(Value::as_str).unwrap_or("desc") {
-                "asc" => true,
-                "desc" => false,
-                _ => return Err(BackendError::Invalid("invalid order".into())),
-            };
-            let sort = p
-                .get("sort")
-                .and_then(Value::as_str)
-                .unwrap_or("shallow_size");
-            if !matches!(sort, "count" | "name" | "shallow_size") {
-                return Err(BackendError::Invalid("invalid histogram sort".into()));
-            }
-            rows.sort_by(|a, b| {
-                let order = match sort {
-                    "count" => a.count.cmp(&b.count),
-                    "name" => a.class_name.cmp(&b.class_name),
-                    _ => a.shallow_size.cmp(&b.shallow_size),
-                };
-                (if ascending { order } else { order.reverse() }).then(a.class_id.cmp(&b.class_id))
-            });
-            let items = rows.into_iter().skip(skip).take(take).map(|row| {
-                let loader = view.metadata().classes.get(&row.class_id).map(|c|c.loader_id.to_string());
-                json!({"class_id":row.class_id.to_string(),"class_name":row.class_name,"loader_id":loader,"count":row.count.to_string(),"shallow_size":row.shallow_size.to_string()})
-            }).collect();
-            page(items, limit, offset)
+            let rows = view
+                .histogram()?
+                .into_iter()
+                .map(|row| {
+                    let loader = view
+                        .metadata()
+                        .classes
+                        .get(&row.class_id)
+                        .map(|c| c.loader_id);
+                    (row, loader)
+                })
+                .collect();
+            histogram_page(rows, p, limit, offset)
         }
         "object" => {
             let id = dense_id(&view, number(p, "object_id", u64::MAX)?)?;

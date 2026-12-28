@@ -348,7 +348,6 @@ fn write_snapshot(
     let mut graph = DenseGraph::default();
     let mut ranks = rank::Builder::default();
     let mut sizes = Column::new(temporary.parent(), 0);
-    let mut primitive = Vec::new();
     let mut membership = Column::new(temporary.parent(), 1 << 20);
     // One ordinal per histogram entry. Class addresses need not be dense.
     let mut histogram = BTreeMap::<(Option<u64>, Option<u8>, u8), (u64, u64, usize)>::new();
@@ -393,7 +392,6 @@ fn write_snapshot(
         ranks.push(object.address);
         if staged {
             sizes.push(object.shallow_size)?;
-            primitive.push(object.kind == ObjectKind::PrimitiveArray);
         } else {
             graph.addresses.push(object.address);
             graph.shallow_sizes.push(object.shallow_size);
@@ -559,7 +557,6 @@ fn write_snapshot(
             sizes,
             temporary.parent().unwrap_or(Path::new(".")),
             cancel,
-            primitive,
         )?
     } else {
         graph.out_offsets = vec![0; n + 1];

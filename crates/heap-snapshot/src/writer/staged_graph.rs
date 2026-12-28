@@ -209,16 +209,8 @@ mod tests {
             }
             let staged =
                 analyze(edges, graph.roots.clone(), sizes, &dir, &|| false)?.collect::<Vec<_>>();
-            let flags = (0..n).map(|_| random() % 2 == 0).collect();
-            let folded = analyze_folded(
-                projected,
-                graph.roots.clone(),
-                shallow,
-                &dir,
-                &|| false,
-                flags,
-            )?
-            .collect::<Vec<_>>();
+            let folded = analyze_folded(projected, graph.roots.clone(), shallow, &dir, &|| false)?
+                .collect::<Vec<_>>();
             assert_eq!(folded, staged, "folded round {round}");
             let resident = heap_analyzer::dense::import_rows(graph, &|| false)?.collect::<Vec<_>>();
             assert_eq!(staged, resident, "round {round}");
@@ -270,10 +262,7 @@ mod tests {
                 }
                 let expected =
                     analyze(original, roots.clone(), shallow, &dir, &|| false)?.collect::<Vec<_>>();
-                let flags = vec![
-                    false, true, false, false, true, true, true, true, false, true,
-                ];
-                let actual = analyze_folded(edges, roots.clone(), sizes, &dir, &|| false, flags)?
+                let actual = analyze_folded(edges, roots.clone(), sizes, &dir, &|| false)?
                     .collect::<Vec<_>>();
                 assert_eq!(actual, expected, "extra {extra:?} roots {roots:?}");
             }
@@ -295,7 +284,7 @@ mod tests {
             sizes.push(u64::MAX)?;
             sizes.push(1)?;
             let reached = !roots.is_empty();
-            let rows = analyze_folded(edges, roots, sizes, &dir, &|| false, vec![false, true]);
+            let rows = analyze_folded(edges, roots, sizes, &dir, &|| false);
             if reached {
                 assert!(matches!(
                     rows,

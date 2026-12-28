@@ -127,7 +127,7 @@ fn import_reopen_query_arrays_without_source_or_runtime_environment() {
     assert_eq!(imported["reused"], false);
     let native_path = imported["dump"]["database_path"].as_str().unwrap();
     assert!(native_path.ends_with(".heap"));
-    assert_eq!(&fs::read(native_path).unwrap()[..8], b"RHEAP003");
+    assert_eq!(&fs::read(native_path).unwrap()[..8], b"RHEAP004");
     let listed = h.ok(&["list"]);
     assert_eq!(listed["items"].as_array().unwrap().len(), 1);
     fs::remove_file(&h.source).unwrap();
@@ -800,5 +800,27 @@ fn indexed_instances_and_streamed_rankings_match_individual_objects() {
     assert_eq!(
         h.ok(&["instances", "prod", "--class-id", "100", "--offset", "42"])["items"],
         serde_json::json!([])
+    );
+}
+
+#[test]
+fn preview_matches_persisted_histogram_without_opening_catalog() {
+    let h = Harness::new();
+    let input = h.source.to_str().unwrap();
+    let preview = h.ok(&["preview", input]);
+    let filtered = h.ok(&["preview", input, "--search", "Node"]);
+    let page = h.ok(&["preview", input, "--offset", "1", "--limit", "1"]);
+    assert!(
+        !h.command(&["preview", input, "--snapshot", "1"])
+            .status
+            .success()
+    );
+    assert!(!h.catalog.exists());
+    h.import();
+    assert_eq!(preview, h.ok(&["histogram", "prod"]));
+    assert_eq!(filtered, h.ok(&["histogram", "prod", "--search", "Node"]));
+    assert_eq!(
+        page,
+        h.ok(&["histogram", "prod", "--offset", "1", "--limit", "1"])
     );
 }

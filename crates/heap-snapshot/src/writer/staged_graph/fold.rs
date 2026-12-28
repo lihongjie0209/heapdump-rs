@@ -11,14 +11,12 @@ pub(crate) fn analyze_folded(
     sizes: Column<u64>,
     dir: &Path,
     cancel: &dyn Fn() -> bool,
-    primitive: Vec<bool>,
 ) -> Result<Box<dyn ExactSizeIterator<Item = AnalysisRow>>> {
     check(cancel)?;
     let n = sizes.len();
-    if primitive.len() != n || n >= UNKNOWN as usize {
-        return Err(invalid("invalid primitive array flags"));
+    if n >= UNKNOWN as usize {
+        return Err(invalid("invalid dense graph size"));
     }
-    drop(primitive);
     // UNKNOWN means a surviving node. DEAD starts as no incoming edge.
     // Repeated references from one owner and self-loops add no new path.
     let mut parent = vec![DEAD; n];
@@ -338,15 +336,8 @@ mod tests {
         let expected =
             analyze(edges, roots.to_vec(), shallow, &dir, &|| false)?.collect::<Vec<_>>();
         let (edges, shallow) = input()?;
-        let actual = analyze_folded(
-            edges,
-            roots.to_vec(),
-            shallow,
-            &dir,
-            &|| false,
-            vec![false; sizes.len()],
-        )?
-        .collect::<Vec<_>>();
+        let actual =
+            analyze_folded(edges, roots.to_vec(), shallow, &dir, &|| false)?.collect::<Vec<_>>();
         assert_eq!(actual, expected);
         Ok(actual)
     }
