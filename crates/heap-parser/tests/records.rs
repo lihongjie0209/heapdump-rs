@@ -2392,15 +2392,58 @@ fn spilled_runs_detect_cross_run_duplicates_and_scratch_failures() {
             false
         })
     };
-    assert!(
-        run(dir.path())
-            .err()
-            .unwrap()
-            .to_string()
-            .contains("duplicate object identifier")
-    );
+    {
+        let mut dump = run(dir.path()).unwrap();
+        let objects = &mut dump.snapshots[0].objects;
+        assert_eq!(objects.len(), 6);
+        for _ in 0..2 {
+            let mut iter = objects.iter().unwrap();
+            assert_eq!(iter.next().unwrap().unwrap().address, 1);
+            let error = iter.find_map(Result::err).unwrap();
+            assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+            assert!(error.to_string().contains("duplicate object identifier"));
+            assert!(iter.next().is_none());
+        }
+    }
     assert!(matches!(run(file.path()), Err(ParseError::Io(_))));
     assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
+}
+
+#[test]
+fn exact_fan_in_defers_duplicates_only_in_the_final_merge() {
+    let dir = tempfile::tempdir().unwrap();
+    for run_count in [32, 128, 129] {
+        let mut f = Fixture::new(8);
+        let mut heap = Vec::new();
+        for id in 1..=run_count {
+            heap.extend(f.primitive_array(if id == 32 { 1 } else { id }, 8, 1, &[42]));
+        }
+        f.record(0x0c, &heap);
+        let file = f.write();
+        let result = heap_parser::compact::scan_for_writer_with_limit(
+            file.path(),
+            0,
+            f.data.len() as u64,
+            1,
+            dir.path(),
+            1,
+            &|| false,
+        );
+        if run_count == 129 {
+            // The first 32 runs were materialized as an intermediate level.
+            assert!(
+                matches!(result, Err(ParseError::Invalid { message, .. }) if message.contains("duplicate object identifier"))
+            );
+        } else {
+            let mut dump = result.unwrap();
+            let mut items = dump.snapshots[0].objects.iter().unwrap();
+            assert_eq!(items.next().unwrap().unwrap().address, 1);
+            assert_eq!(
+                items.next().unwrap().unwrap_err().kind(),
+                std::io::ErrorKind::InvalidData
+            );
+        }
+    }
 }
 
 #[test]
@@ -2460,9 +2503,14 @@ fn multi_level_merge_keeps_short_last_run_and_full_width_addresses() {
             &|| false,
         )
         .unwrap();
+        let objects = &mut dump.snapshots[0].objects;
+        assert_eq!(objects.len(), expected.len());
+        assert_eq!(
+            objects.iter().unwrap().next().unwrap().unwrap().address,
+            expected[0]
+        );
         assert!(
-            dump.snapshots[0]
-                .objects
+            objects
                 .iter()
                 .unwrap()
                 .map(|v| v.unwrap().address)

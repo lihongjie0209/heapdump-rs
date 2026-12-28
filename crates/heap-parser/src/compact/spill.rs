@@ -23,6 +23,14 @@ pub struct Column<T> {
     file: Option<File>,
     count: usize,
     sealed: bool,
+    merge: Option<Box<SortedRuns<T>>>,
+}
+
+// Only object columns use this representation. Each input is a single sealed
+// run, so reopening an iterator never requires recursive merges.
+struct SortedRuns<T> {
+    runs: Vec<Column<T>>,
+    address: fn(&T) -> u64,
 }
 
 fn encode<T: Serialize>(file: &mut ScratchWriter, value: &T) -> io::Result<()> {
@@ -40,6 +48,7 @@ impl<T: Copy + Serialize + DeserializeOwned> Column<T> {
             file: None,
             count: 0,
             sealed: false,
+            merge: None,
         }
     }
     pub(super) fn memory(values: Vec<T>) -> Self {
@@ -94,7 +103,7 @@ impl<T: Copy + Serialize + DeserializeOwned> Column<T> {
         self.count == 0
     }
     pub fn is_spilled(&self) -> bool {
-        self.writer.is_some() || self.file.is_some()
+        self.writer.is_some() || self.file.is_some() || self.merge.is_some()
     }
     fn seal(&mut self) -> io::Result<()> {
         self.sealed = true;
@@ -106,7 +115,28 @@ impl<T: Copy + Serialize + DeserializeOwned> Column<T> {
     }
     pub fn iter(&mut self) -> io::Result<impl Iterator<Item = io::Result<T>> + '_> {
         self.seal()?;
-        let mut reader = if let Some(file) = &mut self.file {
+        let mut merged = self
+            .merge
+            .as_deref_mut()
+            .map(SortedRuns::iter)
+            .transpose()?;
+        let mut direct = Self::direct_iter(&self.memory, &mut self.file, self.count)?;
+        Ok(std::iter::from_fn(move || match &mut merged {
+            Some(items) => items.next().map(|item| {
+                item.map_err(|error| match error {
+                    ParseError::Io(error) => error,
+                    error => io::Error::new(io::ErrorKind::InvalidData, error),
+                })
+            }),
+            None => direct.next(),
+        }))
+    }
+    fn direct_iter<'a>(
+        memory: &'a [T],
+        file: &'a mut Option<File>,
+        count: usize,
+    ) -> io::Result<impl Iterator<Item = io::Result<T>> + 'a> {
+        let mut reader = if let Some(file) = file {
             file.rewind()?;
             Some(BufReader::with_capacity(
                 64 * 1024,
@@ -115,8 +145,7 @@ impl<T: Copy + Serialize + DeserializeOwned> Column<T> {
         } else {
             None
         };
-        let memory = &self.memory;
-        Ok((0..self.count).map(move |i| match &mut reader {
+        Ok((0..count).map(move |i| match &mut reader {
             Some(input) => bincode::deserialize_from(input).map_err(io::Error::other),
             None => memory
                 .get(i)
@@ -187,37 +216,67 @@ impl NativeDump {
 }
 
 type Objects = Column<ImportObjectFact>;
-fn merge(
-    mut runs: Vec<Objects>,
-    dir: &Path,
-    cancel: &dyn Fn() -> bool,
-) -> Result<Objects, ParseError> {
-    let mut inputs = runs
-        .iter_mut()
-        .map(Column::iter)
-        .collect::<io::Result<Vec<_>>>()?;
-    let mut heads = Vec::new();
-    let mut heap = BinaryHeap::new();
-    for (i, input) in inputs.iter_mut().enumerate() {
-        let object = input.next().ok_or_else(|| invalid(0, "empty sort run"))??;
-        heap.push(Reverse((object.address, i)));
-        heads.push(object);
+impl<T: Copy + Serialize + DeserializeOwned> SortedRuns<T> {
+    fn iter(&mut self) -> io::Result<impl Iterator<Item = Result<T, ParseError>> + '_> {
+        let address = self.address;
+        let mut inputs = Vec::with_capacity(self.runs.len());
+        let mut heads = Vec::with_capacity(self.runs.len());
+        let mut heap = BinaryHeap::with_capacity(self.runs.len());
+        for (index, run) in self.runs.iter_mut().enumerate() {
+            let mut input = Column::direct_iter(&run.memory, &mut run.file, run.count)?;
+            let head = input
+                .next()
+                .ok_or_else(|| io::Error::other("empty sort run"))??;
+            heap.push(Reverse((address(&head), index)));
+            heads.push(head);
+            inputs.push(input);
+        }
+        let mut previous = None;
+        let mut failed = false;
+        Ok(std::iter::from_fn(move || {
+            if failed {
+                return None;
+            }
+            let mut top = heap.peek_mut()?;
+            let Reverse((key, i)) = *top;
+            if previous == Some(key) {
+                failed = true;
+                return Some(Err(invalid(0, "duplicate object identifier")));
+            }
+            previous = Some(key);
+            let item = heads[i];
+            match inputs[i].next() {
+                Some(Ok(next)) => {
+                    heads[i] = next;
+                    *top = Reverse((address(&next), i));
+                }
+                Some(Err(error)) => {
+                    failed = true;
+                    return Some(Err(ParseError::Io(error)));
+                }
+                None => {
+                    std::collections::binary_heap::PeekMut::pop(top);
+                }
+            }
+            Some(Ok(item))
+        }))
     }
+}
+
+fn sorted_runs(runs: Vec<Objects>) -> SortedRuns<ImportObjectFact> {
+    SortedRuns {
+        runs,
+        address: |object| object.address,
+    }
+}
+
+fn merge(runs: Vec<Objects>, dir: &Path, cancel: &dyn Fn() -> bool) -> Result<Objects, ParseError> {
     let mut output = Column::new(Some(dir), 0);
-    let mut previous = None;
-    while let Some(Reverse((address, i))) = heap.pop() {
+    for item in sorted_runs(runs).iter()? {
         if output.len().is_multiple_of(4096) {
             check_cancel(cancel)?;
         }
-        if previous == Some(address) {
-            return Err(invalid(0, "duplicate object identifier"));
-        }
-        previous = Some(address);
-        output.push(heads[i])?;
-        if let Some(next) = inputs[i].next() {
-            heads[i] = next?;
-            heap.push(Reverse((heads[i].address, i)));
-        }
+        output.push(item?)?;
     }
     output.seal()?;
     Ok(output)
@@ -255,23 +314,22 @@ pub(super) fn resolve<R: Read + Seek>(
     let limit = objects.limit.max(1);
     // One merge for medium-sized imports. Keep the smaller fan-in for
     // very long run lists, where multiple levels hold open files at once.
-    let fan_in = if (33..=128).contains(&objects.len().div_ceil(limit)) {
+    let count = objects.len();
+    let run_count = count.div_ceil(limit);
+    let fan_in = if (33..=128).contains(&run_count) {
         128
     } else {
         32
     };
     let mut levels: Vec<Vec<Objects>> = Vec::new();
     let mut input = objects.iter()?;
-    loop {
+    for run_number in 1..=run_count {
         let mut batch = Vec::with_capacity(limit);
         for item in input.by_ref().take(limit) {
             if batch.len().is_multiple_of(4096) {
                 check_cancel(cancel)?;
             }
             batch.push(item?);
-        }
-        if batch.is_empty() {
-            break;
         }
         process(&mut batch)?;
         let mut run = Column::new(Some(&dir), 0);
@@ -287,7 +345,7 @@ pub(super) fn resolve<R: Read + Seek>(
                 levels.push(Vec::new());
             }
             levels[level].push(run);
-            if levels[level].len() < fan_in {
+            if run_number == run_count || levels[level].len() < fan_in {
                 break;
             }
             run = merge(std::mem::take(&mut levels[level]), &dir, cancel)?;
@@ -295,17 +353,26 @@ pub(super) fn resolve<R: Read + Seek>(
     }
     drop(input);
     drop(objects);
-    let mut result = None;
-    for mut runs in levels {
-        if let Some(run) = result.take() {
-            runs.push(run);
-        }
-        result = match runs.len() {
-            0 | 1 => runs.pop(),
-            _ => Some(merge(runs, &dir, cancel)?),
+    check_cancel(cancel)?;
+    // Materialize only levels needed to bound the final reader fan-in.
+    let mut runs = levels
+        .pop()
+        .ok_or_else(|| invalid(0, "empty spilled object column"))?;
+    let mut carry = None;
+    for mut level in levels {
+        level.extend(carry);
+        carry = match level.len() {
+            0 | 1 => level.pop(),
+            _ => Some(merge(level, &dir, cancel)?),
         };
     }
-    result.ok_or_else(|| invalid(0, "empty spilled object column"))
+    runs.extend(carry);
+    Ok(Column {
+        count,
+        sealed: true,
+        merge: Some(Box::new(sorted_runs(runs))),
+        ..Column::new(None, 0)
+    })
 }
 
 #[cfg(test)]

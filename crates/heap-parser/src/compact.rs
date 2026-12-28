@@ -139,6 +139,9 @@ pub fn scan_native_window_with_control(
 
 /// Native CLI import. Bound object and edge staging independently; scratch
 /// must be writable and have space for raw facts, sorted runs and merging.
+/// Consume each object iterator to completion before publication. The final
+/// merge checks cross-run duplicates and reads scratch blocks during iteration.
+/// The writer must continue polling cancellation as it consumes the iterator.
 pub fn scan_for_writer(
     path: &Path,
     offset: u64,
