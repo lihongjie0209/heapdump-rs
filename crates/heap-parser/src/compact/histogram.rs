@@ -19,7 +19,9 @@ pub fn preview_histogram(
     cancel: &dyn Fn() -> bool,
 ) -> Result<Vec<(HistogramRow, Option<u64>)>, ParseError> {
     check_cancel(cancel)?;
-    let mut input = Reader::new(File::open(path)?)?;
+    let file = File::open(path)?;
+    let before = file.metadata()?;
+    let mut input = Reader::new(&file)?;
     let header = read_header(&mut input)?;
     let mut meta = Metadata::default();
     let mut preview = Preview::default();
@@ -98,8 +100,14 @@ pub fn preview_histogram(
         ));
     }
     drop(input);
-    let mut symbols = Reader::with_capacity(8192, File::open(path)?)?;
-    preview.finish(&mut symbols, &meta, cancel)
+    // Reuse the open file even if another process replaces the path.
+    let mut symbols = Reader::with_capacity(8192, &file)?;
+    let rows = preview.finish(&mut symbols, &meta, cancel)?;
+    let after = file.metadata()?;
+    if before.len() != after.len() || before.modified().ok() != after.modified().ok() {
+        return Err(invalid(0, "source changed during histogram preview"));
+    }
+    Ok(rows)
 }
 
 #[derive(Default)]
@@ -148,7 +156,7 @@ impl Total {
 impl Preview {
     fn scan(
         &mut self,
-        input: &mut Reader,
+        input: &mut Reader<&File>,
         header: &Header,
         cancel: &dyn Fn() -> bool,
     ) -> Result<(), ParseError> {
@@ -240,7 +248,7 @@ impl Preview {
 
     fn finish(
         mut self,
-        symbols: &mut Reader,
+        symbols: &mut Reader<&File>,
         meta: &Metadata,
         cancel: &dyn Fn() -> bool,
     ) -> Result<Vec<(HistogramRow, Option<u64>)>, ParseError> {
@@ -503,6 +511,21 @@ mod tests {
                 );
             }
         }
+        Ok(())
+    }
+
+    #[test]
+    fn detects_source_growth_during_preview() -> Result<(), Box<dyn std::error::Error>> {
+        let file = NamedTempFile::new()?;
+        let mut data = header(4);
+        record(&mut data, 0xc, &[]);
+        std::fs::write(file.path(), &data)?;
+        let calls = std::cell::Cell::new(0);
+        let result = preview_histogram(file.path(), 0, &|| {
+            calls.set(calls.get() + 1);
+            calls.get() == 2 && file.as_file().set_len(data.len() as u64 + 1).is_err()
+        });
+        assert!(matches!(result, Err(error) if error.to_string().contains("source changed")));
         Ok(())
     }
 
