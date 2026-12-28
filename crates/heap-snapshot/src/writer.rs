@@ -1,5 +1,6 @@
 use crate::{Result, SnapshotFile, SnapshotFileMetadata, check, format::*, invalid};
 use heap_model::{HistogramRow, compact::*};
+use heap_parser::compact::spill::{Column, NativeDump, NativeSnapshot};
 use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
@@ -174,6 +175,15 @@ impl SnapshotBuilder {
     /// Append native indexes and atomically publish the completed container.
     /// Parsing must use the bounded raw section of this builder, with HPROF-relative offsets.
     pub fn finish(self, dump: CompactDump, cancel: &dyn Fn() -> bool) -> Result<SnapshotFile> {
+        self.finish_native(dump.into(), cancel)
+    }
+
+    /// Publish a native import, consuming temporary fact columns as we go.
+    pub fn finish_native(
+        self,
+        dump: NativeDump,
+        cancel: &dyn Fn() -> bool,
+    ) -> Result<SnapshotFile> {
         let Self {
             destination: path,
             temporary: temp,
@@ -277,17 +287,27 @@ impl SnapshotFile {
         dump: CompactDump,
         cancel: &dyn Fn() -> bool,
     ) -> Result<Self> {
+        Self::create_native(path, source, sha, dump.into(), cancel)
+    }
+
+    pub fn create_native(
+        path: &Path,
+        source: &Path,
+        sha: &str,
+        dump: NativeDump,
+        cancel: &dyn Fn() -> bool,
+    ) -> Result<Self> {
         let builder = SnapshotBuilder::stage(path, source, cancel)?;
         if !builder.source_sha256().eq_ignore_ascii_case(sha) {
             return Err(invalid("source SHA-256 does not match import fingerprint"));
         }
-        builder.finish(dump, cancel)
+        builder.finish_native(dump, cancel)
     }
 }
 
 /// Dense endpoints are construction-only. The persisted edge retains both raw
 /// addresses, origin and strength, including dangling and parallel references.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, serde::Serialize, serde::Deserialize)]
 struct MappedEdge {
     source: u32,
     target: u32,
@@ -366,14 +386,14 @@ const BUILD_STEP: usize = 4096;
 fn write_snapshot(
     file: &mut BufWriter<File>,
     temporary: &Path,
-    snapshot: CompactSnapshot,
+    snapshot: NativeSnapshot,
     source_size: u64,
     cancel: &dyn Fn() -> bool,
 ) -> Result<SnapshotDirectory> {
-    let CompactSnapshot {
+    let NativeSnapshot {
         mut metadata,
         mut objects,
-        edges,
+        mut edges,
         deferred_reference_warning,
     } = snapshot;
     if deferred_reference_warning.is_some_and(|index| index > metadata.warnings.len()) {
@@ -386,17 +406,17 @@ fn write_snapshot(
         return Err(invalid("snapshot exceeds dense u32 object capacity"));
     }
     check(cancel)?;
-    objects.sort_unstable_by_key(|o| o.address);
-    check(cancel)?;
+
     let mut histogram = BTreeMap::<(Option<u64>, Option<u8>, u8), (u64, u64)>::new();
     let mut unknown_count = 0u64;
     let mut previous = None;
     let object_section = section(file, n as u64, OBJECT_SIZE)?;
-    for (index, object) in objects.iter().enumerate() {
+    for (index, object) in objects.iter()?.enumerate() {
+        let object = object?;
         if index % BUILD_STEP == 0 {
             check(cancel)?;
         }
-        if object.address == 0 || previous == Some(object.address) {
+        if object.address == 0 || previous.is_some_and(|p| p >= object.address) {
             return Err(invalid("duplicate or null object address"));
         }
         previous = Some(object.address);
@@ -460,7 +480,8 @@ fn write_snapshot(
     let mut class_ids =
         vec![0u32; usize::try_from(known).map_err(|_| invalid("class index too large"))?];
     let mut class_cursors: Vec<u64> = class_buckets.iter().map(|bucket| bucket.offset).collect();
-    for (dense, object) in objects.iter().enumerate() {
+    for (dense, object) in objects.iter()?.enumerate() {
+        let object = object?;
         if dense % BUILD_STEP == 0 {
             check(cancel)?;
         }
@@ -495,11 +516,12 @@ fn write_snapshot(
     drop(readback);
     let ids = AddressIndex::new(&graph.addresses, cancel)?;
     let edge_section = section(file, edges.len() as u64, EDGE_SIZE)?;
-    let mut mapped = Vec::with_capacity(edges.len());
+    let mut mapped = Column::new(temporary.parent(), 1 << 22);
     let mut dangling = 0u64;
     let mut missing_targets = 0usize;
     let mut last_source: Option<(u64, u32)> = None;
-    for (index, edge) in edges.iter().enumerate() {
+    for (index, edge) in edges.iter()?.enumerate() {
+        let edge = edge?;
         if index % BUILD_STEP == 0 {
             check(cancel)?;
         }
@@ -523,7 +545,7 @@ fn write_snapshot(
             source,
             target,
             strength: edge.strength,
-        });
+        })?;
     }
     drop(edges);
     if let Some(index) = deferred_reference_warning
@@ -549,9 +571,11 @@ fn write_snapshot(
         }
     }
     drop(ids);
+    drop(std::mem::take(&mut graph.addresses));
     let mut out_counts = vec![0u64; n + 1];
     let mut in_counts = vec![0u64; n + 1];
-    for (index, edge) in mapped.iter().enumerate() {
+    for (index, edge) in mapped.iter()?.enumerate() {
+        let edge = edge?;
         if index % BUILD_STEP == 0 {
             check(cancel)?;
         }
@@ -569,40 +593,19 @@ fn write_snapshot(
         out_counts[i + 1] += out_counts[i];
         in_counts[i + 1] += in_counts[i];
     }
-    let mut out_edges =
-        vec![0; usize::try_from(out_counts[n]).map_err(|_| invalid("CSR too large"))?];
-    let mut in_edges =
-        vec![0; usize::try_from(in_counts[n]).map_err(|_| invalid("CSR too large"))?];
-    let mut oc = out_counts.clone();
-    let mut ic = in_counts.clone();
-    for (index, edge) in mapped.iter().enumerate() {
-        if index % BUILD_STEP == 0 {
-            check(cancel)?;
-        }
-        if edge.source != UNKNOWN {
-            let cursor = &mut oc[edge.source as usize];
-            out_edges[*cursor as usize] = index as u64;
-            *cursor += 1;
-        }
-        if edge.target != UNKNOWN {
-            let cursor = &mut ic[edge.target as usize];
-            in_edges[*cursor as usize] = index as u64;
-            *cursor += 1;
-        }
-    }
+    // Write one direction at a time. Offsets reach disk before becoming
+    // cursors. Edge IDs fit in 32 bits for most inputs, but the on-disk
+    // references always use u64 (including dumps with > 2^32 edges).
     let out_offsets = write_numbers(file, &out_counts, cancel)?;
-    let out_body = write_numbers(file, &out_edges, cancel)?;
+    let out_body = write_edge_body(file, &mut mapped, &mut out_counts, |e| e.source, cancel)?;
     let in_offsets = write_numbers(file, &in_counts, cancel)?;
-    let in_body = write_numbers(file, &in_edges, cancel)?;
-    drop(out_edges);
-    drop(in_edges);
-    drop(oc);
-    drop(ic);
+    let in_body = write_edge_body(file, &mut mapped, &mut in_counts, |e| e.target, cancel)?;
     out_counts.fill(0);
     in_counts.fill(0);
     graph.out_offsets = out_counts;
     graph.in_offsets = in_counts;
-    for (index, edge) in mapped.iter().enumerate() {
+    for (index, edge) in mapped.iter()?.enumerate() {
+        let edge = edge?;
         if index % BUILD_STEP == 0 {
             check(cancel)?;
         }
@@ -623,27 +626,29 @@ fn write_snapshot(
         usize::try_from(graph.out_offsets[n]).map_err(|_| invalid("strong CSR too large"))?;
     graph.out_targets = vec![0; strong];
     graph.in_sources = vec![0; strong];
-    let mut oc = graph.out_offsets.clone();
-    let mut ic = graph.in_offsets.clone();
-    for (index, edge) in mapped.iter().enumerate() {
+    for (index, edge) in mapped.iter()?.enumerate() {
+        let edge = edge?;
         if index % BUILD_STEP == 0 {
             check(cancel)?;
         }
         if edge.strength == EdgeStrength::Strong && edge.source != UNKNOWN && edge.target != UNKNOWN
         {
-            let cursor = &mut oc[edge.source as usize];
+            let cursor = &mut graph.out_offsets[edge.source as usize];
             graph.out_targets[*cursor as usize] = edge.target;
             *cursor += 1;
-            let cursor = &mut ic[edge.target as usize];
+            let cursor = &mut graph.in_offsets[edge.target as usize];
             graph.in_sources[*cursor as usize] = edge.source;
             *cursor += 1;
         }
     }
+    graph.out_offsets.rotate_right(1);
+    graph.in_offsets.rotate_right(1);
+    graph.out_offsets[0] = 0;
+    graph.in_offsets[0] = 0;
     drop(mapped);
-    drop(oc);
-    drop(ic);
     check(cancel)?;
-    let mut analysis = heap_analyzer::analyze_dense(&graph, cancel).map_err(|error| {
+    let mut analysis_warnings = Vec::new();
+    let rows = heap_analyzer::dense::import_rows(graph, cancel).map_err(|error| {
         if matches!(error, heap_analyzer::AnalysisError::Cancelled) {
             crate::SnapshotError::Cancelled
         } else {
@@ -651,26 +656,22 @@ fn write_snapshot(
         }
     })?;
     if dangling != 0 {
-        analysis.warnings.push(format!("{dangling} dangling reference(s) retained in reference indexes and excluded from analysis"));
+        analysis_warnings.push(format!("{dangling} dangling reference(s) retained in reference indexes and excluded from analysis"));
     }
     if missing_roots != 0 {
-        analysis.warnings.push(format!(
+        analysis_warnings.push(format!(
             "{missing_roots} missing root object(s) excluded from analysis"
         ));
     }
     let analysis_section = section(file, n as u64, ANALYSIS_SIZE)?;
-    for i in 0..n {
+    for (i, (parent, retained)) in rows.enumerate() {
         if i % BUILD_STEP == 0 {
             check(cancel)?;
         }
         let mut b = [0; 16];
-        b[..4].copy_from_slice(
-            &analysis.immediate_dominators[i]
-                .unwrap_or(u32::MAX)
-                .to_le_bytes(),
-        );
-        b[4] = u8::from(analysis.reachable[i]);
-        b[8..16].copy_from_slice(&analysis.retained_sizes[i].unwrap_or(0).to_le_bytes());
+        b[..4].copy_from_slice(&parent.unwrap_or(u32::MAX).to_le_bytes());
+        b[4] = u8::from(retained.is_some());
+        b[8..16].copy_from_slice(&retained.unwrap_or(0).to_le_bytes());
         file.write_all(&b)?;
     }
     let mut histogram: Vec<HistogramRow> = histogram
@@ -730,7 +731,7 @@ fn write_snapshot(
         in_offsets,
         in_edges: in_body,
         analysis: analysis_section,
-        analysis_warnings: analysis.warnings,
+        analysis_warnings,
         histogram,
     })
 }
@@ -797,6 +798,55 @@ fn section(file: &mut BufWriter<File>, count: u64, width: u64) -> Result<Section
     section.end()?;
     Ok(section)
 }
+fn write_edge_body(
+    file: &mut BufWriter<File>,
+    mapped: &mut Column<MappedEdge>,
+    cursors: &mut [u64],
+    endpoint: impl Fn(MappedEdge) -> u32,
+    cancel: &dyn Fn() -> bool,
+) -> Result<Section> {
+    let total = *cursors
+        .last()
+        .ok_or_else(|| invalid("missing CSR sentinel"))?;
+    let size = usize::try_from(total).map_err(|_| invalid("CSR too large"))?;
+    let body = section(file, total, 8)?;
+    fn fill<T: Default + Copy + TryFrom<usize> + Into<u64>>(
+        file: &mut BufWriter<File>,
+        mapped: &mut Column<MappedEdge>,
+        cursors: &mut [u64],
+        endpoint: impl Fn(MappedEdge) -> u32,
+        cancel: &dyn Fn() -> bool,
+        size: usize,
+    ) -> Result<()> {
+        let mut indices = vec![T::default(); size];
+        for (index, edge) in mapped.iter()?.enumerate() {
+            if index.is_multiple_of(BUILD_STEP) {
+                check(cancel)?;
+            }
+            let node = endpoint(edge?);
+            if node != UNKNOWN {
+                let cursor = &mut cursors[node as usize];
+                indices[*cursor as usize] =
+                    T::try_from(index).map_err(|_| invalid("CSR edge ID overflow"))?;
+                *cursor += 1;
+            }
+        }
+        for (i, edge) in indices.into_iter().enumerate() {
+            if i.is_multiple_of(65536) {
+                check(cancel)?;
+            }
+            file.write_all(&edge.into().to_le_bytes())?;
+        }
+        Ok(())
+    }
+    if u32::try_from(mapped.len()).is_ok() {
+        fill::<u32>(file, mapped, cursors, endpoint, cancel, size)?;
+    } else {
+        fill::<u64>(file, mapped, cursors, endpoint, cancel, size)?;
+    }
+    Ok(body)
+}
+
 fn write_numbers(
     file: &mut BufWriter<File>,
     values: &[u64],
@@ -1326,6 +1376,51 @@ mod staged_tests {
         fs::write(&source, &bytes).unwrap();
         (directory, source, bytes)
     }
+    #[test]
+    fn spilled_snapshot_is_byte_identical_with_parallel_dangling_and_cyclic_edges() {
+        let (directory, source, mut bytes) = fixture();
+        // Replace the single heap body with shuffled array objects and one root.
+        bytes.truncate(31);
+        let mut heap = vec![0xff];
+        heap.extend(8u64.to_be_bytes());
+        for id in [8u64, 4, 6, 3, 5, 1, 7, 2] {
+            heap.push(0x22);
+            heap.extend(id.to_be_bytes());
+            heap.extend(0u32.to_be_bytes());
+            heap.extend(4u32.to_be_bytes());
+            heap.extend(99u64.to_be_bytes());
+            for target in [id % 8 + 1, 1, 0, 1] {
+                heap.extend(target.to_be_bytes());
+            }
+        }
+        bytes.push(0x0c);
+        bytes.extend(0u32.to_be_bytes());
+        bytes.extend((heap.len() as u32).to_be_bytes());
+        bytes.extend(heap);
+        fs::write(&source, &bytes).unwrap();
+        let hash = format!("{:x}", Sha256::digest(&bytes));
+        let baseline = directory.0.join("baseline.heap");
+        let dump =
+            heap_parser::compact::scan_file_for_native_storage_with_control(&source, &|| false)
+                .unwrap();
+        SnapshotFile::create(&baseline, &source, &hash, dump, &|| false).unwrap();
+        let dest = directory.0.join("external.heap");
+        let builder = SnapshotBuilder::stage(&dest, &source, &|| false).unwrap();
+        let dump = heap_parser::compact::scan_for_writer_with_limit(
+            builder.raw_path(),
+            builder.raw_offset(),
+            builder.source_size(),
+            2,
+            &directory.0,
+            2,
+            &|| false,
+        )
+        .unwrap();
+        assert!(dump.snapshots[0].edges.is_spilled() && dump.snapshots[0].objects.is_spilled());
+        builder.finish_native(dump, &|| false).unwrap();
+        assert_eq!(fs::read(baseline).unwrap(), fs::read(dest).unwrap());
+    }
+
     #[test]
     fn staged_raw_is_exact_private_and_finishes_without_original_source() {
         let (directory, source, bytes) = fixture();

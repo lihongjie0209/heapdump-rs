@@ -15,12 +15,14 @@ use heap_model::{
     StackFrame,
 };
 
+pub mod spill;
 use crate::reader::Reader;
 use crate::window::SourceWindow;
 use crate::{
     ParseError, align, array_size, check_cancel, decode_utf8, invalid, normalize_class_name,
     read_value, type_name, type_name_width, type_width, validate_symbol_encoding,
 };
+use spill::{Column, NativeDump, NativeSnapshot};
 
 #[derive(Default)]
 struct Metadata {
@@ -42,12 +44,21 @@ struct RawClass {
     references: Vec<(ReferenceSite, u64)>,
 }
 
-#[derive(Default)]
 struct RawSnapshot {
     metadata: BTreeMap<u64, RawClass>,
     roots: Vec<GcRoot>,
-    objects: Vec<ImportObjectFact>,
-    edges: Vec<ImportEdgeFact>,
+    objects: Column<ImportObjectFact>,
+    edges: Column<ImportEdgeFact>,
+}
+impl RawSnapshot {
+    fn new(scratch: Option<&Path>, limit: usize) -> Self {
+        Self {
+            metadata: BTreeMap::new(),
+            roots: Vec::new(),
+            objects: Column::new(scratch, limit),
+            edges: Column::new(scratch, limit),
+        }
+    }
 }
 
 /// Scan all snapshots into compact location and edge facts. Caller owns publication.
@@ -85,7 +96,10 @@ fn scan_file_internal(
         cancelled,
         defer_reference_warning,
         None,
-    )
+        None,
+        usize::MAX,
+    )?
+    .resident()
 }
 
 /// Scan a fixed embedded HPROF segment with offsets relative to that segment.
@@ -112,7 +126,61 @@ pub fn scan_native_window_with_control(
         workers,
         cancelled,
     };
-    scan_window_internal(&window, cancelled, true, (workers > 1).then_some(&parallel))
+    scan_window_internal(
+        &window,
+        cancelled,
+        true,
+        (workers > 1).then_some(&parallel),
+        None,
+        usize::MAX,
+    )?
+    .resident()
+}
+
+/// Native CLI import. Bound object and edge staging independently; scratch
+/// must be writable and have space for raw facts, sorted runs and merging.
+pub fn scan_for_writer(
+    path: &Path,
+    offset: u64,
+    length: u64,
+    workers: usize,
+    scratch: &Path,
+    cancelled: &(dyn Fn() -> bool + Sync),
+) -> Result<NativeDump, ParseError> {
+    scan_for_writer_with_limit(path, offset, length, workers, scratch, 1 << 20, cancelled)
+}
+
+/// Like [`scan_for_writer`], with a maximum number of resident records per column.
+pub fn scan_for_writer_with_limit(
+    path: &Path,
+    offset: u64,
+    length: u64,
+    workers: usize,
+    scratch: &Path,
+    limit: usize,
+    cancelled: &(dyn Fn() -> bool + Sync),
+) -> Result<NativeDump, ParseError> {
+    check_cancel(cancelled)?;
+    if limit == 0 {
+        return Err(invalid(0, "zero record limit"));
+    }
+    if !(1..=32).contains(&workers) {
+        return Err(invalid(0, "parser workers must be in 1..=32"));
+    }
+    let window = SourceWindow::new(path, offset, length)?;
+    let parallel = ParallelControl {
+        window: &window,
+        workers,
+        cancelled,
+    };
+    scan_window_internal(
+        &window,
+        cancelled,
+        true,
+        (workers > 1).then_some(&parallel),
+        Some(scratch),
+        limit,
+    )
 }
 
 fn scan_window_internal(
@@ -120,7 +188,9 @@ fn scan_window_internal(
     cancelled: &dyn Fn() -> bool,
     defer_reference_warning: bool,
     parallel: Option<&ParallelControl<'_>>,
-) -> Result<CompactDump, ParseError> {
+    scratch: Option<&Path>,
+    limit: usize,
+) -> Result<NativeDump, ParseError> {
     check_cancel(cancelled)?;
     let mut source = Reader::new(window.open()?)?;
     // File::open provides an independent OS file offset. File::try_clone would
@@ -206,7 +276,7 @@ fn scan_window_internal(
                         "HEAP_DUMP inside unfinished segmented snapshot",
                     ));
                 }
-                let mut snapshot = RawSnapshot::default();
+                let mut snapshot = RawSnapshot::new(scratch, limit);
                 scan_heap(&mut source, &header, &mut snapshot, cancelled)?;
                 snapshots.push(snapshot);
             }
@@ -214,7 +284,7 @@ fn scan_window_internal(
                 scan_heap(
                     &mut source,
                     &header,
-                    segmented.get_or_insert_with(RawSnapshot::default),
+                    segmented.get_or_insert_with(|| RawSnapshot::new(scratch, limit)),
                     cancelled,
                 )?;
             }
@@ -270,7 +340,7 @@ fn scan_window_internal(
             },
         )?);
     }
-    Ok(CompactDump {
+    Ok(NativeDump {
         header,
         snapshots: output,
     })
@@ -307,7 +377,7 @@ fn read_header<R: Read + Seek>(source: &mut Reader<R>) -> Result<Header, ParseEr
 }
 
 fn edge(
-    output: &mut Vec<ImportEdgeFact>,
+    output: &mut Column<ImportEdgeFact>,
     source: u64,
     target: u64,
     site: ReferenceSite,
@@ -322,7 +392,7 @@ fn edge(
                 strength,
             })
             .map_err(|error| invalid(0, error.to_string()))?,
-        );
+        )?;
     }
     Ok(())
 }
@@ -394,7 +464,7 @@ fn scan_heap<R: Read + Seek>(
                         shallow_size: 0,
                     }
                     .into(),
-                );
+                )?;
             }
             0x22 => {
                 let address = source.id(header.id_size)?;
@@ -416,7 +486,7 @@ fn scan_heap<R: Read + Seek>(
                         shallow_size: array_size(length, 4)?,
                     }
                     .into(),
-                );
+                )?;
                 edge(
                     &mut output.edges,
                     address,
@@ -465,7 +535,7 @@ fn scan_heap<R: Read + Seek>(
                         shallow_size: array_size(length, width)?,
                     }
                     .into(),
-                );
+                )?;
             }
             0xfe => {
                 source.u32()?;
@@ -543,7 +613,7 @@ fn scan_class<R: Read + Seek>(
             shallow_size: 0,
         }
         .into(),
-    );
+    )?;
     output.metadata.insert(
         address,
         RawClass {
@@ -596,7 +666,7 @@ fn resolve_snapshot<R: Read + Seek>(
     meta: &Metadata,
     mut raw: RawSnapshot,
     control: SnapshotResolveControl<'_>,
-) -> Result<CompactSnapshot, ParseError> {
+) -> Result<NativeSnapshot, ParseError> {
     let SnapshotResolveControl {
         cancelled,
         defer_reference_warning,
@@ -761,43 +831,26 @@ fn resolve_snapshot<R: Read + Seek>(
         primitive_classes: &primitive_classes,
         id_size: header.id_size,
     };
-    if let Some(parallel) = parallel {
-        resolve_objects_parallel(source, &context, &mut raw.objects, &mut raw.edges, parallel)?;
-    } else {
-        resolve_objects(
-            source,
-            &context,
-            &mut raw.objects,
-            &mut raw.edges,
-            cancelled,
-        )?;
-    }
+    raw.objects = spill::resolve(
+        source,
+        &context,
+        raw.objects,
+        &mut raw.edges,
+        parallel,
+        cancelled,
+    )?;
     source.reset_limit();
-    if let Some(parallel) = parallel {
-        crate::address_sort::sort_objects_parallel(
-            &mut raw.objects,
-            parallel.workers,
-            parallel.cancelled,
-        )?;
-    } else {
-        crate::address_sort::sort_objects(&mut raw.objects, cancelled)?;
-    }
-    if raw
-        .objects
-        .windows(2)
-        .any(|pair| pair[0].address == pair[1].address)
-    {
-        return Err(invalid(0, "duplicate object identifier"));
-    }
     let deferred_reference_warning = if defer_reference_warning {
         // Native address mapping already visits each edge and can finish this diagnostic.
         Some(metadata.warnings.len())
     } else {
         let dangling = raw
             .edges
+            .memory
             .iter()
             .filter(|edge| {
                 raw.objects
+                    .memory
                     .binary_search_by_key(&edge.target, |object| object.address)
                     .is_err()
             })
@@ -849,7 +902,7 @@ fn resolve_snapshot<R: Read + Seek>(
                 });
         }
     }
-    Ok(CompactSnapshot {
+    Ok(NativeSnapshot {
         metadata,
         objects: raw.objects,
         edges: raw.edges,
@@ -877,7 +930,7 @@ fn resolve_objects<R: Read + Seek>(
     source: &mut Reader<R>,
     context: &ResolveContext<'_>,
     objects: &mut [ImportObjectFact],
-    edges: &mut Vec<ImportEdgeFact>,
+    edges: &mut Column<ImportEdgeFact>,
     cancelled: &dyn Fn() -> bool,
 ) -> Result<(), ParseError> {
     for (index, object) in objects.iter_mut().enumerate() {
@@ -1000,7 +1053,7 @@ fn resolve_objects_parallel<R: Read + Seek>(
     source: &mut Reader<R>,
     context: &ResolveContext<'_>,
     objects: &mut [ImportObjectFact],
-    edges: &mut Vec<ImportEdgeFact>,
+    edges: &mut Column<ImportEdgeFact>,
     parallel: &ParallelControl<'_>,
 ) -> Result<(), ParseError> {
     use std::collections::VecDeque;
@@ -1026,10 +1079,10 @@ fn resolve_objects_parallel<R: Read + Seek>(
             let cancelled = parallel.cancelled;
             let handle = std::thread::Builder::new().spawn_scoped(scope, move || {
                 while let Ok((objects, capacity)) = receive_job.recv() {
-                    let mut edges = Vec::with_capacity(capacity);
+                    let mut edges = Column::memory(Vec::with_capacity(capacity));
                     let result =
                         resolve_objects(&mut reader, context, objects, &mut edges, cancelled)
-                            .map(|()| edges);
+                            .map(|()| edges.memory);
                     let failed = result.is_err();
                     if send_result.send(result).is_err() || failed {
                         break;
@@ -1067,7 +1120,9 @@ fn resolve_objects_parallel<R: Read + Seek>(
                             .1
                             .recv()
                             .map_err(|_| ParseError::WorkerPanicked { worker })?;
-                        edges.append(&mut result?);
+                        for edge in result? {
+                            edges.push(edge)?;
+                        }
                     }
                     continue;
                 }

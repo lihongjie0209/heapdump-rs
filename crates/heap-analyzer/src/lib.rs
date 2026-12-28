@@ -62,12 +62,12 @@ pub fn analyze_with_control(
     let mut retained = vec![0_u64; tree.vertex.len()];
     for (number, &vertex) in tree.vertex.iter().enumerate().skip(2) {
         control.tick()?;
-        retained[number] = snapshot.objects[&graph.ids[vertex]].shallow_size;
+        retained[number] = snapshot.objects[&graph.ids[vertex as usize]].shallow_size;
     }
     // A dominator precedes its child in DFS order, allowing nonrecursive accumulation.
     for number in (2..tree.vertex.len()).rev() {
         control.tick()?;
-        let parent = tree.idom[number];
+        let parent = tree.idom[number] as usize;
         retained[parent] = retained[parent]
             .checked_add(retained[number])
             .ok_or(AnalysisError::SizeOverflow("retained size"))?;
@@ -77,13 +77,13 @@ pub fn analyze_with_control(
     let mut retained_sizes = BTreeMap::new();
     for (vertex, &id) in graph.ids.iter().enumerate() {
         control.tick()?;
-        let number = tree.number[vertex];
+        let number = tree.number[vertex] as usize;
         if number == 0 {
             continue;
         }
         reachable.push(id);
-        let parent = tree.idom[number];
-        let parent_id = (parent > 1).then(|| graph.ids[tree.vertex[parent]]);
+        let parent = tree.idom[number] as usize;
+        let parent_id = (parent > 1).then(|| graph.ids[tree.vertex[parent] as usize]);
         immediate_dominators.insert(id, parent_id);
         retained_sizes.insert(id, retained[number]);
     }
@@ -363,9 +363,9 @@ impl Graph {
 
 struct DominatorTree {
     // DFS numbering starts at 1 for the virtual root; index 0 is a sentinel.
-    vertex: Vec<usize>,
-    number: Vec<usize>,
-    idom: Vec<usize>,
+    vertex: Vec<u32>,
+    number: Vec<u32>,
+    idom: Vec<u32>,
 }
 
 trait GraphAccess {
@@ -407,9 +407,15 @@ fn dominators(
     control: &mut Control<'_>,
 ) -> Result<DominatorTree, AnalysisError> {
     let virtual_root = graph.len();
-    let mut vertex = vec![virtual_root, virtual_root];
-    let mut number = vec![0_usize; virtual_root + 1];
-    let mut parent = vec![0_usize; virtual_root + 2];
+    // Real DFS numbers occupy 2..=N+1. Dense IDs are not heap addresses.
+    if virtual_root >= u32::MAX as usize || virtual_root.checked_add(2).is_none() {
+        return Err(AnalysisError::InvalidGraph(
+            "too many vertices for DFS numbering".into(),
+        ));
+    }
+    let mut vertex = vec![virtual_root as u32, virtual_root as u32];
+    let mut number = vec![0_u32; virtual_root + 1];
+    let mut parent = vec![0_u32; virtual_root + 2];
     number[virtual_root] = 1;
     let mut stack = vec![(virtual_root, 0_usize)];
     while let Some((node, next)) = stack.last_mut() {
@@ -421,24 +427,26 @@ fn dominators(
         let child = graph.edge(*node, *next, false);
         *next += 1;
         if number[child] == 0 {
-            number[child] = vertex.len();
+            number[child] = vertex.len() as u32;
             parent[vertex.len()] = number[*node];
-            vertex.push(child);
+            vertex.push(child as u32);
             stack.push((child, 0));
         }
     }
+    drop(stack);
     let length = vertex.len();
-    let mut semi: Vec<usize> = (0..length).collect();
+    let mut semi: Vec<u32> = (0..length).map(|i| i as u32).collect();
     let mut label = semi.clone();
-    let mut ancestor = vec![0_usize; length];
-    let mut idom = vec![0_usize; length];
+    let mut ancestor = vec![0_u32; length];
+    let mut idom = vec![0_u32; length];
     // Intrusive bucket lists avoid a Vec allocation/header per vertex.
-    let mut bucket_head = vec![0_usize; length];
-    let mut bucket_next = vec![0_usize; length];
+    let mut bucket_head = vec![0_u32; length];
+    // Each node is linked once and receives its provisional idom only
+    // when unlinked. Store the next pointer in that unused slot until then.
     let mut compression_stack = Vec::new();
     for w in (2..length).rev() {
         control.tick()?;
-        let dense = vertex[w];
+        let dense = vertex[w] as usize;
         if graph.root(dense) {
             semi[w] = 1;
         }
@@ -457,16 +465,16 @@ fn dominators(
                 &mut compression_stack,
                 control,
             )?;
-            semi[w] = semi[w].min(semi[u]);
+            semi[w] = semi[w].min(semi[u as usize]);
         }
-        bucket_next[w] = bucket_head[semi[w]];
-        bucket_head[semi[w]] = w;
+        idom[w] = bucket_head[semi[w] as usize];
+        bucket_head[semi[w] as usize] = w as u32;
         ancestor[w] = parent[w];
-        let mut v = bucket_head[parent[w]];
-        bucket_head[parent[w]] = 0;
+        let mut v = bucket_head[parent[w] as usize];
+        bucket_head[parent[w] as usize] = 0;
         while v != 0 {
             control.tick()?;
-            let next = bucket_next[v];
+            let next = idom[v as usize];
             let u = eval(
                 v,
                 &mut ancestor,
@@ -475,14 +483,18 @@ fn dominators(
                 &mut compression_stack,
                 control,
             )?;
-            idom[v] = if semi[u] < semi[v] { u } else { parent[w] };
+            idom[v as usize] = if semi[u as usize] < semi[v as usize] {
+                u
+            } else {
+                parent[w]
+            };
             v = next;
         }
     }
     for w in 2..length {
         control.tick()?;
         if idom[w] != semi[w] {
-            idom[w] = idom[idom[w]];
+            idom[w] = idom[idom[w] as usize];
         }
     }
     Ok(DominatorTree {
@@ -493,32 +505,32 @@ fn dominators(
 }
 
 fn eval(
-    v: usize,
-    ancestor: &mut [usize],
-    label: &mut [usize],
-    semi: &[usize],
-    stack: &mut Vec<usize>,
+    v: u32,
+    ancestor: &mut [u32],
+    label: &mut [u32],
+    semi: &[u32],
+    stack: &mut Vec<u32>,
     control: &mut Control<'_>,
-) -> Result<usize, AnalysisError> {
-    if ancestor[v] == 0 {
-        return Ok(label[v]);
+) -> Result<u32, AnalysisError> {
+    if ancestor[v as usize] == 0 {
+        return Ok(label[v as usize]);
     }
     stack.clear();
     let mut current = v;
-    while ancestor[ancestor[current]] != 0 {
+    while ancestor[ancestor[current as usize] as usize] != 0 {
         control.tick()?;
         stack.push(current);
-        current = ancestor[current];
+        current = ancestor[current as usize];
     }
     while let Some(current) = stack.pop() {
         control.tick()?;
-        let parent = ancestor[current];
-        if semi[label[parent]] < semi[label[current]] {
-            label[current] = label[parent];
+        let parent = ancestor[current as usize];
+        if semi[label[parent as usize] as usize] < semi[label[current as usize] as usize] {
+            label[current as usize] = label[parent as usize];
         }
-        ancestor[current] = ancestor[parent];
+        ancestor[current as usize] = ancestor[parent as usize];
     }
-    Ok(label[v])
+    Ok(label[v as usize])
 }
 
 fn path_outcome(status: &str, visited_count: usize) -> RootPathResult {

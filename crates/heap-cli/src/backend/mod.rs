@@ -54,11 +54,12 @@ impl Database {
         workers: usize,
         cancelled: &(dyn Fn() -> bool + Sync),
     ) -> Result<Self> {
-        let dump = heap_parser::compact::scan_native_window_with_control(
+        let dump = heap_parser::compact::scan_for_writer(
             source,
             0,
             std::fs::metadata(source)?.len(),
             workers,
+            path.parent().unwrap_or(Path::new(".")),
             cancelled,
         )?;
         Self::create_from_dump(path, source, sha, dump, cancelled)
@@ -68,10 +69,10 @@ impl Database {
         path: &Path,
         source: &Path,
         sha: &str,
-        dump: heap_model::compact::CompactDump,
+        dump: heap_parser::compact::spill::NativeDump,
         cancelled: &dyn Fn() -> bool,
     ) -> Result<Self> {
-        Ok(Self(SnapshotFile::create(
+        Ok(Self(SnapshotFile::create_native(
             path, source, sha, dump, cancelled,
         )?))
     }
@@ -91,14 +92,15 @@ impl Database {
         workers: usize,
         cancelled: &(dyn Fn() -> bool + Sync),
     ) -> Result<Self> {
-        let dump = heap_parser::compact::scan_native_window_with_control(
+        let dump = heap_parser::compact::scan_for_writer(
             builder.raw_path(),
             builder.raw_offset(),
             builder.source_size(),
             workers,
+            builder.raw_path().parent().unwrap_or(Path::new(".")),
             cancelled,
         )?;
-        Ok(Self(builder.finish(dump, cancelled)?))
+        Ok(Self(builder.finish_native(dump, cancelled)?))
     }
 
     pub fn metadata(&self) -> Result<Metadata> {

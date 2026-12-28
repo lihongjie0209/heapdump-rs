@@ -259,7 +259,7 @@ fn prepare_fresh_import(
     source: &Path,
     cancelled: &AtomicBool,
     workers: usize,
-) -> Result<(String, u64, heap_model::compact::CompactDump)> {
+) -> Result<(String, u64, heap_parser::compact::spill::NativeDump)> {
     // Overlapping readers must not accept a file modified/replaced between
     // their opens, even if the hash reader only sees its later contents.
     let stamp = source_stamp(source)?;
@@ -267,11 +267,12 @@ fn prepare_fresh_import(
         let hashing = std::thread::Builder::new()
             .name("heap-source-hash".into())
             .spawn_scoped(scope, || hash_source(source, cancelled))?;
-        let dump = heap_parser::compact::scan_native_window_with_control(
+        let dump = heap_parser::compact::scan_for_writer(
             source,
             0,
             stamp.len,
             workers,
+            &std::env::temp_dir(),
             &|| cancelled.load(Ordering::Relaxed),
         );
         // Join even after a parse error. Hash/cancellation errors retain their

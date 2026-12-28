@@ -9,7 +9,7 @@ struct View<'a> {
 }
 impl GraphAccess for View<'_> {
     fn len(&self) -> usize {
-        self.graph.addresses.len()
+        self.graph.shallow_sizes.len()
     }
     fn root(&self, node: usize) -> bool {
         self.roots[node]
@@ -41,12 +41,20 @@ fn validate<'a>(
     graph: &'a DenseGraph,
     control: &mut Control<'_>,
 ) -> Result<View<'a>, AnalysisError> {
-    let n = graph.addresses.len();
+    if graph.shallow_sizes.len() != graph.addresses.len() {
+        return Err(AnalysisError::InvalidGraph(
+            "object count or shallow-size length".into(),
+        ));
+    }
+    validate_columns(graph, control)
+}
+fn validate_columns<'a>(
+    graph: &'a DenseGraph,
+    control: &mut Control<'_>,
+) -> Result<View<'a>, AnalysisError> {
+    let n = graph.shallow_sizes.len();
     let bad = |message: &str| AnalysisError::InvalidGraph(message.into());
-    if n > u32::MAX as usize
-        || graph.shallow_sizes.len() != n
-        || graph.out_targets.len() != graph.in_sources.len()
-    {
+    if n > u32::MAX as usize || graph.out_targets.len() != graph.in_sources.len() {
         return Err(bad("object count or shallow-size length"));
     }
     for (offsets, edges) in [
@@ -91,41 +99,67 @@ pub fn analyze_dense(
 ) -> Result<DenseAnalysis, AnalysisError> {
     let mut control = Control::new(cancelled)?;
     let view = validate(graph, &mut control)?;
-    let tree = dominators(&view, &mut control)?;
+    let rows = compute(view, &mut control)?;
+    let n = graph.addresses.len();
+    let mut result = DenseAnalysis {
+        immediate_dominators: Vec::with_capacity(n),
+        retained_sizes: Vec::with_capacity(n),
+        reachable: Vec::with_capacity(n),
+        warnings: vec![],
+    };
+    for (parent, retained) in rows {
+        control.tick()?;
+        result.immediate_dominators.push(parent);
+        result.reachable.push(retained.is_some());
+        result.retained_sizes.push(retained);
+    }
+    control.finish()?;
+    Ok(result)
+}
+
+/// Dense ID and retained bytes, in vertex order. An unreachable vertex has
+/// no retained value, while a reachable zero-size object has Some(0).
+pub type AnalysisRow = (Option<u32>, Option<u64>);
+
+/// Analyze import columns after the writer releases the address dictionary.
+/// The caller checks cancellation while draining the returned rows.
+pub fn import_rows(
+    graph: DenseGraph,
+    cancelled: &dyn Fn() -> bool,
+) -> Result<impl ExactSizeIterator<Item = AnalysisRow>, AnalysisError> {
+    let mut control = Control::new(cancelled)?;
+    let view = validate_columns(&graph, &mut control)?;
+    compute(view, &mut control)
+}
+
+fn compute(
+    view: View<'_>,
+    control: &mut Control<'_>,
+) -> Result<impl ExactSizeIterator<Item = AnalysisRow> + use<>, AnalysisError> {
+    let tree = dominators(&view, control)?;
     let mut sums = vec![0u64; tree.vertex.len()];
     for (number, &vertex) in tree.vertex.iter().enumerate().skip(2) {
         control.tick()?;
-        sums[number] = graph.shallow_sizes[vertex];
+        sums[number] = view.graph.shallow_sizes[vertex as usize];
     }
     for number in (2..tree.vertex.len()).rev() {
         control.tick()?;
-        let parent = tree.idom[number];
+        let parent = tree.idom[number] as usize;
         sums[parent] = sums[parent]
             .checked_add(sums[number])
             .ok_or(AnalysisError::SizeOverflow("retained size"))?;
     }
-    let n = graph.addresses.len();
-    let mut result = DenseAnalysis {
-        immediate_dominators: vec![None; n],
-        retained_sizes: vec![None; n],
-        reachable: vec![false; n],
-        warnings: vec![],
-    };
-    for vertex in 0..n {
-        control.tick()?;
-        let number = tree.number[vertex];
-        if number == 0 {
-            continue;
-        }
-        result.reachable[vertex] = true;
-        result.retained_sizes[vertex] = Some(sums[number]);
-        let parent = tree.idom[number];
-        if parent > 1 {
-            result.immediate_dominators[vertex] = Some(tree.vertex[parent] as u32);
-        }
-    }
     control.finish()?;
-    Ok(result)
+    Ok(tree.number.into_iter().take(view.len()).map(move |number| {
+        if number == 0 {
+            return (None, None);
+        }
+        let parent = tree.idom[number as usize] as usize;
+        (
+            (parent > 1).then(|| tree.vertex[parent]),
+            Some(sums[number as usize]),
+        )
+    }))
 }
 fn outcome(status: &str, visited: usize) -> DenseRootPath {
     DenseRootPath {

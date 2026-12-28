@@ -2322,3 +2322,115 @@ fn parallel_reference_dense_batches_preserve_edges_across_edge_budget() {
             .unwrap();
     assert_compact_equal(actual, &expected);
 }
+
+#[test]
+fn external_runs_match_resident_order_for_segmented_and_parallel_snapshots() {
+    use heap_parser::compact::{
+        scan_file_for_native_storage_with_control, scan_for_writer_with_limit,
+    };
+    let dir = tempfile::tempdir().unwrap();
+    for width in [4, 8] {
+        let fixture = parallel_fixture(width, 130, &[]);
+        let file = fixture.write();
+        let expected = scan_file_for_native_storage_with_control(file.path(), &|| false).unwrap();
+        for workers in [1, 4] {
+            let mut dump = scan_for_writer_with_limit(
+                file.path(),
+                0,
+                fixture.data.len() as u64,
+                workers,
+                dir.path(),
+                4,
+                &|| false,
+            )
+            .unwrap();
+            assert_eq!(dump.snapshots.len(), 2);
+            for (s, r) in dump.snapshots.iter_mut().zip(&expected.snapshots) {
+                assert!(s.objects.is_spilled() && s.edges.is_spilled());
+                for _ in 0..2 {
+                    assert_eq!(
+                        s.objects
+                            .iter()
+                            .unwrap()
+                            .collect::<Result<Vec<_>, _>>()
+                            .unwrap(),
+                        r.objects
+                    );
+                    assert_eq!(
+                        s.edges
+                            .iter()
+                            .unwrap()
+                            .collect::<Result<Vec<_>, _>>()
+                            .unwrap(),
+                        r.edges
+                    );
+                }
+                assert_eq!(s.deferred_reference_warning, r.deferred_reference_warning);
+                assert_eq!(
+                    serde_json::to_value(&s.metadata).unwrap(),
+                    serde_json::to_value(&r.metadata).unwrap()
+                );
+            }
+        }
+    }
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
+}
+
+#[test]
+fn spilled_runs_detect_cross_run_duplicates_and_scratch_failures() {
+    use heap_parser::compact::scan_for_writer_with_limit;
+    let mut f = Fixture::new(8);
+    let mut heap = vec![];
+    for id in [u64::MAX, 4, 3, 2, 1, u64::MAX] {
+        heap.extend(f.primitive_array(id, 8, 1, &[42]));
+    }
+    f.record(0x0c, &heap);
+    let file = f.write();
+    let dir = tempfile::tempdir().unwrap();
+    let run = |scratch: &std::path::Path| {
+        scan_for_writer_with_limit(file.path(), 0, f.data.len() as u64, 1, scratch, 2, &|| {
+            false
+        })
+    };
+    assert!(
+        run(dir.path())
+            .err()
+            .unwrap()
+            .to_string()
+            .contains("duplicate object identifier")
+    );
+    assert!(matches!(run(file.path()), Err(ParseError::Io(_))));
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
+}
+
+#[test]
+fn cancellation_inside_parallel_spill_discards_private_runs() {
+    let dir = tempfile::tempdir().unwrap();
+    let fixture = parallel_fixture(8, 300, &[]);
+    let file = fixture.write();
+    let coordinator = std::thread::current().id();
+    let result = heap_parser::compact::scan_for_writer_with_limit(
+        file.path(),
+        0,
+        fixture.data.len() as u64,
+        2,
+        dir.path(),
+        4,
+        &|| std::thread::current().id() != coordinator,
+    );
+    assert!(matches!(result, Err(ParseError::Cancelled)));
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
+}
+
+#[test]
+fn reading_a_spill_column_seals_it_even_on_partial_iteration() {
+    use heap_parser::compact::spill::Column;
+    let dir = tempfile::tempdir().unwrap();
+    let mut column = Column::new(Some(dir.path()), 1);
+    for n in 0..50000u64 {
+        column.push(n).unwrap();
+    }
+    assert_eq!(column.iter().unwrap().next().unwrap().unwrap(), 0);
+    assert!(column.push(12).is_err());
+    assert!(column.iter().unwrap().map(Result::unwrap).eq(0..50000));
+}
