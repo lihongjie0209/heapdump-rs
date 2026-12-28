@@ -143,7 +143,7 @@ fn project<const RECORD_ORIGINS: bool>(
 ) -> Result<Projection> {
     let dense = resolve(parent, index, cancel)?;
     let roots = roots.iter().map(|&r| index[r as usize]).collect::<Vec<_>>();
-    let mut compact = Column::new(Some(dir), 1 << 16);
+    let mut compact = Column::packed(Some(dir), 1 << 16);
     let mut origins = Column::new(Some(dir), 1 << 16);
     // Common class edges collapse to the same pair. Eviction can only
     // emit a duplicate, never lose an edge.

@@ -12,6 +12,10 @@ use std::{
     path::PathBuf,
 };
 
+mod blocks;
+pub use blocks::SpillWords;
+use blocks::{Codec, ROWS};
+
 type ScratchWriter = BufWriter<FrameEncoder<File>>;
 
 /// Sequential import column. Appending stops before the first read.
@@ -20,6 +24,7 @@ pub struct Column<T> {
     dir: Option<PathBuf>,
     limit: usize,
     writer: Option<Box<ScratchWriter>>,
+    codec: Option<Codec<T>>,
     file: Option<File>,
     count: usize,
     sealed: bool,
@@ -45,6 +50,7 @@ impl<T: Copy + Serialize + DeserializeOwned> Column<T> {
             dir: dir.map(Path::to_owned),
             limit,
             writer: None,
+            codec: None,
             file: None,
             count: 0,
             sealed: false,
@@ -71,10 +77,18 @@ impl<T: Copy + Serialize + DeserializeOwned> Column<T> {
                 64 * 1024,
                 FrameEncoder::with_frame_info(frame, tempfile::tempfile_in(dir)?),
             ));
-            for item in &self.memory {
-                encode(&mut file, item)?;
+            if let Some(codec) = &self.codec {
+                let mut chunks = self.memory.chunks_exact(ROWS);
+                for items in &mut chunks {
+                    (codec.write)(&mut file, items)?;
+                }
+                self.memory = chunks.remainder().to_vec();
+            } else {
+                for item in &self.memory {
+                    encode(&mut file, item)?;
+                }
+                self.memory = Vec::new();
             }
-            self.memory = Vec::new();
             self.writer = Some(file);
         }
         Ok(())
@@ -89,7 +103,15 @@ impl<T: Copy + Serialize + DeserializeOwned> Column<T> {
             self.spill()?;
         }
         if let Some(file) = &mut self.writer {
-            encode(file, &item)?;
+            if let Some(codec) = &self.codec {
+                self.memory.push(item);
+                if self.memory.len() == ROWS {
+                    (codec.write)(file, &self.memory)?;
+                    self.memory.clear();
+                }
+            } else {
+                encode(file, &item)?;
+            }
         } else {
             self.memory.push(item);
         }
@@ -107,7 +129,13 @@ impl<T: Copy + Serialize + DeserializeOwned> Column<T> {
     }
     fn seal(&mut self) -> io::Result<()> {
         self.sealed = true;
-        if let Some(writer) = self.writer.take() {
+        if let Some(mut writer) = self.writer.take() {
+            if let Some(codec) = &self.codec
+                && !self.memory.is_empty()
+            {
+                (codec.write)(&mut writer, &self.memory)?;
+            }
+            self.memory = Vec::new();
             let encoder = writer.into_inner().map_err(|e| e.into_error())?;
             self.file = Some(encoder.finish().map_err(io::Error::other)?);
         }
@@ -120,7 +148,12 @@ impl<T: Copy + Serialize + DeserializeOwned> Column<T> {
             .as_deref_mut()
             .map(SortedRuns::iter)
             .transpose()?;
-        let mut direct = Self::direct_iter(&self.memory, &mut self.file, self.count)?;
+        let mut direct = Self::direct_iter(
+            &self.memory,
+            &mut self.file,
+            self.count,
+            self.codec.as_ref(),
+        )?;
         Ok(std::iter::from_fn(move || match &mut merged {
             Some(items) => items.next().map(|item| {
                 item.map_err(|error| match error {
@@ -135,6 +168,7 @@ impl<T: Copy + Serialize + DeserializeOwned> Column<T> {
         memory: &'a [T],
         file: &'a mut Option<File>,
         count: usize,
+        codec: Option<&'a Codec<T>>,
     ) -> io::Result<impl Iterator<Item = io::Result<T>> + 'a> {
         let mut reader = if let Some(file) = file {
             file.rewind()?;
@@ -145,9 +179,20 @@ impl<T: Copy + Serialize + DeserializeOwned> Column<T> {
         } else {
             None
         };
-        Ok((0..count).map(move |i| match &mut reader {
-            Some(input) => bincode::deserialize_from(input).map_err(io::Error::other),
-            None => memory
+        let mut block = Vec::new();
+        Ok((0..count).map(move |i| match (&mut reader, codec) {
+            (Some(input), Some(codec)) => {
+                if i.is_multiple_of(ROWS) {
+                    block.clear();
+                    (codec.read)(input, &mut block, ROWS.min(count - i))?;
+                }
+                block
+                    .get(i % ROWS)
+                    .copied()
+                    .ok_or_else(|| io::Error::other("incomplete scratch block"))
+            }
+            (Some(input), None) => bincode::deserialize_from(input).map_err(io::Error::other),
+            (None, _) => memory
                 .get(i)
                 .copied()
                 .ok_or_else(|| io::Error::other("incomplete import column")),
@@ -223,7 +268,8 @@ impl<T: Copy + Serialize + DeserializeOwned> SortedRuns<T> {
         let mut heads = Vec::with_capacity(self.runs.len());
         let mut heap = BinaryHeap::with_capacity(self.runs.len());
         for (index, run) in self.runs.iter_mut().enumerate() {
-            let mut input = Column::direct_iter(&run.memory, &mut run.file, run.count)?;
+            let mut input =
+                Column::direct_iter(&run.memory, &mut run.file, run.count, run.codec.as_ref())?;
             let head = input
                 .next()
                 .ok_or_else(|| io::Error::other("empty sort run"))??;
@@ -283,7 +329,7 @@ fn sorted_runs(runs: Vec<Objects>) -> SortedRuns<ImportObjectFact> {
 }
 
 fn merge(runs: Vec<Objects>, dir: &Path, cancel: &dyn Fn() -> bool) -> Result<Objects, ParseError> {
-    let mut output = Column::new(Some(dir), 0);
+    let mut output = Objects::packed(Some(dir), 0);
     for item in sorted_runs(runs).iter()? {
         if output.len().is_multiple_of(4096) {
             check_cancel(cancel)?;
@@ -337,7 +383,7 @@ fn spill_batch(
             start = i;
         }
     }
-    let mut output = Column::new(Some(dir), 0);
+    let mut output = Objects::packed(Some(dir), 0);
     if !batch.is_empty() {
         runs.push(Reverse((batch[start].address, start, batch.len())));
         let mut previous = None;

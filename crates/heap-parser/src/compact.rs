@@ -57,8 +57,8 @@ impl RawSnapshot {
         Self {
             metadata: BTreeMap::new(),
             roots: Vec::new(),
-            objects: Column::new(scratch, limit),
-            edges: Column::new(scratch, limit),
+            objects: Column::packed(scratch, limit),
+            edges: Column::packed(scratch, limit),
         }
     }
 }

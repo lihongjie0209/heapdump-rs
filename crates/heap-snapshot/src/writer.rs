@@ -316,6 +316,31 @@ struct MappedEdge {
     target: u32,
     strength: EdgeStrength,
 }
+impl heap_parser::compact::spill::SpillWords<2> for MappedEdge {
+    fn words(self) -> [u64; 2] {
+        [
+            u64::from(self.source),
+            u64::from(self.target) | (u64::from(self.strength == EdgeStrength::Weak) << 32),
+        ]
+    }
+    fn from_words([source, target]: [u64; 2]) -> std::io::Result<Self> {
+        if source > u64::from(u32::MAX) || target >> 33 != 0 {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "invalid mapped edge",
+            ));
+        }
+        Ok(Self {
+            source: source as u32,
+            target: target as u32,
+            strength: if target >> 32 == 0 {
+                EdgeStrength::Strong
+            } else {
+                EdgeStrength::Weak
+            },
+        })
+    }
+}
 mod rank;
 const UNKNOWN: u32 = u32::MAX;
 const BUILD_STEP: usize = 4096;
@@ -477,7 +502,7 @@ fn write_snapshot(
     drop(class_lookup);
     let ids = ranks.finish(cancel)?;
     let mut edge_blocks = Encoder::new(file.stream_position()?);
-    let mut mapped = Column::new(temporary.parent(), 1 << 22);
+    let mut mapped = Column::packed(temporary.parent(), 1 << 22);
     let mut runs = adjacency::Runs::new(n, edges.len());
     let mut dangling = 0u64;
     let mut missing_targets = 0usize;
