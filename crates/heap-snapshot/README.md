@@ -1,4 +1,4 @@
-# Native snapshot container, V3
+# Native snapshot container, V4
 
 This crate implements immutable heap indexes in Rust. It does not contain a SQL
 engine and does not copy MAT implementation code. A container embeds the complete
@@ -9,7 +9,7 @@ an address-sorted object section, scoped to one snapshot. Unknown Java class
 identity is `None`, independently of the object's physical record kind.
 
 The file has a checked 64-byte versioned header, embedded HPROF, independently compressed
-object/edge sections, per-class dense-ID membership and two reference CSR indexes of edge ordinals, persisted strong-policy
+object/edge sections, per-class dense-ID membership and two adaptive reference indexes of edge ordinals, persisted strong-policy
 analysis, a JSON directory and a completion footer. The directory has a SHA-256
 checksum. Section sizes, bounds and overlap are checked on open. Payload readers
 are bounded to the embedded source section. Index records are validated on access;
@@ -17,8 +17,10 @@ opening does not scan or checksum all object/edge/HPROF bytes.
 
 Each LZ4 block contains up to 512 records, protected by an offset-seeded
 xxHash64 checksum. Decoded objects occupy 64 bytes and edges 32 bytes.
-Both CSR directions use four-byte offsets and ordinals when the edge count
-fits u32, otherwise eight bytes. Analysis occupies 16 bytes per object.
+Grouped forward edges use a start ordinal and a run boundary bitmap.
+Incoming edges can use inline singleton ordinals and tagged list pointers.
+Each direction can independently fall back to CSR with four-byte offsets
+and ordinals if the edge count fits u32, otherwise eight bytes. Analysis occupies 16 bytes per object.
 Class membership adds 4 bytes per object with a known class address,
 plus a small per-class directory. Raw edge addresses deliberately preserve dangling references. Parallel
 edges, reference origins, strength and input order within adjacency are retained.
@@ -35,7 +37,7 @@ pages (512 KiB) plus 32 decoded blocks (up to 1 MiB) per file. Public record pag
 larger requests fail explicitly. Payload prefetch is capped to 16 KiB and the
 current object's payload end, avoiding the scanner's 1-MiB buffer fetching
 unrelated object records for each small field query. Graph/analysis methods return full dense arrays
-and therefore allocate memory proportional to the requested graph. All-policy reference pagination seeks directly into the CSR body in O(page size).
+and therefore allocate memory proportional to the requested graph. Grouped forward pagination scans the boundary bitmap to find the end of a run.
 Strong-only reference pagination currently scans preceding adjacency entries to
 count policy-filtered offsets. There is no unbounded decoded-object cache.
 
@@ -43,11 +45,12 @@ The final external merge streams sorted objects into the block encoder.
 An import-only address index selects a bitmap with rank prefixes or sorted
 16-bit offsets per 64 KiB page. The same pass collects class ordinals and
 shallow sizes. Reference ordinals retain input order in both CSR directions.
-Staged strong analysis contracts eligible primitive arrays with a unique
-owner and restores their individual dominator rows. The raw graph remains
-available for queries. See [V3 format](../../docs/NATIVE_FORMAT.md).
+Staged strong analysis contracts unique-predecessor forests, restores DFS
+witness paths to reachable joins and accumulates retained sizes over the
+reconstructed tree. The raw graph remains
+available for queries. See [V4 format](../../docs/NATIVE_FORMAT.md).
 
-The container uses `RHEAP003` and schema 3. Older versions require their
+The container uses `RHEAP004` and schema 4. Older versions require their
 original reader or a fresh import of the HPROF to a new destination.
 The JSON directory is limited to 256 MiB.
 Object capacity is below u32::MAX. Files are never modified after publication.
@@ -77,7 +80,7 @@ The writer reuses the existing mapped target result across all raw edges,
 including weak/parallel references, preserves the checked parser's exact warning
 text/order and validates the insertion position. Missing sources alone do not
 count as missing targets. Default checked imports and deferred imports with the
-same diagnostic produce identical V3 bytes.
+same diagnostic produce identical V4 bytes.
 
 `object_handle(id)` returns an opaque file/snapshot-bound `ObjectHandle` with one
 validated `ObjectFact`. `fact()` borrows immutable metadata and `field_values()`

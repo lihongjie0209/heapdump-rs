@@ -3,6 +3,7 @@
 二进制名 heapdump。当前使用Rust原生单文件快照；不兼容旧实验数据库。功能验证与限制见VALIDATION.md。
 
 ```sh
+heapdump preview app.hprof --limit 20
 heapdump import app.hprof --name prod-20261212
 heapdump list
 heapdump info prod-20261212
@@ -25,15 +26,17 @@ heapdump register ./app.heap --name restored
 heapdump remove restored
 ```
 
+开发版的 `preview` 直接扫描原始 HPROF，可选 `--snapshot`、`--search`、`--limit`、`--offset`。输出沿用 `histogram` 的类名、加载器、计数和浅大小估值。它不会创建快照或登记目录。每次预览都重新扫描，反复查询建议完整导入。预览跳过字段值、重复普通对象 ID、引用目标与未选择快照的堆记录检查，不能代替完整导入校验。请使用已经写完且不会变化的文件。
+
 全局 --catalog-dir PATH 覆盖默认 `$XDG_DATA_HOME/heapdump` 或 `$HOME/.local/share/heapdump`，--format table/json，--quiet。查询接受 dump ID/唯一名称或数据库路径；不依赖当前工作目录。--snapshot N（从0开始，默认0），多 snapshot 必须在结果元数据明确显示所选值。--include-weak 选择包含非强引用的图策略；从已存索引重算，不触发原始 dump 再解析。
 
 import --output PATH 可指定 DB 路径；默认 catalog-dir/dumps/<UUID>.heap。对相同内容 SHA-256 已完成且版本有效的导入复用 DB，返回 reused=true；hash 文件扫描不是格式解析。--force 创建新临时数据库成功后替换目标，不先删除旧结果。--name 必须唯一，不用有歧义的名称静默选择。register 验证格式和版本并登记已有 DB；list 标明缺失 DB。remove 默认只取消登记，--delete-database 才删除该 DB，任何情况都不删除原始 dump。
 
 默认导入流程（v0.1.0之后的源码版本）：在复制原始数据到私有临时容器时流式计算SHA-256，再解析该受控副本，避免新内容先完整哈希、随后再完整复制。已有同大小候选需要先验证SHA才能安全复用，未命中时仍可能额外扫描一次。无需额外参数即可启用；`--copy-first` 保留为显式选择默认流程。实验选项 `--parallel-import` 改用原有哈希优先流程，并与显式 `--copy-first` 互斥。
 
-大文件导入自动分块。每个快照的对象列和引用列分别超过 1,048,576 条时转入带块校验的 LZ4 压缩临时文件，对象按地址归并。最后一轮归并直接写入 V3 快照。对象和引用使用独立 LZ4 块。旧版快照请保留并使用原版本打开，或将原始 HPROF 重新导入到新路径。默认流程使用输出目录所在磁盘。实验选项 `--parallel-import` 在并行哈希和解析时还会使用系统临时目录，可用 `TMPDIR` 在 Linux 上指定该位置。归并过程中多份中间数据可能同时存在，请为临时文件和最终快照预留空间。成功、取消和正常报错退出时自动释放临时文件。索引和支配树仍需要随对象数和引用数增长的内存。
+大文件导入自动分块。每个快照的对象列和引用列分别超过 1,048,576 条时转入带块校验的 LZ4 压缩临时文件，对象按地址归并。最后一轮归并直接写入 V4 快照。对象和引用使用独立 LZ4 块。旧版快照请保留并使用原版本打开，或将原始 HPROF 重新导入到新路径。默认流程使用输出目录所在磁盘。实验选项 `--parallel-import` 在并行哈希和解析时还会使用系统临时目录，可用 `TMPDIR` 在 Linux 上指定该位置。归并过程中多份中间数据可能同时存在，请为临时文件和最终快照预留空间。成功、取消和正常报错退出时自动释放临时文件。索引和支配树仍需要随对象数和引用数增长的内存。
 
-`--parse-threads N` 接受1–32，默认1，可与上述任一导入方式组合。例如 `heapdump import app.hprof --copy-first --parse-threads 2`。记录边界、类元数据和继承布局先串行处理，再以有界批次并行解码实例字段及引用；结果保持原始顺序。单个排序分块达到100万条且N>1时，随后使用受同一线程预算限制的Rayon并行地址排序；单线程和小表使用原地MSD。Rayon排序前后检查取消，排序本身结束后才返回取消，且不会发布取消后的结果。它不代表整个导入流水线均已并行，也不保证线程越多越快。默认值需经真实数据测量后再考虑调整。此前接入测量固定在同核的两个超线程；新增8物理核环境下的1/2/4/8线程验证，本次4线程解析中位数最快。具体环境与限制见 [线程扩展验证](../tools/validation/import-parallel/SCALING_RESULTS.md)，不据此自动调整默认值。
+`--parse-threads N` 接受1–32，默认1，可与上述任一导入方式组合。例如 `heapdump import app.hprof --copy-first --parse-threads 2`。记录边界、类元数据和继承布局先串行处理，再以有界批次并行解码实例字段及引用；结果保持原始顺序。溢写批次优先合并已有升序段。需要完整排序的分块达到100万条且N>1时，随后使用受同一线程预算限制的Rayon并行地址排序；单线程和小表使用原地MSD。Rayon排序前后检查取消，排序本身结束后才返回取消，且不会发布取消后的结果。它不代表整个导入流水线均已并行，也不保证线程越多越快。默认值需经真实数据测量后再考虑调整。此前接入测量固定在同核的两个超线程；新增8物理核环境下的1/2/4/8线程验证，本次4线程解析中位数最快。具体环境与限制见 [线程扩展验证](../tools/validation/import-parallel/SCALING_RESULTS.md)，不据此自动调整默认值。
 
 catalog.json 使用原子写和进程锁，记录 dump_id、name、database_path、source_name、source_sha256、source_size、created_at。多个进程写目录不能丢条目。数据库内部保存元数据、所有 snapshots、对象/类/字段/边/roots/线程以及 primitive payload 和派生结果；关闭后查询无需源文件。临时/lock 文件不算另一个 dump DB，但完成关闭后交付数据必须汇聚在单个数据库文件内。
 
