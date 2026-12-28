@@ -15,6 +15,8 @@ use heap_model::{
     StackFrame,
 };
 
+mod histogram;
+pub use histogram::preview_histogram;
 pub mod spill;
 use crate::reader::Reader;
 use crate::window::SourceWindow;
@@ -556,6 +558,33 @@ fn scan_class<R: Read + Seek>(
     output: &mut RawSnapshot,
     offset: u64,
 ) -> Result<(), ParseError> {
+    let (address, class) = read_class(source, header, offset)?;
+    if address == 0 || output.metadata.contains_key(&address) {
+        return Err(invalid(offset, "null or duplicate class identifier"));
+    }
+    output.objects.push(
+        ObjectFact {
+            address,
+            class_address: None,
+            record_offset: offset,
+            payload_offset: offset,
+            payload_len: source.pos() - offset,
+            array_len: None,
+            kind: ObjectKind::Class,
+            primitive_type: None,
+            shallow_size: 0,
+        }
+        .into(),
+    )?;
+    output.metadata.insert(address, class);
+    Ok(())
+}
+
+fn read_class<R: Read + Seek>(
+    source: &mut Reader<R>,
+    header: &Header,
+    offset: u64,
+) -> Result<(u64, RawClass), ParseError> {
     let address = source.id(header.id_size)?;
     source.u32()?;
     let super_address = source.id(header.id_size)?;
@@ -600,24 +629,7 @@ fn scan_class<R: Read + Seek>(
         type_name(tag)?;
         fields.push((name, tag));
     }
-    if address == 0 || output.metadata.contains_key(&address) {
-        return Err(invalid(offset, "null or duplicate class identifier"));
-    }
-    output.objects.push(
-        ObjectFact {
-            address,
-            class_address: None,
-            record_offset: offset,
-            payload_offset: offset,
-            payload_len: source.pos() - offset,
-            array_len: None,
-            kind: ObjectKind::Class,
-            primitive_type: None,
-            shallow_size: 0,
-        }
-        .into(),
-    )?;
-    output.metadata.insert(
+    Ok((
         address,
         RawClass {
             offset,
@@ -628,8 +640,19 @@ fn scan_class<R: Read + Seek>(
             statics,
             references,
         },
-    );
-    Ok(())
+    ))
+}
+
+fn class_shallow_size(class: &RawClass) -> Result<u64, ParseError> {
+    let size = class.statics.iter().try_fold(0u64, |n, (_, value)| {
+        n.checked_add(if value.type_name == "object" {
+            4
+        } else {
+            type_name_width(&value.type_name)?
+        })
+        .ok_or_else(|| invalid(class.offset, "class size overflow"))
+    })?;
+    align(size, 8)
 }
 
 fn resolve_symbol<R: Read + Seek>(
@@ -947,15 +970,7 @@ fn resolve_objects<R: Read + Seek>(
             ObjectKind::Class => {
                 object.set_class_address(context.class_meta);
                 let class = &context.classes[&object.address];
-                let size = class.statics.iter().try_fold(0u64, |n, (_, value)| {
-                    n.checked_add(if value.type_name == "object" {
-                        4
-                    } else {
-                        type_name_width(&value.type_name)?
-                    })
-                    .ok_or_else(|| invalid(class.offset, "class size overflow"))
-                })?;
-                object.shallow_size = align(size, 8)?;
+                object.shallow_size = class_shallow_size(class)?;
             }
             ObjectKind::Instance => {
                 let class = object
