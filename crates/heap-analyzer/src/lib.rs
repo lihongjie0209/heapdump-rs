@@ -12,12 +12,17 @@ use thiserror::Error;
 
 /// Compact dense graph analysis without object materialization.
 pub mod dense;
+/// Staged CSR traversal and reverse-order dominator input for native imports.
+pub mod streaming;
 
 pub use dense::{analyze_dense, shortest_dense_root_path};
 
 /// A failure to construct or analyze the supplied graph.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum AnalysisError {
+    /// A temporary import column could not be read.
+    #[error("analysis scratch read: {0}")]
+    Scratch(String),
     /// The caller requested cooperative cancellation.
     #[error("analysis cancelled")]
     Cancelled,
@@ -434,10 +439,34 @@ fn dominators(
         }
     }
     drop(stack);
-    let length = vertex.len();
+    parent.truncate(vertex.len());
+    let idom = solve(parent, control, |w, position| {
+        let dense = vertex[w] as usize;
+        let degree = graph.degree(dense, true);
+        if position < degree {
+            Ok(Some(number[graph.edge(dense, position, true)]))
+        } else {
+            Ok((position == degree && graph.root(dense)).then_some(1))
+        }
+    })?;
+    Ok(DominatorTree {
+        vertex,
+        number,
+        idom,
+    })
+}
+
+// A predecessor is a DFS number. None marks the end of a row. The virtual
+// root is predecessor 1, even when a GC root was discovered through another root.
+fn solve(
+    mut parent: Vec<u32>,
+    control: &mut Control<'_>,
+    mut next: impl FnMut(usize, usize) -> Result<Option<u32>, AnalysisError>,
+) -> Result<Vec<u32>, AnalysisError> {
+    let length = parent.len();
     let mut semi: Vec<u32> = (0..length).map(|i| i as u32).collect();
     let mut label = semi.clone();
-    let mut ancestor = vec![0_u32; length];
+
     let mut idom = vec![0_u32; length];
     // Intrusive bucket lists avoid a Vec allocation/header per vertex.
     let mut bucket_head = vec![0_u32; length];
@@ -446,20 +475,22 @@ fn dominators(
     let mut compression_stack = Vec::new();
     for w in (2..length).rev() {
         control.tick()?;
-        let dense = vertex[w] as usize;
-        if graph.root(dense) {
-            semi[w] = 1;
-        }
-        for position in 0..graph.degree(dense, true) {
-            let predecessor = graph.edge(dense, position, true);
+        let mut position = 0;
+        while let Some(predecessor) = next(w, position)? {
             control.tick()?;
-            let predecessor = number[predecessor];
+            position += 1;
             if predecessor == 0 {
                 continue;
             }
+            if predecessor as usize >= length {
+                return Err(AnalysisError::InvalidGraph(
+                    "invalid DFS predecessor".into(),
+                ));
+            }
             let u = eval(
                 predecessor,
-                &mut ancestor,
+                &mut parent,
+                w as u32,
                 &mut label,
                 &semi,
                 &mut compression_stack,
@@ -469,15 +500,16 @@ fn dominators(
         }
         idom[w] = bucket_head[semi[w] as usize];
         bucket_head[semi[w] as usize] = w as u32;
-        ancestor[w] = parent[w];
-        let mut v = bucket_head[parent[w] as usize];
-        bucket_head[parent[w] as usize] = 0;
+        let tree_parent = parent[w];
+        let mut v = bucket_head[tree_parent as usize];
+        bucket_head[tree_parent as usize] = 0;
         while v != 0 {
             control.tick()?;
             let next = idom[v as usize];
             let u = eval(
                 v,
-                &mut ancestor,
+                &mut parent,
+                w as u32 - 1,
                 &mut label,
                 &semi,
                 &mut compression_stack,
@@ -486,7 +518,7 @@ fn dominators(
             idom[v as usize] = if semi[u as usize] < semi[v as usize] {
                 u
             } else {
-                parent[w]
+                tree_parent
             };
             v = next;
         }
@@ -497,27 +529,27 @@ fn dominators(
             idom[w] = idom[idom[w] as usize];
         }
     }
-    Ok(DominatorTree {
-        vertex,
-        number,
-        idom,
-    })
+    Ok(idom)
 }
 
 fn eval(
     v: u32,
     ancestor: &mut [u32],
+    unlinked_through: u32,
     label: &mut [u32],
     semi: &[u32],
     stack: &mut Vec<u32>,
     control: &mut Control<'_>,
 ) -> Result<u32, AnalysisError> {
-    if ancestor[v as usize] == 0 {
+    // In reverse DFS order the unlinked prefix still stores DFS parents.
+    // Linking w just moves the boundary left. Compression may only rewrite
+    // the linked suffix, so an extra ancestor column is unnecessary.
+    if v <= unlinked_through {
         return Ok(label[v as usize]);
     }
     stack.clear();
     let mut current = v;
-    while ancestor[ancestor[current as usize] as usize] != 0 {
+    while ancestor[current as usize] > unlinked_through {
         control.tick()?;
         stack.push(current);
         current = ancestor[current as usize];

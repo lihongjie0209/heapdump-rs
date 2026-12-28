@@ -1,3 +1,4 @@
+mod staged_graph;
 use crate::{Result, SnapshotFile, SnapshotFileMetadata, check, format::*, invalid};
 use heap_model::{HistogramRow, compact::*};
 use heap_parser::compact::spill::{Column, NativeDump, NativeSnapshot};
@@ -507,6 +508,7 @@ fn write_snapshot(
     // Do not overlap the two graph columns with object facts/class staging.
     // Flush before opening a separate file description: try_clone shares the
     // OS cursor on Unix and seeking it would invalidate BufWriter's position.
+    let external_objects = objects.is_spilled();
     drop(objects);
     check(cancel)?;
     file.flush()?;
@@ -572,89 +574,98 @@ fn write_snapshot(
     }
     drop(ids);
     drop(std::mem::take(&mut graph.addresses));
-    let mut out_counts = vec![0u64; n + 1];
-    let mut in_counts = vec![0u64; n + 1];
-    for (index, edge) in mapped.iter()?.enumerate() {
-        let edge = edge?;
-        if index % BUILD_STEP == 0 {
-            check(cancel)?;
-        }
-        if edge.source != UNKNOWN {
-            out_counts[edge.source as usize + 1] += 1;
-        }
-        if edge.target != UNKNOWN {
-            in_counts[edge.target as usize + 1] += 1;
-        }
-    }
-    for i in 0..n {
-        if i % BUILD_STEP == 0 {
-            check(cancel)?;
-        }
-        out_counts[i + 1] += out_counts[i];
-        in_counts[i + 1] += in_counts[i];
-    }
-    // Write one direction at a time. Offsets reach disk before becoming
-    // cursors. Edge IDs fit in 32 bits for most inputs, but the on-disk
-    // references always use u64 (including dumps with > 2^32 edges).
-    let out_offsets = write_numbers(file, &out_counts, cancel)?;
-    let out_body = write_edge_body(file, &mut mapped, &mut out_counts, |e| e.source, cancel)?;
-    let in_offsets = write_numbers(file, &in_counts, cancel)?;
-    let in_body = write_edge_body(file, &mut mapped, &mut in_counts, |e| e.target, cancel)?;
-    out_counts.fill(0);
-    in_counts.fill(0);
-    graph.out_offsets = out_counts;
-    graph.in_offsets = in_counts;
-    for (index, edge) in mapped.iter()?.enumerate() {
-        let edge = edge?;
-        if index % BUILD_STEP == 0 {
-            check(cancel)?;
-        }
-        if edge.strength == EdgeStrength::Strong && edge.source != UNKNOWN && edge.target != UNKNOWN
+    let staged = (external_objects || mapped.is_spilled()) && u32::try_from(mapped.len()).is_ok();
+    let mut sizes = Column::new(temporary.parent(), 0);
+    if staged {
+        for (i, size) in std::mem::take(&mut graph.shallow_sizes)
+            .into_iter()
+            .enumerate()
         {
-            graph.out_offsets[edge.source as usize + 1] += 1;
-            graph.in_offsets[edge.target as usize + 1] += 1;
+            if i.is_multiple_of(BUILD_STEP) {
+                check(cancel)?;
+            }
+            sizes.push(size)?;
         }
     }
-    for i in 0..n {
-        if i % BUILD_STEP == 0 {
-            check(cancel)?;
-        }
-        graph.out_offsets[i + 1] += graph.out_offsets[i];
-        graph.in_offsets[i + 1] += graph.in_offsets[i];
-    }
-    let strong =
-        usize::try_from(graph.out_offsets[n]).map_err(|_| invalid("strong CSR too large"))?;
-    graph.out_targets = vec![0; strong];
-    graph.in_sources = vec![0; strong];
-    for (index, edge) in mapped.iter()?.enumerate() {
-        let edge = edge?;
-        if index % BUILD_STEP == 0 {
-            check(cancel)?;
-        }
-        if edge.strength == EdgeStrength::Strong && edge.source != UNKNOWN && edge.target != UNKNOWN
-        {
-            let cursor = &mut graph.out_offsets[edge.source as usize];
-            graph.out_targets[*cursor as usize] = edge.target;
-            *cursor += 1;
-            let cursor = &mut graph.in_offsets[edge.target as usize];
-            graph.in_sources[*cursor as usize] = edge.source;
-            *cursor += 1;
-        }
-    }
-    graph.out_offsets.rotate_right(1);
-    graph.in_offsets.rotate_right(1);
-    graph.out_offsets[0] = 0;
-    graph.in_offsets[0] = 0;
-    drop(mapped);
-    check(cancel)?;
+    let (out_offsets, out_body, in_offsets, in_body) = if u32::try_from(mapped.len()).is_ok() {
+        write_indexes::<u32>(file, &mut mapped, n, cancel)?
+    } else {
+        write_indexes::<u64>(file, &mut mapped, n, cancel)?
+    };
     let mut analysis_warnings = Vec::new();
-    let rows = heap_analyzer::dense::import_rows(graph, cancel).map_err(|error| {
-        if matches!(error, heap_analyzer::AnalysisError::Cancelled) {
-            crate::SnapshotError::Cancelled
-        } else {
-            crate::SnapshotError::Analysis(error)
+    let rows: Box<dyn ExactSizeIterator<Item = heap_analyzer::dense::AnalysisRow> + '_> = if staged
+    {
+        staged_graph::analyze(
+            mapped,
+            graph.roots,
+            sizes,
+            temporary.parent().unwrap_or(Path::new(".")),
+            cancel,
+        )?
+    } else {
+        graph.out_offsets = vec![0; n + 1];
+        graph.in_offsets = vec![0; n + 1];
+        for (index, edge) in mapped.iter()?.enumerate() {
+            let edge = edge?;
+            if index % BUILD_STEP == 0 {
+                check(cancel)?;
+            }
+            if edge.strength == EdgeStrength::Strong
+                && edge.source != UNKNOWN
+                && edge.target != UNKNOWN
+            {
+                graph.out_offsets[edge.source as usize + 1] += 1;
+                graph.in_offsets[edge.target as usize + 1] += 1;
+            }
         }
-    })?;
+        for i in 0..n {
+            if i % BUILD_STEP == 0 {
+                check(cancel)?;
+            }
+            graph.out_offsets[i + 1] += graph.out_offsets[i];
+            graph.in_offsets[i + 1] += graph.in_offsets[i];
+        }
+        let strong =
+            usize::try_from(graph.out_offsets[n]).map_err(|_| invalid("strong CSR too large"))?;
+        graph.out_targets = vec![0; strong];
+        graph.in_sources = vec![0; strong];
+        for (index, edge) in mapped.iter()?.enumerate() {
+            let edge = edge?;
+            if index % BUILD_STEP == 0 {
+                check(cancel)?;
+            }
+            if edge.strength == EdgeStrength::Strong
+                && edge.source != UNKNOWN
+                && edge.target != UNKNOWN
+            {
+                let cursor = &mut graph.out_offsets[edge.source as usize];
+                graph.out_targets[*cursor as usize] = edge.target;
+                *cursor += 1;
+                let cursor = &mut graph.in_offsets[edge.target as usize];
+                graph.in_sources[*cursor as usize] = edge.source;
+                *cursor += 1;
+            }
+        }
+        graph.out_offsets.rotate_right(1);
+        graph.in_offsets.rotate_right(1);
+        graph.out_offsets[0] = 0;
+        graph.in_offsets[0] = 0;
+        drop(mapped);
+        check(cancel)?;
+
+        Box::new(
+            heap_analyzer::dense::import_rows(graph, cancel).map_err(|error| {
+                if matches!(error, heap_analyzer::AnalysisError::Cancelled) {
+                    crate::SnapshotError::Cancelled
+                } else {
+                    crate::SnapshotError::Analysis(error)
+                }
+            })?,
+        )
+    };
+    if rows.len() != n {
+        return Err(invalid("analysis row count mismatch"));
+    }
     if dangling != 0 {
         analysis_warnings.push(format!("{dangling} dangling reference(s) retained in reference indexes and excluded from analysis"));
     }
@@ -798,58 +809,88 @@ fn section(file: &mut BufWriter<File>, count: u64, width: u64) -> Result<Section
     section.end()?;
     Ok(section)
 }
-fn write_edge_body(
+// Each cursor is bounded by the total number of mapped edges, even when
+// all parallel references belong to a single object. Persisted words stay u64.
+trait IndexWord: Default + Copy + TryFrom<usize> + Into<u64> + From<u8> + std::ops::AddAssign {}
+impl IndexWord for u32 {}
+impl IndexWord for u64 {}
+fn write_indexes<T: IndexWord>(
     file: &mut BufWriter<File>,
     mapped: &mut Column<MappedEdge>,
-    cursors: &mut [u64],
+    n: usize,
+    cancel: &dyn Fn() -> bool,
+) -> Result<(Section, Section, Section, Section)> {
+    T::try_from(mapped.len()).map_err(|_| invalid("CSR index width overflow"))?;
+    let mut out_counts = vec![T::default(); n + 1];
+    let mut in_counts = vec![T::default(); n + 1];
+    for (index, edge) in mapped.iter()?.enumerate() {
+        let edge = edge?;
+        if index % BUILD_STEP == 0 {
+            check(cancel)?;
+        }
+        if edge.source != UNKNOWN {
+            out_counts[edge.source as usize + 1] += T::from(1u8);
+        }
+        if edge.target != UNKNOWN {
+            in_counts[edge.target as usize + 1] += T::from(1u8);
+        }
+    }
+    for i in 0..n {
+        if i % BUILD_STEP == 0 {
+            check(cancel)?;
+        }
+        let out = out_counts[i];
+        out_counts[i + 1] += out;
+        let incoming = in_counts[i];
+        in_counts[i + 1] += incoming;
+    }
+    // Write one direction at a time. Offsets reach disk before becoming
+    // cursors. Edge IDs fit in 32 bits for most inputs, but the on-disk
+    // references always use u64 (including dumps with > 2^32 edges).
+    let out_offsets = write_numbers(file, &out_counts, cancel)?;
+    let out_body = write_edge_body(file, mapped, &mut out_counts, |e| e.source, cancel)?;
+    let in_offsets = write_numbers(file, &in_counts, cancel)?;
+    let in_body = write_edge_body(file, mapped, &mut in_counts, |e| e.target, cancel)?;
+    Ok((out_offsets, out_body, in_offsets, in_body))
+}
+fn write_edge_body<T: IndexWord>(
+    file: &mut BufWriter<File>,
+    mapped: &mut Column<MappedEdge>,
+    cursors: &mut [T],
     endpoint: impl Fn(MappedEdge) -> u32,
     cancel: &dyn Fn() -> bool,
 ) -> Result<Section> {
-    let total = *cursors
+    let total: u64 = (*cursors
         .last()
-        .ok_or_else(|| invalid("missing CSR sentinel"))?;
+        .ok_or_else(|| invalid("missing CSR sentinel"))?)
+    .into();
     let size = usize::try_from(total).map_err(|_| invalid("CSR too large"))?;
     let body = section(file, total, 8)?;
-    fn fill<T: Default + Copy + TryFrom<usize> + Into<u64>>(
-        file: &mut BufWriter<File>,
-        mapped: &mut Column<MappedEdge>,
-        cursors: &mut [u64],
-        endpoint: impl Fn(MappedEdge) -> u32,
-        cancel: &dyn Fn() -> bool,
-        size: usize,
-    ) -> Result<()> {
-        let mut indices = vec![T::default(); size];
-        for (index, edge) in mapped.iter()?.enumerate() {
-            if index.is_multiple_of(BUILD_STEP) {
-                check(cancel)?;
-            }
-            let node = endpoint(edge?);
-            if node != UNKNOWN {
-                let cursor = &mut cursors[node as usize];
-                indices[*cursor as usize] =
-                    T::try_from(index).map_err(|_| invalid("CSR edge ID overflow"))?;
-                *cursor += 1;
-            }
+    let mut indices = vec![T::default(); size];
+    for (index, edge) in mapped.iter()?.enumerate() {
+        if index.is_multiple_of(BUILD_STEP) {
+            check(cancel)?;
         }
-        for (i, edge) in indices.into_iter().enumerate() {
-            if i.is_multiple_of(65536) {
-                check(cancel)?;
-            }
-            file.write_all(&edge.into().to_le_bytes())?;
+        let node = endpoint(edge?);
+        if node != UNKNOWN {
+            let cursor = &mut cursors[node as usize];
+            indices[(*cursor).into() as usize] =
+                T::try_from(index).map_err(|_| invalid("CSR edge ID overflow"))?;
+            *cursor += T::from(1u8);
         }
-        Ok(())
     }
-    if u32::try_from(mapped.len()).is_ok() {
-        fill::<u32>(file, mapped, cursors, endpoint, cancel, size)?;
-    } else {
-        fill::<u64>(file, mapped, cursors, endpoint, cancel, size)?;
+    for (i, edge) in indices.into_iter().enumerate() {
+        if i.is_multiple_of(65536) {
+            check(cancel)?;
+        }
+        file.write_all(&edge.into().to_le_bytes())?;
     }
     Ok(body)
 }
 
-fn write_numbers(
+fn write_numbers<T: IndexWord>(
     file: &mut BufWriter<File>,
-    values: &[u64],
+    values: &[T],
     cancel: &dyn Fn() -> bool,
 ) -> Result<Section> {
     let section = section(file, values.len() as u64, 8)?;
@@ -857,7 +898,7 @@ fn write_numbers(
         if i % 65536 == 0 {
             check(cancel)?;
         }
-        file.write_all(&v.to_le_bytes())?;
+        file.write_all(&(*v).into().to_le_bytes())?;
     }
     Ok(section)
 }
