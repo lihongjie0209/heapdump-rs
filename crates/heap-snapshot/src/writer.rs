@@ -1,4 +1,5 @@
 use crate::blocks::Encoder;
+mod adjacency;
 mod staged_graph;
 use crate::{Result, SnapshotFile, SnapshotFileMetadata, check, format::*, invalid};
 use heap_model::{HistogramRow, compact::*};
@@ -479,11 +480,7 @@ fn write_snapshot(
     let ids = ranks.finish(cancel)?;
     let mut edge_blocks = Encoder::new(file.stream_position()?);
     let mut mapped = Column::new(temporary.parent(), 1 << 22);
-    // Count outgoing degrees while resolving addresses. At this point the
-    // rank index is still live, so defer allocating incoming cursors.
-    let mut out_degrees = u32::try_from(edges.len())
-        .is_ok()
-        .then(|| vec![0u32; n + 1]);
+    let mut runs = adjacency::Runs::new(n, edges.len());
     let mut dangling = 0u64;
     let mut missing_targets = 0usize;
     let mut last_source: Option<(u64, u32)> = None;
@@ -497,6 +494,11 @@ fn write_snapshot(
             Some((address, id)) if address == edge.source => id,
             _ => {
                 let id = ids.get(edge.source).unwrap_or(UNKNOWN);
+                if let Some(active) = &mut runs
+                    && !active.begin(index, id)
+                {
+                    runs = None;
+                }
                 last_source = Some((edge.source, id));
                 id
             }
@@ -507,11 +509,6 @@ fn write_snapshot(
         }
         if source == UNKNOWN || target == UNKNOWN {
             dangling += 1;
-        }
-        if source != UNKNOWN
-            && let Some(counts) = &mut out_degrees
-        {
-            counts[source as usize + 1] += 1;
         }
         mapped.push(MappedEdge {
             source,
@@ -544,15 +541,15 @@ fn write_snapshot(
         }
     }
     drop(ids);
-    let (out_offsets, out_body, in_offsets, in_body) = if let Some(counts) = out_degrees {
-        let (out_offsets, out_body) =
-            write_counted(file, &mut mapped, counts, |e| e.source, cancel)?;
-        let (in_offsets, in_body) =
-            write_direction::<u32>(file, &mut mapped, n, |e| e.target, cancel)?;
-        (out_offsets, out_body, in_offsets, in_body)
+    let out_runs = runs.is_some();
+    let (out_offsets, out_body) = if let Some(runs) = runs {
+        runs.write(file, cancel)?
+    } else if u32::try_from(mapped.len()).is_ok() {
+        write_direction::<u32>(file, &mut mapped, n, |e| e.source, cancel)?
     } else {
-        write_indexes::<u64>(file, &mut mapped, n, cancel)?
+        write_direction::<u64>(file, &mut mapped, n, |e| e.source, cancel)?
     };
+    let (in_inline, in_offsets, in_body) = adjacency::incoming(file, &mut mapped, n, cancel)?;
     let mut analysis_warnings = Vec::new();
     let rows: Box<dyn ExactSizeIterator<Item = heap_analyzer::dense::AnalysisRow> + '_> = if staged
     {
@@ -699,6 +696,8 @@ fn write_snapshot(
         class_objects,
         class_buckets,
         edges: edge_section,
+        out_runs,
+        in_inline,
         out_offsets,
         out_edges: out_body,
         in_offsets,
@@ -723,6 +722,7 @@ fn section(file: &mut BufWriter<File>, count: u64, width: u64) -> Result<Section
 trait IndexWord: Default + Copy + TryFrom<usize> + Into<u64> + From<u8> + std::ops::AddAssign {}
 impl IndexWord for u32 {}
 impl IndexWord for u64 {}
+#[cfg(test)]
 fn write_indexes<T: IndexWord>(
     file: &mut BufWriter<File>,
     mapped: &mut Column<MappedEdge>,

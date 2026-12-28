@@ -162,15 +162,32 @@ impl SnapshotFile {
             } else {
                 8
             };
-            for sec in [&s.out_offsets, &s.in_offsets] {
-                if sec.width != width || sec.count != n + 1 {
-                    return Err(invalid("invalid CSR offsets shape"));
-                }
-            }
-            for sec in [&s.out_edges, &s.in_edges] {
-                if sec.width != width || sec.count > s.edges.count {
-                    return Err(invalid("invalid CSR body shape"));
-                }
+            let valid_csr = |offsets: &Section, body: &Section| {
+                offsets.width == width
+                    && offsets.count == n + 1
+                    && body.width == width
+                    && body.count <= s.edges.count
+            };
+            let valid_out = if s.out_runs {
+                width == 4
+                    && s.out_offsets.width == 4
+                    && s.out_offsets.count == n
+                    && s.out_edges.width == 8
+                    && s.out_edges.count == s.edges.count.div_ceil(64)
+            } else {
+                valid_csr(&s.out_offsets, &s.out_edges)
+            };
+            let valid_in = if s.in_inline {
+                s.edges.count < u64::from(LIST_TAG)
+                    && s.in_offsets.width == 4
+                    && s.in_offsets.count == n
+                    && s.in_edges.width == 4
+                    && s.in_edges.count <= s.edges.count
+            } else {
+                valid_csr(&s.in_offsets, &s.in_edges)
+            };
+            if !valid_out || !valid_in {
+                return Err(invalid("invalid adjacency index shape"));
             }
             for (section, width) in [(&s.objects, OBJECT_SIZE), (&s.edges, EDGE_SIZE)] {
                 section.validate(width)?;
@@ -463,7 +480,38 @@ impl<'a> SnapshotView<'a> {
             u64_at(bytes, 0)
         }
     }
-    fn adjacency(&self, id: u32, incoming: bool) -> Result<(u64, u64, &Section)> {
+    // The first word is usually enough. Scan long runs in bounded pages
+    // instead of performing a seek and cache lookup per bitmap word.
+    fn run_end(&self, bitmap: &Section, start: u64) -> Result<u64> {
+        let mut index = start / 64;
+        let bit = 1u64 << (start % 64);
+        let word = self.number(bitmap, index)?;
+        if word & bit == 0 {
+            return Err(invalid("missing source run boundary"));
+        }
+        let rest = word & !(bit | (bit - 1));
+        if rest != 0 {
+            return Ok(index * 64 + u64::from(rest.trailing_zeros()));
+        }
+        index += 1;
+        let mut batch = 1;
+        while index < bitmap.count {
+            let count = batch.min(bitmap.count - index);
+            let bytes = self.file.read_at(bitmap.at(index)?, count as usize * 8)?;
+            for word in bytes.chunks_exact(8) {
+                let bits = u64_at(word, 0);
+                if bits != 0 {
+                    return Ok(index * 64 + u64::from(bits.trailing_zeros()));
+                }
+                index += 1;
+            }
+            batch = (batch * 16).min(PAGE / 8);
+        }
+        Ok(self.edge_count())
+    }
+
+    // None denotes a contiguous range in raw edge order, including a singleton.
+    fn adjacency(&self, id: u32, incoming: bool) -> Result<(u64, u64, Option<&Section>)> {
         self.object(id)?;
         let d = self.dir();
         let (offsets, body) = if incoming {
@@ -471,12 +519,42 @@ impl<'a> SnapshotView<'a> {
         } else {
             (&d.out_offsets, &d.out_edges)
         };
-        let start = self.number(offsets, u64::from(id))?;
-        let end = self.number(offsets, u64::from(id) + 1)?;
+        let slot = self.number(offsets, u64::from(id))?;
+        let (start, end) = if (incoming && d.in_inline) || (!incoming && d.out_runs) {
+            if slot == u64::from(u32::MAX) {
+                return Ok((0, 0, None));
+            }
+            if !incoming || slot < u64::from(LIST_TAG) {
+                let end = if incoming {
+                    slot + 1
+                } else {
+                    self.run_end(body, slot)?
+                };
+                if slot >= end || end > self.edge_count() {
+                    return Err(invalid("invalid direct edge range"));
+                }
+                return Ok((slot, end, None));
+            }
+            let pointer = slot - u64::from(LIST_TAG);
+            let degree = self.number(body, pointer)?;
+            if degree < 2 {
+                return Err(invalid("invalid incoming list degree"));
+            }
+            (pointer + 1, pointer + 1 + degree)
+        } else {
+            (slot, self.number(offsets, u64::from(id) + 1)?)
+        };
         if start > end || end > body.count {
             return Err(invalid("corrupt CSR bounds"));
         }
-        Ok((start, end, body))
+        Ok((start, end, Some(body)))
+    }
+
+    fn indexed_edge(&self, body: Option<&Section>, at: u64) -> Result<EdgeFact> {
+        self.edge(match body {
+            Some(section) => self.number(section, at)?,
+            None => at,
+        })
     }
     pub fn references(
         &self,
@@ -496,6 +574,9 @@ impl<'a> SnapshotView<'a> {
             if count == 0 {
                 return Ok(Vec::new());
             }
+            let Some(body) = body else {
+                return self.edges(first, count);
+            };
             let ordinals = self
                 .file
                 .read_at(body.at(first)?, count * body.width as usize)?;
@@ -510,7 +591,7 @@ impl<'a> SnapshotView<'a> {
             if result.len() == limit {
                 break;
             }
-            let edge = self.edge(self.number(body, at)?)?;
+            let edge = self.indexed_edge(body, at)?;
             if edge.strength == EdgeStrength::Strong {
                 if skipped < start {
                     skipped += 1;
@@ -528,7 +609,7 @@ impl<'a> SnapshotView<'a> {
         }
         let mut count = 0;
         for at in begin..end {
-            if self.edge(self.number(body, at)?)?.strength == EdgeStrength::Strong {
+            if self.indexed_edge(body, at)?.strength == EdgeStrength::Strong {
                 count += 1;
             }
         }

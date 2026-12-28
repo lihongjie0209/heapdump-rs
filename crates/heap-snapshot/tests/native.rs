@@ -818,19 +818,19 @@ fn field_labels_preserve_declaring_classes_for_hidden_and_static_fields() {
 }
 
 #[test]
-fn native_v3_format_has_explicit_new_golden_for_reference_fixture() {
+fn native_v4_format_has_explicit_new_golden_for_reference_fixture() {
     let f = fixture();
     drop(
         SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap(),
     );
     let bytes = fs::read(&f.destination).unwrap();
     let sha = format!("{:x}", Sha256::digest(&bytes));
-    // V3 uses independent compressed object and edge blocks.
+    // V4 supports source runs and inline incoming edges.
     // V1 golden a503a319...479ce26 remains historical, not compatibility.
     // This new golden covers source, class IDs, refs, CSR, analysis and metadata.
     assert_eq!(
         sha,
-        "bc310babc1b92aa30500cfcbb97cb786895fb7ab8718b2c67255bd562382f303"
+        "e70375c7a3b73048439672dbeec5165427243c1d6261ebda05bb867107ff619c"
     );
 }
 
@@ -1021,14 +1021,14 @@ fn class_index_fixture() -> Fixture {
     f
 }
 #[test]
-fn v3_class_pages_match_independent_full_scan_for_instances_arrays_and_metaclasses() {
+fn v4_class_pages_match_independent_full_scan_for_instances_arrays_and_metaclasses() {
     let mut f = class_index_fixture();
     let mut second = f.dump.snapshots[0].clone();
     second.objects.retain(|o| o.address != BIG);
     f.dump.snapshots.push(second);
     let file =
         SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap();
-    assert_eq!(file.metadata().schema_version, 3);
+    assert_eq!(file.metadata().schema_version, 4);
     fs::remove_file(&f.source).unwrap();
     for snapshot in 0..2 {
         let view = file.snapshot(snapshot).unwrap();
@@ -1075,7 +1075,7 @@ fn v3_class_pages_match_independent_full_scan_for_instances_arrays_and_metaclass
         2
     );
     let bytes = fs::read(&f.destination).unwrap();
-    assert_eq!(&bytes[..8], b"RHEAP003");
+    assert_eq!(&bytes[..8], b"RHEAP004");
     let mut old = bytes;
     old[..8].copy_from_slice(b"RHEAP001");
     old[8..12].copy_from_slice(&1u32.to_le_bytes());
@@ -1100,7 +1100,7 @@ fn mutate_directory(path: &std::path::Path, mutate: impl FnOnce(&mut serde_json:
     fs::write(path, bytes).unwrap();
 }
 #[test]
-fn v3_class_directory_and_lazy_members_reject_corrupt_bounds_order_and_membership() {
+fn v4_class_directory_and_lazy_members_reject_corrupt_bounds_order_and_membership() {
     let f = class_index_fixture();
     drop(
         SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap(),
@@ -1237,7 +1237,7 @@ fn deferred_target_diagnostic_is_byte_exact_with_prevalidated_warnings() {
     assert_eq!(
         fs::read(&baseline).unwrap(),
         fs::read(&f.destination).unwrap(),
-        "runtime pending marker must not change V3 bytes"
+        "runtime pending marker must not change V4 bytes"
     );
     assert_eq!(
         second.snapshot(0).unwrap().metadata().warnings,
@@ -1600,4 +1600,88 @@ fn corrupted_record_blocks_fail_on_access_and_bad_offsets_fail_on_open() {
         });
         assert!(SnapshotFile::open(&f.destination).is_err());
     }
+}
+
+#[test]
+fn source_runs_and_inline_incoming_match_raw_scan_and_reject_bad_pointers() {
+    let mut f = fixture();
+    let edges: Vec<_> = (0..2050)
+        .map(|i| EdgeFact {
+            source: match i {
+                0..=2046 => BIG,
+                2047 => 9999,
+                _ => 20,
+            },
+            target: match i {
+                0 => 30,
+                2047 => BIG,
+                2048 => 9999,
+                _ => 20,
+            },
+            site: ReferenceSite::ArrayElement(i),
+            strength: if i % 3 == 0 {
+                EdgeStrength::Weak
+            } else {
+                EdgeStrength::Strong
+            },
+        })
+        .collect();
+    f.dump.snapshots[0].edges = import_edges(edges.iter().copied());
+    let file =
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap();
+    let view = file.snapshot(0).unwrap();
+    for address in [20, 30, BIG] {
+        let id = view.find_object(address).unwrap().unwrap();
+        for incoming in [false, true] {
+            for weak in [false, true] {
+                let expected: Vec<_> = edges
+                    .iter()
+                    .copied()
+                    .filter(|edge| {
+                        let endpoint = if incoming { edge.target } else { edge.source };
+                        endpoint == address && (weak || edge.strength == EdgeStrength::Strong)
+                    })
+                    .collect();
+                assert_eq!(
+                    view.reference_count(id, incoming, weak).unwrap(),
+                    expected.len() as u64
+                );
+                for start in [0, 1, 63, 2045, expected.len()] {
+                    let page: Vec<_> = expected.iter().skip(start).take(5).copied().collect();
+                    assert_eq!(
+                        view.references(id, incoming, start as u64, 5, weak)
+                            .unwrap(),
+                        page
+                    );
+                }
+            }
+        }
+    }
+    drop(file);
+    let bytes = fs::read(&f.destination).unwrap();
+    let offset = u64::from_le_bytes(bytes[16..24].try_into().unwrap()) as usize;
+    let toc: serde_json::Value = serde_json::from_slice(&bytes[offset..bytes.len() - 64]).unwrap();
+    let dir = &toc["snapshots"][0];
+    assert_eq!(dir["out_runs"], true);
+    assert_eq!(dir["in_inline"], true);
+    assert_eq!(dir["out_edges"]["count"], 33);
+    assert_eq!(dir["in_edges"]["count"], 2048);
+    for (section, id, incoming) in [("out_edges", 2, false), ("in_edges", 0, true)] {
+        let mut corrupt = bytes.clone();
+        let at = dir[section]["offset"].as_u64().unwrap() as usize;
+        corrupt[at..at + 4].fill(0);
+        fs::write(&f.destination, corrupt).unwrap();
+        let file = SnapshotFile::open(&f.destination).unwrap();
+        assert!(
+            file.snapshot(0)
+                .unwrap()
+                .reference_count(id, incoming, true)
+                .is_err()
+        );
+    }
+    fs::write(&f.destination, bytes).unwrap();
+    mutate_directory(&f.destination, |toc| {
+        toc["snapshots"][0]["out_edges"]["count"] = 32.into()
+    });
+    assert!(SnapshotFile::open(&f.destination).is_err());
 }

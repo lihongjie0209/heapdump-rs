@@ -3,8 +3,11 @@ use crate::{Result, SnapshotFileMetadata, invalid};
 use heap_model::{Header, HistogramRow, compact::*};
 use serde::{Deserialize, Serialize};
 
-pub(crate) const VERSION: u32 = 3;
-pub(crate) const MAGIC: &[u8; 8] = b"RHEAP003";
+pub(crate) const VERSION: u32 = 4;
+pub(crate) const MAGIC: &[u8; 8] = b"RHEAP004";
+// Compact incoming slots below LIST_TAG are singleton edge IDs. Higher
+// values point into the list body, except u32::MAX which denotes no edges.
+pub(crate) const LIST_TAG: u32 = 1 << 31;
 pub(crate) const FOOTER: &[u8; 8] = b"RHEAPEND";
 pub(crate) const HEADER_SIZE: u64 = 64;
 pub(crate) const FOOTER_SIZE: u64 = 64;
@@ -57,6 +60,8 @@ pub(crate) struct SnapshotDirectory {
     pub class_objects: Section,
     pub class_buckets: Vec<ClassBucket>,
     pub edges: BlockSection,
+    pub out_runs: bool,
+    pub in_inline: bool,
     pub out_offsets: Section,
     pub out_edges: Section,
     pub in_offsets: Section,
