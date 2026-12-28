@@ -728,3 +728,77 @@ fn copy_first_and_parallel_decoding_preserve_complete_native_files() {
         );
     }
 }
+
+#[test]
+fn indexed_instances_and_streamed_rankings_match_individual_objects() {
+    let h = Harness::new();
+    h.import();
+    fs::remove_file(&h.source).unwrap();
+    let mut expected = Vec::new();
+    for id in [100, NODE, CHILD, ARRAY] {
+        let object = h.ok(&["object", "prod", "--id", &id.to_string()]);
+        assert_eq!(
+            object,
+            h.ok(&["object", "prod", "--include-weak", "--id", &id.to_string()])
+        );
+        if !object["retained_size"].is_null() {
+            expected.push(object);
+        }
+    }
+    expected.sort_by_key(|v| {
+        (
+            std::cmp::Reverse(v["retained_size"].as_str().unwrap().parse::<u64>().unwrap()),
+            v["id"].as_str().unwrap().parse::<u64>().unwrap(),
+        )
+    });
+    let report = h.ok(&["report", "prod", "--limit", "2"]);
+    assert_eq!(
+        report["retained_candidates"],
+        serde_json::json!(&expected[..2])
+    );
+    assert_eq!(report["reachable_count"], expected.len().to_string());
+    let node_id = NODE.to_string();
+    let filtered = expected
+        .iter()
+        .filter(|r| r["dominator_id"] == node_id)
+        .collect::<Vec<_>>();
+    assert!(!filtered.is_empty());
+    for offset in 0..=filtered.len() {
+        let page = h.ok(&[
+            "dominators",
+            "prod",
+            "--parent-id",
+            &NODE.to_string(),
+            "--limit",
+            "1",
+            "--offset",
+            &offset.to_string(),
+        ]);
+        assert_eq!(
+            page["items"],
+            serde_json::json!(filtered.iter().skip(offset).take(1).collect::<Vec<_>>())
+        );
+        assert_eq!(page["truncated"], offset + 1 < filtered.len());
+    }
+    for (offset, id) in [(0, NODE), (1, CHILD)] {
+        let page = h.ok(&[
+            "instances",
+            "prod",
+            "--class-id",
+            "100",
+            "--limit",
+            "1",
+            "--offset",
+            &offset.to_string(),
+        ]);
+        assert_eq!(
+            page["items"][0],
+            h.ok(&["object", "prod", "--id", &id.to_string()])
+        );
+        assert_eq!(page["truncated"], offset == 0);
+    }
+    assert_eq!(
+        h.ok(&["instances", "prod", "--class-id", "100", "--offset", "42"])["items"],
+        serde_json::json!([])
+    );
+}

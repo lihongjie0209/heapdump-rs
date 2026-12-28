@@ -37,6 +37,12 @@ import --output PATH 可指定 DB 路径；默认 catalog-dir/dumps/<UUID>.heap�
 
 catalog.json 使用原子写和进程锁，记录 dump_id、name、database_path、source_name、source_sha256、source_size、created_at。多个进程写目录不能丢条目。数据库内部保存元数据、所有 snapshots、对象/类/字段/边/roots/线程以及 primitive payload 和派生结果；关闭后查询无需源文件。临时/lock 文件不算另一个 dump DB，但完成关闭后交付数据必须汇聚在单个数据库文件内。
 
+## 默认强引用查询的读取范围
+
+`object` 直接定位对应的分析记录，`instances` 从类成员索引取当前页。SQL 和 OQL 对单个对象的保留大小、直接支配者查询也按需读取。查询单个对象时只校验访问的分析记录。
+
+`summary`、`dominators` 和 `report` 按 1 MiB 分块扫描分析区。`dominators` 最多保留 offset + limit + 1 个候选，深分页仍会增加内存占用。`report` 只保留 limit 个候选。保留大小相同时按对象地址升序排列。`--include-weak` 需要按另一种引用策略重新建图，仍会使用完整分析数组。
+
 ## 输出与退出
 
 JSON 单个完整文档 `{code,message,data}`；64位ID/计数/偏移/字节用字符串。日志/进度只写 stderr，--quiet 关闭非错误日志；--format json 不输出 ANSI。表格模式对对象地址使用0x表示可读，但传入支持十进制和0x。内置命令结果 data 可以是对象或 `{items,next_offset,truncated}`；limit 默认50，最大1000，offset/start不得溢出；截断不得冒充完整结果。

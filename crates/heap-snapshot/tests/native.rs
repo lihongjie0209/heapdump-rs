@@ -1530,3 +1530,31 @@ fn object_handles_keep_raw_tag_address_class_length_bounds_and_type_guards() {
     fs::write(&f.destination, &original[..original.len() - 1]).unwrap();
     assert!(SnapshotFile::open(&f.destination).is_err());
 }
+
+#[test]
+fn projected_analysis_rows_match_graph_and_allow_nested_reads() {
+    let f = fixture();
+    let file =
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap();
+    let view = file.snapshot(0).unwrap();
+    let expected =
+        heap_analyzer::analyze_dense(&view.graph_with_control(false, &|| false).unwrap(), &|| {
+            false
+        })
+        .unwrap();
+    let mut visited = 0;
+    view.visit_analysis(&|| false, |id, parent, retained| {
+        assert_eq!(visited, id as usize);
+        assert_eq!(parent, expected.immediate_dominators[visited]);
+        assert_eq!(retained, expected.retained_sizes[visited]);
+        assert_eq!(view.analysis_row(id).unwrap(), (parent, retained));
+        visited += 1;
+    })
+    .unwrap();
+    assert_eq!(visited, view.object_count());
+    assert!(view.analysis_row(visited as u32).is_err());
+    assert!(matches!(
+        view.visit_analysis(&|| true, |_, _, _| panic!("cancelled")),
+        Err(SnapshotError::Cancelled)
+    ));
+}

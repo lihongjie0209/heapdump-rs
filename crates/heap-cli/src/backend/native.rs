@@ -3,6 +3,7 @@ use heap_model::compact::{DenseAnalysis, EdgeStrength, ObjectFact, ObjectKind};
 use heap_snapshot::{SnapshotFile, SnapshotView};
 use serde_json::{Value, json};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::{cmp::Reverse, collections::BinaryHeap};
 
 use super::{BackendError, Result};
 
@@ -57,17 +58,11 @@ pub(super) fn dense_id(view: &SnapshotView<'_>, address: u64) -> Result<u32> {
 pub(super) fn object_json(
     view: &SnapshotView<'_>,
     dense: u32,
-    analysis: Option<&DenseAnalysis>,
+    analysis: Option<AnalysisRow>,
 ) -> Result<Value> {
     let object = view.object(dense)?;
-    let retained = analysis.and_then(|a| a.retained_sizes.get(dense as usize).copied().flatten());
-    let parent = analysis
-        .and_then(|a| {
-            a.immediate_dominators
-                .get(dense as usize)
-                .copied()
-                .flatten()
-        })
+    let (dominator, retained) = analysis.unwrap_or_default();
+    let parent = dominator
         .map(|id| view.object(id).map(|o| o.address.to_string()))
         .transpose()?;
     Ok(
@@ -95,14 +90,85 @@ fn page(mut items: Vec<Value>, limit: u64, offset: u64) -> Result<Value> {
     Ok(json!({"items":items,"truncated":truncated,"next_offset":next}))
 }
 
+type AnalysisRow = (Option<u32>, Option<u64>);
+fn selected_row(
+    view: &SnapshotView<'_>,
+    id: u32,
+    weak: Option<&DenseAnalysis>,
+) -> Result<AnalysisRow> {
+    if let Some(a) = weak {
+        Ok((
+            a.immediate_dominators[id as usize],
+            a.retained_sizes[id as usize],
+        ))
+    } else {
+        Ok(view.analysis_row(id)?)
+    }
+}
+
+#[derive(Default)]
+struct Ranking {
+    reachable: usize,
+    warnings: Vec<String>,
+    // Largest tuple is the worst candidate. Smaller dense ID wins equal sizes.
+    best: BinaryHeap<(Reverse<u64>, u32, Option<u32>)>,
+}
+impl Ranking {
+    fn scan(
+        view: &SnapshotView<'_>,
+        weak: bool,
+        parent: Option<Option<u32>>,
+        keep: usize,
+        cancel: &dyn Fn() -> bool,
+    ) -> Result<Self> {
+        let mut result = Self::default();
+        let mut visit = |id: u32, dominator: Option<u32>, retained: Option<u64>| {
+            let Some(bytes) = retained else { return };
+            result.reachable += 1;
+            if keep == 0 || parent.is_some_and(|p| p != dominator) {
+                return;
+            }
+            let row = (Reverse(bytes), id, dominator);
+            if result.best.len() < keep {
+                result.best.push(row);
+            } else if result.best.peek().is_some_and(|worst| row < *worst)
+                && let Some(mut worst) = result.best.peek_mut()
+            {
+                *worst = row;
+            }
+        };
+        if weak {
+            let analysis = view.analysis_with_control(true, cancel)?;
+            for (i, retained) in analysis.retained_sizes.into_iter().enumerate() {
+                if i.is_multiple_of(4096) && cancel() {
+                    return Err(BackendError::Cancelled);
+                }
+                visit(i as u32, analysis.immediate_dominators[i], retained);
+            }
+            result.warnings = analysis.warnings;
+        } else {
+            view.visit_analysis(cancel, visit)?;
+            result.warnings = view.analysis_warnings().to_vec();
+        }
+        Ok(result)
+    }
+    fn objects(self, view: &SnapshotView<'_>, skip: usize) -> Result<Vec<Value>> {
+        self.best
+            .into_sorted_vec()
+            .into_iter()
+            .skip(skip)
+            .map(|(Reverse(bytes), id, parent)| object_json(view, id, Some((parent, Some(bytes)))))
+            .collect()
+    }
+}
 fn summary(
     view: &SnapshotView<'_>,
     snapshot: usize,
     weak: bool,
-    analysis: &DenseAnalysis,
+    analysis: &Ranking,
 ) -> Result<Value> {
     let count = view.object_count();
-    let reachable = analysis.reachable.iter().filter(|&&v| v).count();
+    let reachable = analysis.reachable;
     let mut shallow = 0u64;
     for row in view.histogram()? {
         shallow = shallow
@@ -176,12 +242,17 @@ pub(super) fn execute(
     let skip =
         usize::try_from(offset).map_err(|_| BackendError::Invalid("offset overflow".into()))?;
     let take = limit as usize + 1;
+    let cancel = || cancelled.load(Ordering::Relaxed);
+    let weak_analysis = || {
+        weak.then(|| view.analysis_with_control(true, &cancel))
+            .transpose()
+    };
     match name {
         "summary" => summary(
             &view,
             snapshot,
             weak,
-            &view.analysis_with_control(weak, &|| cancelled.load(Ordering::Relaxed))?,
+            &Ranking::scan(&view, weak, None, 0, &cancel)?,
         ),
         "histogram" | "classes" => {
             let search = p.get("search").and_then(Value::as_str).unwrap_or("");
@@ -215,34 +286,23 @@ pub(super) fn execute(
         }
         "object" => {
             let id = dense_id(&view, number(p, "object_id", u64::MAX)?)?;
-            object_json(
-                &view,
-                id,
-                Some(&view.analysis_with_control(weak, &|| cancelled.load(Ordering::Relaxed))?),
-            )
+            let row = selected_row(&view, id, weak_analysis()?.as_ref())?;
+            object_json(&view, id, Some(row))
         }
         "instances" => {
             let class = number(p, "class_id", u64::MAX)?;
             if !view.metadata().classes.contains_key(&class) {
                 return Err(BackendError::Invalid(format!("class {class} not found")));
             }
-            let analysis =
-                view.analysis_with_control(weak, &|| cancelled.load(Ordering::Relaxed))?;
+            if offset >= view.class_object_count(class)? {
+                return page(Vec::new(), limit, offset);
+            }
+            let analysis = weak_analysis()?;
             let mut items = Vec::new();
-            let mut matched = 0usize;
-            for dense in 0..view.object_count() {
-                if dense.is_multiple_of(1024) {
-                    check()?;
-                }
-                if view.object(dense as u32)?.class_address == Some(class) {
-                    if matched >= skip {
-                        items.push(object_json(&view, dense as u32, Some(&analysis))?);
-                    }
-                    matched += 1;
-                    if items.len() == take {
-                        break;
-                    }
-                }
+            for dense in view.class_objects(class, offset, take)? {
+                check()?;
+                let row = selected_row(&view, dense, analysis.as_ref())?;
+                items.push(object_json(&view, dense, Some(row))?);
             }
             page(items, limit, offset)
         }
@@ -341,31 +401,23 @@ pub(super) fn execute(
             )
         }
         "dominators" => {
-            let analysis =
-                view.analysis_with_control(weak, &|| cancelled.load(Ordering::Relaxed))?;
             let parent = p
                 .get("parent_id")
                 .map(|_| number(p, "parent_id", 0))
                 .transpose()?
                 .map(|address| dense_id(&view, address))
                 .transpose()?;
-            let mut ids: Vec<_> = (0..view.object_count())
-                .filter(|&id| analysis.reachable[id] && analysis.immediate_dominators[id] == parent)
-                .collect();
-            ids.sort_by(|&a, &b| {
-                analysis.retained_sizes[b]
-                    .cmp(&analysis.retained_sizes[a])
-                    .then(a.cmp(&b))
-            });
-            page(
-                ids.into_iter()
-                    .skip(skip)
-                    .take(take)
-                    .map(|id| object_json(&view, id as u32, Some(&analysis)))
-                    .collect::<Result<Vec<_>>>()?,
-                limit,
-                offset,
-            )
+            if skip >= view.object_count() {
+                return page(Vec::new(), limit, offset);
+            }
+            let rows = Ranking::scan(
+                &view,
+                weak,
+                Some(parent),
+                skip.saturating_add(take),
+                &cancel,
+            )?;
+            page(rows.objects(&view, skip)?, limit, offset)
         }
         "path" => {
             let target = dense_id(&view, number(p, "object_id", u64::MAX)?)?;
@@ -386,25 +438,12 @@ pub(super) fn execute(
         }
 
         "report" => {
-            let analysis =
-                view.analysis_with_control(weak, &|| cancelled.load(Ordering::Relaxed))?;
+            let analysis = Ranking::scan(&view, weak, None, limit as usize, &cancel)?;
             let mut result = summary(&view, snapshot, weak, &analysis)?;
             let mut classes = view.histogram()?;
             classes.sort_by_key(|r| std::cmp::Reverse(r.shallow_size));
             classes.truncate(limit as usize);
-            let mut ids: Vec<_> = (0..view.object_count())
-                .filter(|&id| analysis.reachable[id])
-                .collect();
-            ids.sort_by(|&a, &b| {
-                analysis.retained_sizes[b]
-                    .cmp(&analysis.retained_sizes[a])
-                    .then(a.cmp(&b))
-            });
-            let candidates = ids
-                .into_iter()
-                .take(limit as usize)
-                .map(|id| object_json(&view, id as u32, Some(&analysis)))
-                .collect::<Result<Vec<_>>>()?;
+            let candidates = analysis.objects(&view, 0)?;
             result["top_classes"] = serde_json::to_value(classes)?;
             result["retained_candidates"] = json!(candidates);
             result["interpretation"] = json!(

@@ -587,31 +587,72 @@ impl<'a> SnapshotView<'a> {
             warnings: self.dir().analysis_warnings.clone(),
             ..DenseAnalysis::default()
         };
-        for start in (0..self.object_count()).step_by(4096) {
+        self.visit_analysis(cancelled, |_, parent, retained| {
+            result.immediate_dominators.push(parent);
+            result.retained_sizes.push(retained);
+            result.reachable.push(retained.is_some());
+        })?;
+        Ok(result)
+    }
+
+    fn decode_analysis(&self, bytes: &[u8]) -> Result<(Option<u32>, Option<u64>)> {
+        let parent = u32_at(bytes, 0);
+        if parent != u32::MAX && parent as usize >= self.object_count() {
+            return Err(invalid("invalid dominator id"));
+        }
+        if bytes[4] > 1 {
+            return Err(invalid("invalid reachable flag"));
+        }
+        Ok((
+            (parent != u32::MAX).then_some(parent),
+            (bytes[4] != 0).then(|| u64_at(bytes, 8)),
+        ))
+    }
+
+    /// Read one persisted strong-reference row by dense ID.
+    pub fn analysis_row(&self, id: u32) -> Result<(Option<u32>, Option<u64>)> {
+        let mut bytes = [0; ANALYSIS_SIZE as usize];
+        self.file
+            .read_at_into(self.dir().analysis.at(u64::from(id))?, &mut bytes)?;
+        self.decode_analysis(&bytes)
+    }
+
+    /// Diagnostics persisted with the default strong-reference analysis.
+    pub fn analysis_warnings(&self) -> &[String] {
+        &self.dir().analysis_warnings
+    }
+
+    /// Visit strong-reference analysis in dense ID order. Unreachable objects
+    /// have no retained size. Do not hold the reader lock during callbacks.
+    pub fn visit_analysis(
+        &self,
+        cancelled: &dyn Fn() -> bool,
+        mut visit: impl FnMut(u32, Option<u32>, Option<u64>),
+    ) -> Result<()> {
+        const ROWS: usize = 65536;
+        let width = ANALYSIS_SIZE as usize;
+        let mut bytes = vec![0; ROWS.min(self.object_count()) * width];
+        for start in (0..self.object_count()).step_by(ROWS) {
             check(cancelled)?;
-            let count = (self.object_count() - start).min(4096);
-            let bytes = self.file.read_at(
-                self.dir().analysis.at(start as u64)?,
-                count * ANALYSIS_SIZE as usize,
-            )?;
-            for b in bytes.chunks_exact(ANALYSIS_SIZE as usize) {
-                let parent = u32_at(b, 0);
-                if parent != u32::MAX && parent as usize >= self.object_count() {
-                    return Err(invalid("invalid dominator id"));
-                }
-                if b[4] > 1 {
-                    return Err(invalid("invalid reachable flag"));
-                }
-                let reachable = b[4] != 0;
-                result
-                    .immediate_dominators
-                    .push((parent != u32::MAX).then_some(parent));
-                result.retained_sizes.push(reachable.then(|| u64_at(b, 8)));
-                result.reachable.push(reachable);
+            let offset = self.dir().analysis.at(start as u64)?;
+            let block = &mut bytes[..(self.object_count() - start).min(ROWS) * width];
+            self.file.read_end(offset, block.len())?;
+            {
+                // One sequential scan should not evict cached random-access pages.
+                let mut io = self
+                    .file
+                    .io
+                    .lock()
+                    .map_err(|_| invalid("snapshot reader poisoned"))?;
+                io.file.seek(SeekFrom::Start(offset))?;
+                io.file.read_exact(block)?;
+            }
+            for (index, row) in block.chunks_exact(width).enumerate() {
+                let (parent, retained) = self.decode_analysis(row)?;
+                visit((start + index) as u32, parent, retained);
             }
         }
-        check(cancelled)?;
-        Ok(result)
+        check(cancelled)
     }
     pub fn histogram(&self) -> Result<Vec<HistogramRow>> {
         Ok(self.dir().histogram.clone())

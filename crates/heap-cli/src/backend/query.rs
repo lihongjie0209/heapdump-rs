@@ -113,6 +113,20 @@ impl NativeSource<'_> {
             Ok(())
         }
     }
+    fn analysis_row(
+        &self,
+        id: u32,
+    ) -> std::result::Result<heap_analyzer::dense::AnalysisRow, ExecutionError> {
+        self.check_cancelled()?;
+        if !self.weak {
+            return self.view.analysis_row(id).map_err(source_error);
+        }
+        let analysis = self.analysis()?;
+        Ok((
+            analysis.immediate_dominators[id as usize],
+            analysis.retained_sizes[id as usize],
+        ))
+    }
     fn analysis(&self) -> std::result::Result<&DenseAnalysis, ExecutionError> {
         if self.analysis.get().is_none() {
             let result = self
@@ -279,10 +293,13 @@ impl NativeSource<'_> {
             "display" => display(&self.view, id)
                 .map_err(source_error)?
                 .map_or(Scalar::Null, Scalar::Text),
-            "retained_size" | "@retainedHeapSize" => {
-                self.analysis()?.retained_sizes[id as usize].map_or(Scalar::Null, Scalar::Unsigned)
-            }
-            "dominator_id" => self.analysis()?.immediate_dominators[id as usize]
+            "retained_size" | "@retainedHeapSize" => self
+                .analysis_row(id)?
+                .1
+                .map_or(Scalar::Null, Scalar::Unsigned),
+            "dominator_id" => self
+                .analysis_row(id)?
+                .0
                 .map(|parent| {
                     self.view
                         .object(parent)
@@ -518,45 +535,38 @@ impl QuerySource for NativeSource<'_> {
                         })
                     })))
                 }
-                "dominators" => {
-                    let analysis = self.analysis()?;
-                    Ok(Box::new((0..self.view.object_count()).filter_map(
-                        move |id| {
-                            if !analysis.reachable[id] {
-                                return None;
-                            }
-                            Some((|| {
-                                let address =
-                                    self.view.object(id as u32).map_err(source_error)?.address;
-                                let parent = analysis.immediate_dominators[id]
-                                    .map(|v| {
-                                        self.view.object(v).map(|o| Scalar::Unsigned(o.address))
-                                    })
-                                    .transpose()
-                                    .map_err(source_error)?
-                                    .unwrap_or(Scalar::Null);
-                                Ok(QueryRow {
-                                    object_address: None,
-                                    source_context: None,
-                                    columns: BTreeMap::from([
-                                        (
-                                            "snapshot_index".into(),
-                                            Scalar::Unsigned(self.snapshot as u64),
-                                        ),
-                                        ("include_weak".into(), Scalar::Boolean(self.weak)),
-                                        ("object_id".into(), Scalar::Unsigned(address)),
-                                        ("parent_id".into(), parent),
-                                        (
-                                            "retained_size".into(),
-                                            analysis.retained_sizes[id]
-                                                .map_or(Scalar::Null, Scalar::Unsigned),
-                                        ),
-                                    ]),
-                                })
-                            })())
-                        },
-                    )))
-                }
+                "dominators" => Ok(Box::new((0..self.view.object_count()).filter_map(
+                    move |id| {
+                        let (parent, bytes) = match self.analysis_row(id as u32) {
+                            Ok((parent, Some(bytes))) => (parent, bytes),
+                            Ok((_, None)) => return None,
+                            Err(error) => return Some(Err(error)),
+                        };
+                        Some((|| {
+                            let address =
+                                self.view.object(id as u32).map_err(source_error)?.address;
+                            let parent = parent
+                                .map(|v| self.view.object(v).map(|o| Scalar::Unsigned(o.address)))
+                                .transpose()
+                                .map_err(source_error)?
+                                .unwrap_or(Scalar::Null);
+                            Ok(QueryRow {
+                                object_address: None,
+                                source_context: None,
+                                columns: BTreeMap::from([
+                                    (
+                                        "snapshot_index".into(),
+                                        Scalar::Unsigned(self.snapshot as u64),
+                                    ),
+                                    ("include_weak".into(), Scalar::Boolean(self.weak)),
+                                    ("object_id".into(), Scalar::Unsigned(address)),
+                                    ("parent_id".into(), parent),
+                                    ("retained_size".into(), Scalar::Unsigned(bytes)),
+                                ]),
+                            })
+                        })())
+                    },
+                ))),
                 "refs" => {
                     // Preserve native ingest sequence while streaming bounded edge pages.
                     let mut start = 0u64;
