@@ -67,12 +67,12 @@ fn csr(
 pub(super) fn analyze(
     mut edges: Column<MappedEdge>,
     roots: Vec<u32>,
-    sizes: Column<u64>,
+    mut sizes: Column<u64>,
     dir: &Path,
     cancel: &dyn Fn() -> bool,
 ) -> Result<Box<dyn ExactSizeIterator<Item = AnalysisRow>>> {
     let order = preorder(&mut edges, sizes.len(), &roots, cancel)?;
-    finish(edges, roots, sizes, dir, cancel, order)
+    finish(edges, roots, sizes.iter()?, dir, cancel, order)
 }
 
 fn preorder(
@@ -88,7 +88,7 @@ fn preorder(
 fn finish(
     mut edges: Column<MappedEdge>,
     roots: Vec<u32>,
-    mut sizes: Column<u64>,
+    sizes: impl Iterator<Item = std::io::Result<u64>>,
     dir: &Path,
     cancel: &dyn Fn() -> bool,
     order: Preorder,
@@ -134,7 +134,7 @@ fn finish(
         }
     }
     order
-        .rows(input.iter()?, sizes.iter()?, cancel)
+        .rows(input.iter()?, sizes, cancel)
         .map_err(analysis_error)
 }
 

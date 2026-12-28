@@ -1,11 +1,14 @@
-//! Contract P -> array -> class only when the array cannot dominate the class.
-//! The snapshot and reference indexes always retain the original dense IDs.
+//! Contract unique-predecessor forests, keeping one complete path to each
+//! reachable join. Snapshot IDs and the reference indexes never change.
 use super::*;
+use std::collections::HashMap;
+
+const DEAD: u32 = UNKNOWN - 1;
 
 pub(crate) fn analyze_folded(
     mut edges: Column<MappedEdge>,
     roots: Vec<u32>,
-    mut sizes: Column<u64>,
+    sizes: Column<u64>,
     dir: &Path,
     cancel: &dyn Fn() -> bool,
     primitive: Vec<bool>,
@@ -15,292 +18,381 @@ pub(crate) fn analyze_folded(
     if primitive.len() != n || n >= UNKNOWN as usize {
         return Err(invalid("invalid primitive array flags"));
     }
-    if !primitive.contains(&true) {
-        return analyze(edges, roots, sizes, dir, cancel);
-    }
-
-    // A folded slot holds its owner's original dense ID. All other slots
-    // receive compact IDs. Never contract adjacent candidates.
-    let mut index = vec![UNKNOWN; n];
-    let mut class_bit = vec![0u8; n];
-    let mut classes = Vec::new();
-    let mut folded = primitive.clone();
+    drop(primitive);
+    // UNKNOWN means a surviving node. DEAD starts as no incoming edge.
+    // Repeated references from one owner and self-loops add no new path.
+    let mut parent = vec![DEAD; n];
     for (i, &root) in roots.iter().enumerate() {
-        if i.is_multiple_of(BUILD_STEP) {
-            check(cancel)?;
-        }
-        folded[root as usize] = false;
+        poll(i, cancel)?;
+        parent[root as usize] = UNKNOWN;
     }
     for (i, item) in edges.iter()?.enumerate() {
-        if i.is_multiple_of(BUILD_STEP) {
-            check(cancel)?;
-        }
-        let edge = item?;
-        if !strong(edge) {
+        poll(i, cancel)?;
+        let e = item?;
+        if e.strength != EdgeStrength::Strong
+            || e.source == UNKNOWN
+            || e.target == UNKNOWN
+            || e.source == e.target
+        {
             continue;
         }
-        let a = edge.source as usize;
-        let b = edge.target as usize;
-        if primitive[b] {
-            if primitive[a] || (index[b] != UNKNOWN && index[b] != edge.source) {
-                folded[b] = false;
-            }
-            index[b] = edge.source;
-        }
-        if folded[a] {
-            if primitive[b] || class_bit[a] != 0 {
-                folded[a] = false;
-                continue;
-            }
-            // The parser emits at most one class edge and eight distinct
-            // primitive classes. Keep unexpected shapes in the full graph.
-            let slot = classes
-                .iter()
-                .position(|&c| c == b)
-                .unwrap_or(classes.len());
-            if slot == 8 {
-                folded[a] = false;
-                continue;
-            }
-            if slot == classes.len() {
-                classes.push(b);
-            }
-            class_bit[a] = 1 << slot;
+        let p = &mut parent[e.target as usize];
+        if *p == DEAD {
+            *p = e.source;
+        } else if *p != e.source {
+            *p = UNKNOWN;
         }
     }
-    drop(primitive);
-    for (i, flag) in folded.iter_mut().enumerate() {
-        if i.is_multiple_of(BUILD_STEP) {
-            check(cancel)?;
-        }
-        *flag &= index[i] != UNKNOWN;
-    }
-    if !folded.contains(&true) {
-        drop((folded, index, class_bit));
+    if parent.iter().all(|&p| p == UNKNOWN) {
+        drop(parent);
         return analyze(edges, roots, sizes, dir, cancel);
     }
 
-    let mut plan = Plan {
-        index,
-        folded,
-        classes,
-        class_bit,
-    };
-    let mut graph = plan.project(&mut edges, &roots, dir, cancel)?;
-    if plan.keep_witnesses(graph.order.numbers(), &roots, cancel)? {
+    let mut index = vec![UNKNOWN; n];
+    let mut graph = project::<true>(&mut edges, &parent, &mut index, &roots, dir, cancel)?;
+    if graph.restore_paths(&mut parent, cancel)? {
         drop(graph);
-        graph = plan.project(&mut edges, &roots, dir, cancel)?;
+        graph = project::<false>(&mut edges, &parent, &mut index, &roots, dir, cancel)?;
     }
-    drop(edges);
-    let Plan {
-        mut index, folded, ..
-    } = plan;
-    drop(plan.class_bit);
+    drop((edges, roots, graph.origins));
     let numbers = graph.order.numbers();
-    let mut sums = vec![0u64; numbers.len()];
-    for (i, size) in sizes.iter()?.enumerate() {
-        if i.is_multiple_of(BUILD_STEP) {
-            check(cancel)?;
-        }
-        let size = size?;
-        let id = if folded[i] {
-            index[index[i] as usize]
-        } else {
-            index[i]
-        } as usize;
-        if numbers[id] != 0 {
-            sums[id] = sums[id]
-                .checked_add(size)
-                .ok_or(AnalysisError::SizeOverflow("retained size"))?;
+    for (i, &id) in index.iter().enumerate() {
+        poll(i, cancel)?;
+        if id == DEAD || numbers[id as usize] == 0 {
+            parent[i] = DEAD;
         }
     }
-    let mut compact_sizes = Column::new(Some(dir), 0);
-    for (i, size) in sums.into_iter().enumerate() {
-        if i.is_multiple_of(BUILD_STEP) {
-            check(cancel)?;
+    // LT supplies only the core parents. Accumulate sizes once over the
+    // reconstructed dominator forest, including the virtual root.
+    let zero = (0..graph.dense.len()).map(|_| Ok(0));
+    let rows = finish(graph.edges, graph.roots, zero, dir, cancel, graph.order)?;
+    for (i, (p, _)) in rows.enumerate() {
+        poll(i, cancel)?;
+        if let Some(p) = p {
+            parent[graph.dense[i] as usize] = graph.dense[p as usize];
         }
-        compact_sizes.push(size)?;
-    }
-
-    let rows = finish(
-        graph.edges,
-        graph.roots,
-        compact_sizes,
-        dir,
-        cancel,
-        graph.order,
-    )?;
-    // Compact IDs are no longer needed. Reuse their slots for original
-    // parent IDs. The graph size check reserves two sentinel values.
-    const UNREACHABLE: u32 = UNKNOWN - 1;
-    let mut retained = Vec::with_capacity(rows.len());
-    for (i, (parent, sum)) in rows.enumerate() {
-        if i.is_multiple_of(BUILD_STEP) {
-            check(cancel)?;
-        }
-        index[graph.dense[i] as usize] = if sum.is_none() {
-            UNREACHABLE
-        } else {
-            parent.map_or(UNKNOWN, |p| graph.dense[p as usize])
-        };
-        retained.push(sum.unwrap_or_default());
     }
     drop(graph.dense);
+    accumulate(parent, index, sizes, cancel)
+}
 
-    // The caller requires an infallible iterator. Finish scratch I/O first.
-    // Most primitive arrays fit a u16 size; only exceptions need a wide slot.
-    let mut leaves = Vec::with_capacity(n - retained.len());
-    let mut wide = Vec::new();
-    for (i, size) in sizes.iter()?.enumerate() {
-        if i.is_multiple_of(BUILD_STEP) {
-            check(cancel)?;
-        }
-        let size = size?;
-        if folded[i] && index[index[i] as usize] != UNREACHABLE {
-            if size >= u64::from(u16::MAX) {
-                leaves.push(u16::MAX);
-                wide.push(size);
-            } else {
-                leaves.push(size as u16);
-            }
-        }
+#[inline]
+fn poll(i: usize, cancel: &dyn Fn() -> bool) -> Result<()> {
+    if i.is_multiple_of(BUILD_STEP) {
+        check(cancel)?;
     }
-    let mut leaves = leaves.into_iter();
-    let mut wide = wide.into_iter();
-    let mut retained = retained.into_iter();
-    Ok(Box::new((0..n).map(move |i| {
-        let parent = index[i];
-        if folded[i] {
-            if index[parent as usize] == UNREACHABLE {
-                return (None, None);
-            }
-            let size = match leaves.next() {
-                Some(u16::MAX) => wide.next(),
-                other => other.map(u64::from),
-            };
-            (Some(parent), size)
-        } else {
-            let sum = retained.next();
-            match parent {
-                UNREACHABLE => (None, None),
-                UNKNOWN => (None, sum),
-                id => (Some(id), sum),
-            }
-        }
-    })))
-}
-
-fn strong(edge: MappedEdge) -> bool {
-    edge.strength == EdgeStrength::Strong && edge.source != UNKNOWN && edge.target != UNKNOWN
-}
-
-struct Plan {
-    index: Vec<u32>,
-    folded: Vec<bool>,
-    classes: Vec<usize>,
-    class_bit: Vec<u8>,
+    Ok(())
 }
 
 struct Projection {
     edges: Column<MappedEdge>,
+    origins: Column<u32>,
     roots: Vec<u32>,
     dense: Vec<u32>,
     order: Preorder,
 }
 
-impl Plan {
-    fn project(
-        &mut self,
-        edges: &mut Column<MappedEdge>,
-        roots: &[u32],
-        dir: &Path,
-        cancel: &dyn Fn() -> bool,
-    ) -> Result<Projection> {
-        let mut dense = Vec::new();
-        for (i, &flag) in self.folded.iter().enumerate() {
-            if i.is_multiple_of(BUILD_STEP) {
-                check(cancel)?;
-            }
-            if !flag {
-                self.index[i] = dense.len() as u32;
+// Each chain either ends at a core node, lacks any owner, or enters a
+// rootless cycle. Mark the walk DEAD while visiting, then compress the
+// successful walks in a second pass. No recursion or per-path stack.
+fn resolve(parent: &[u32], index: &mut [u32], cancel: &dyn Fn() -> bool) -> Result<Vec<u32>> {
+    let mut dense = Vec::new();
+    for (i, &p) in parent.iter().enumerate() {
+        poll(i, cancel)?;
+        index[i] = match p {
+            DEAD => DEAD,
+            UNKNOWN => {
                 dense.push(i as u32);
+                (dense.len() - 1) as u32
+            }
+            _ => UNKNOWN,
+        };
+    }
+    let mut steps = 0;
+    for i in 0..parent.len() {
+        poll(i, cancel)?;
+        if index[i] != UNKNOWN {
+            continue;
+        }
+        let mut v = i;
+        while index[v] == UNKNOWN {
+            poll(steps, cancel)?;
+            steps += 1;
+            index[v] = DEAD;
+            v = parent[v] as usize;
+        }
+        let id = index[v];
+        if id != DEAD {
+            v = i;
+            while index[v] == DEAD {
+                poll(steps, cancel)?;
+                steps += 1;
+                index[v] = id;
+                v = parent[v] as usize;
             }
         }
-        let roots: Vec<_> = roots.iter().map(|&r| self.index[r as usize]).collect();
-        let mut compact = Column::new(Some(dir), 1 << 16);
-        let mut seen = vec![0u8; dense.len()];
-        for (i, item) in edges.iter()?.enumerate() {
-            if i.is_multiple_of(BUILD_STEP) {
-                check(cancel)?;
-            }
-            let edge = item?;
-            if !strong(edge) || self.folded[edge.target as usize] {
-                continue;
-            }
-            let a = edge.source as usize;
-            let mut source = self.index[a];
-            if self.folded[a] {
-                source = self.index[source as usize];
-                let mask = &mut seen[source as usize];
-                if *mask & self.class_bit[a] != 0 {
-                    continue;
-                }
-                *mask |= self.class_bit[a];
-            }
+    }
+    Ok(dense)
+}
+
+fn project<const RECORD_ORIGINS: bool>(
+    edges: &mut Column<MappedEdge>,
+    parent: &[u32],
+    index: &mut [u32],
+    roots: &[u32],
+    dir: &Path,
+    cancel: &dyn Fn() -> bool,
+) -> Result<Projection> {
+    let dense = resolve(parent, index, cancel)?;
+    let roots = roots.iter().map(|&r| index[r as usize]).collect::<Vec<_>>();
+    let mut compact = Column::new(Some(dir), 1 << 16);
+    let mut origins = Column::new(Some(dir), 1 << 16);
+    // Common class edges collapse to the same pair. Eviction can only
+    // emit a duplicate, never lose an edge.
+    let slots = dense.len().clamp(1, 1 << 21).next_power_of_two();
+    let mut cache = vec![u64::MAX; slots];
+    for (i, item) in edges.iter()?.enumerate() {
+        poll(i, cancel)?;
+        let e = item?;
+        if e.strength != EdgeStrength::Strong
+            || e.source == UNKNOWN
+            || e.target == UNKNOWN
+            || parent[e.target as usize] != UNKNOWN
+        {
+            continue;
+        }
+        let source = index[e.source as usize];
+        let target = index[e.target as usize];
+        if source == DEAD || source == target {
+            continue;
+        }
+        let pair = (u64::from(source) << 32) | u64::from(target);
+        let slot = (source.wrapping_mul(0x9e3779b9) ^ target) as usize & (slots - 1);
+        if cache[slot] != pair {
+            cache[slot] = pair;
             compact.push(MappedEdge {
                 source,
-                target: self.index[edge.target as usize],
+                target,
                 strength: EdgeStrength::Strong,
             })?;
+            if RECORD_ORIGINS {
+                origins.push(e.source)?;
+            }
         }
-        drop(seen);
-        let order = preorder(&mut compact, dense.len(), &roots, cancel)?;
-        Ok(Projection {
-            edges: compact,
-            roots,
-            dense,
-            order,
-        })
     }
+    drop(cache);
+    let order = preorder(&mut compact, dense.len(), &roots, cancel)?;
+    Ok(Projection {
+        edges: compact,
+        origins,
+        roots,
+        dense,
+        order,
+    })
+}
 
-    // Every reachable non-root class has a DFS tree predecessor with a
-    // smaller number. Such predecessors have paths avoiding the class.
-    // If two distinct folded arrays have such owners, neither can dominate
-    // the class. With just one candidate, keep it uncontracted. All other
-    // folds have a bypass, so no removed node can dominate a surviving one.
-    fn keep_witnesses(
-        &mut self,
-        numbers: &[u32],
-        roots: &[u32],
-        cancel: &dyn Fn() -> bool,
-    ) -> Result<bool> {
-        let mut first = [None; 8];
-        let mut multiple = [false; 8];
-        for (i, &flag) in self.folded.iter().enumerate() {
-            if i.is_multiple_of(BUILD_STEP) {
-                check(cancel)?;
-            }
-            if !flag || self.class_bit[i] == 0 {
-                continue;
-            }
-            let slot = self.class_bit[i].trailing_zeros() as usize;
-            let owner = self.index[i] as usize;
-            let source = numbers[self.index[owner] as usize];
-            let target = numbers[self.index[self.classes[slot]] as usize];
-            if source != 0 && source < target {
-                multiple[slot] = first[slot].replace(i).is_some();
-            }
+impl Projection {
+    // A reachable non-root has a predecessor earlier in DFS. Restore one
+    // such edge's entire original chain. Induction on DFS number gives
+    // every core vertex (and every restored vertex) a root path avoiding
+    // ALL remaining folds. Thus none of them can dominate a survivor.
+    // Projected paths expand to original walks with the same survivors,
+    // so LT on the second projection gives their exact original idoms.
+    fn restore_paths(&mut self, parent: &mut [u32], cancel: &dyn Fn() -> bool) -> Result<bool> {
+        let mut kept = vec![false; self.dense.len()];
+        for (i, &r) in self.roots.iter().enumerate() {
+            poll(i, cancel)?;
+            kept[r as usize] = true;
         }
+        let numbers = self.order.numbers();
         let mut changed = false;
-        for (slot, (leaf, many)) in first.into_iter().zip(multiple).enumerate() {
-            if let Some(i) = leaf
-                && !many
-                && !roots.contains(&(self.classes[slot] as u32))
-            {
-                self.folded[i] = false;
-                changed = true;
+        let mut steps = 0;
+        for (i, (e, origin)) in self.edges.iter()?.zip(self.origins.iter()?).enumerate() {
+            poll(i, cancel)?;
+            let e = e?;
+            let mut v = origin? as usize;
+            let target = e.target as usize;
+            let source = numbers[e.source as usize];
+            if !kept[target] && source != 0 && source < numbers[target] {
+                kept[target] = true;
+                while parent[v] != UNKNOWN {
+                    poll(steps, cancel)?;
+                    steps += 1;
+                    changed = true;
+                    v = std::mem::replace(&mut parent[v], UNKNOWN) as usize;
+                }
             }
         }
         Ok(changed)
+    }
+}
+
+// Reuse compact indices as narrow sums. Most vertices have small subtrees
+// and few children; reserve wide entries only where needed.
+fn accumulate(
+    parent: Vec<u32>,
+    mut sums: Vec<u32>,
+    mut sizes: Column<u64>,
+    cancel: &dyn Fn() -> bool,
+) -> Result<Box<dyn ExactSizeIterator<Item = AnalysisRow>>> {
+    let n = parent.len();
+    let mut children = vec![0u8; n];
+    let mut extra = HashMap::<usize, u32>::new();
+    let mut wide = HashMap::new();
+    let mut total = 0u64;
+    for (i, size) in sizes.iter()?.enumerate() {
+        poll(i, cancel)?;
+        let size = size?;
+        if parent[i] == DEAD {
+            continue;
+        }
+        total = total
+            .checked_add(size)
+            .ok_or(AnalysisError::SizeOverflow("retained size"))?;
+        store(&mut sums, &mut wide, i, size);
+        if parent[i] != UNKNOWN {
+            let p = parent[i] as usize;
+            if children[p] == u8::MAX {
+                *extra.entry(p).or_default() += 1;
+            } else {
+                children[p] += 1;
+            }
+        }
+    }
+    drop(sizes);
+    // Start only at leaves, walking upward when the last child finishes.
+    // A processed node gets a nonzero count to skip it on the outer scan.
+    let mut steps = 0;
+    for i in 0..n {
+        poll(i, cancel)?;
+        if parent[i] == DEAD || children[i] != 0 {
+            continue;
+        }
+        let mut v = i;
+        while parent[v] != UNKNOWN {
+            poll(steps, cancel)?;
+            steps += 1;
+            children[v] = 1;
+            let p = parent[v] as usize;
+            // Every subtree is bounded by the checked reachable total.
+            let sum = value(&sums, &wide, p) + value(&sums, &wide, v);
+            store(&mut sums, &mut wide, p, sum);
+            if children[p] == u8::MAX
+                && let Some(k) = extra.get_mut(&p)
+                && *k != 0
+            {
+                *k -= 1;
+                break;
+            }
+            children[p] -= 1;
+            if children[p] != 0 {
+                break;
+            }
+            v = p;
+        }
+    }
+    Ok(Box::new((0..n).map(move |i| match parent[i] {
+        DEAD => (None, None),
+        p => ((p != UNKNOWN).then_some(p), Some(value(&sums, &wide, i))),
+    })))
+}
+
+fn value(sums: &[u32], wide: &HashMap<usize, u64>, i: usize) -> u64 {
+    match sums[i] {
+        u32::MAX => wide[&i],
+        v => u64::from(v),
+    }
+}
+
+fn store(sums: &mut [u32], wide: &mut HashMap<usize, u64>, i: usize, size: u64) {
+    if size >= u64::from(u32::MAX) {
+        sums[i] = u32::MAX;
+        wide.insert(i, size);
+    } else {
+        sums[i] = size as u32;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn compare(sizes: &[u64], roots: &[u32], pairs: &[(u32, u32)]) -> Result<Vec<AnalysisRow>> {
+        let dir = std::env::temp_dir();
+        let input = || -> Result<_> {
+            let mut edges = Column::new(None, pairs.len());
+            let mut shallow = Column::new(None, sizes.len());
+            for &(source, target) in pairs {
+                edges.push(MappedEdge {
+                    source,
+                    target,
+                    strength: EdgeStrength::Strong,
+                })?;
+            }
+            for &size in sizes {
+                shallow.push(size)?;
+            }
+            Ok((edges, shallow))
+        };
+        let (edges, shallow) = input()?;
+        let expected =
+            analyze(edges, roots.to_vec(), shallow, &dir, &|| false)?.collect::<Vec<_>>();
+        let (edges, shallow) = input()?;
+        let actual = analyze_folded(
+            edges,
+            roots.to_vec(),
+            shallow,
+            &dir,
+            &|| false,
+            vec![false; sizes.len()],
+        )?
+        .collect::<Vec<_>>();
+        assert_eq!(actual, expected);
+        Ok(actual)
+    }
+
+    #[test]
+    fn join_dominator_inside_folded_chain_and_rootless_cycle() -> Result<()> {
+        // Both paths into 5 share 2. The cycle via 6 cannot bypass it.
+        // The unreachable cycle 7 <-> 8 exits to 5 as well.
+        let mut pairs = [
+            (0, 1),
+            (1, 2),
+            (2, 3),
+            (2, 4),
+            (3, 5),
+            (4, 5),
+            (5, 6),
+            (6, 5),
+            (7, 8),
+            (8, 7),
+            (8, 5),
+            (7, 9),
+            (3, 3),
+            (3, 5),
+        ];
+        let mut sizes = [1; 10];
+        sizes[9] = u64::MAX;
+        for _ in 0..2 {
+            let rows = compare(&sizes, &[0], &pairs)?;
+            assert_eq!(rows[5], (Some(2), Some(2)));
+            assert_eq!(rows[9], (None, None));
+            compare(&sizes, &[0, 6, 6], &pairs)?;
+            pairs.reverse();
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn reverse_chain_and_wide_star() -> Result<()> {
+        let n = 32_768;
+        let mut sizes = vec![1; n as usize];
+        sizes[0] = u64::from(u32::MAX);
+        let chain = (1..n).map(|i| (i, i - 1)).collect::<Vec<_>>();
+        let rows = compare(&sizes, &[n - 1], &chain)?;
+        assert_eq!(rows[0], (Some(1), Some(u64::from(u32::MAX))));
+        let star = (1..n).map(|i| (n - 1, i - 1)).collect::<Vec<_>>();
+        compare(&sizes, &[n - 1], &star)?;
+        Ok(())
     }
 }
