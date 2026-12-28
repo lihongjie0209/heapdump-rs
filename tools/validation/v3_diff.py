@@ -17,7 +17,7 @@ COUNT = 512
 SHARED, ROOTED, DEAD = FIRST + COUNT, FIRST + COUNT + 1, FIRST + COUNT + 2
 
 
-def fixture():
+def fixture(extra_leaves=0):
     def record(tag, data):
         return pack(">BII", tag, 0, len(data)) + data
 
@@ -41,19 +41,24 @@ def fixture():
     # Repeated edges, a null slot, a cross-root leaf and a directly rooted leaf.
     for array, parity, extra in ((A, 0, [FIRST, 0, SHARED, ROOTED]), (B, 1, [SHARED])):
         ids = list(range(FIRST + parity, FIRST + COUNT, 2)) + extra
-        heap += pack(">BQIIQ", 0x22, array, 0, len(ids), 48)
+        added = extra_leaves if array == B else 0
+        heap += pack(">BQIIQ", 0x22, array, 0, len(ids) + added, 48)
         heap += pack(f">{len(ids)}Q", *ids)
+        for address in range(DEAD + 1, DEAD + added + 1):
+            heap += pack(">Q", address)
+    for address in range(DEAD + extra_leaves, DEAD, -1):
+        heap += pack(">BQIIB", 0x23, address, 0, 0, 8)
     for address in range(DEAD, FIRST - 1, -1):
         payload = bytes((address + i) % 256 for i in range(address % 31))
         heap += pack(">BQIIB", 0x23, address, 0, len(payload), 8) + payload
     return bytes(dump + record(0x1c, heap) + record(0x2c, b""))
 
 
-def collect(binary, folder, content):
+def collect(binary, folder, content, extra_leaves=0):
     def run(*args):
         result = subprocess.run(
             [binary, "--catalog-dir", folder, "--format", "json", "--quiet", *args],
-            capture_output=True, text=True, timeout=30,
+            capture_output=True, text=True, timeout=300 if extra_leaves else 30,
         )
         if result.returncode:
             raise RuntimeError(f"{binary} {args}: {result.stderr} {result.stdout}")
@@ -82,7 +87,18 @@ def collect(binary, folder, content):
 
     for command in ("summary", "roots", "histogram", "dominators"):
         check(command, command, "--limit", "1000")
-    check("weak-summary", "summary", "--include-weak")
+    if not extra_leaves:
+        check("weak-summary", "summary", "--include-weak")
+    else:
+        # Keep the large run on the persisted analysis path.
+        last = str(DEAD + extra_leaves)
+        check("last-object", "object", "--id", last)
+        check("last-path", "path", "--id", last)
+        check("last-refs", "refs", "--id", last, "--direction", "in")
+        check("large-owner", "object", "--id", str(B))
+        if (results["last-object"]["dominator_id"] != str(B)
+                or int(results["summary"]["object_count"]) != COUNT + 12 + extra_leaves):
+            raise RuntimeError("missing additional leaves")
     check("children", "dominators", "--parent-id", str(A), "--offset", "5")
     check("fields", "fields", "--id", str(LEFT))
     check("instances", "instances", "--class-id", "64", "--limit", "1000")
@@ -100,15 +116,21 @@ def collect(binary, folder, content):
     check("oql", "query", "--oql",
           "SELECT n.payload, n.@retainedHeapSize AS retained FROM example.Node n")
     for table, order in (("objects", "id"), ("dominators", "object_id"), ("refs", "seq")):
-        sql = f"SELECT * FROM {table} ORDER BY {order}"
+        if extra_leaves:
+            # All original objects precede the additional leaves in address order.
+            # Cap SQL scans and compare the far end separately by address above.
+            sql = f"SELECT * FROM {table} LIMIT {COUNT + 10 if table == 'dominators' else 1000}"
+        else:
+            sql = f"SELECT * FROM {table} ORDER BY {order}"
         page = check(f"sql-{table}", "query", "--sql", sql, "--limit", "1000")
         if page["truncated"]:
             page = check(f"sql-{table}-tail", "query", "--sql", sql,
                          "--limit", "1000", "--offset", page["next_offset"])
         if page["truncated"]:
             raise RuntimeError(f"incomplete {table} comparison")
-    check("weak-dom", "query", "--include-weak", "--sql",
-          "SELECT * FROM dominators ORDER BY object_id", "--limit", "1000")
+    if not extra_leaves:
+        check("weak-dom", "query", "--include-weak", "--sql",
+              "SELECT * FROM dominators ORDER BY object_id", "--limit", "1000")
 
     # Ensure a self-comparison cannot pass on an empty or malformed fixture.
     rows = results["sql-dominators"]["items"]
@@ -124,12 +146,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("baseline", type=Path)
     parser.add_argument("candidate", type=Path)
+    parser.add_argument("--large", action="store_true",
+                        help="add 2^20 primitive leaves to trigger object spill and staged analysis")
     args = parser.parse_args()
-    content = fixture()
+    extra_leaves = 1 << 20 if args.large else 0
+    content = fixture(extra_leaves)
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
-        before = collect(args.baseline.resolve(), root / "baseline", content)
-        after = collect(args.candidate.resolve(), root / "candidate", content)
+        before = collect(args.baseline.resolve(), root / "baseline", content, extra_leaves)
+        after = collect(args.candidate.resolve(), root / "candidate", content, extra_leaves)
 
     def lines(result):
         return json.dumps(result, sort_keys=True, indent=2).splitlines()
