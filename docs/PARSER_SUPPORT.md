@@ -107,3 +107,18 @@ IDs, static/instance fields and hidden inheritance, plus null/i64 extrema and
 selected boolean errors. Corrupt prefix/tail types, short trailing payload even
 when selecting first field, wrong tag/address/class/offset/length and ordinal
 bounds remain errors. No benchmark claim follows from this API change alone.
+
+### Legal MUTF8 constants outside metadata names
+
+The compact scanner validates UTF8/MUTF8 byte structure independently of Unicode
+scalar conversion. Unreferenced Java constants may contain isolated UTF16 units
+(for example charset lookup tables); these records retain their original source
+bytes/offsets and no longer fail an otherwise valid import. No U+FFFD replacement
+or lossy name comparison is introduced. Referenced class/field/frame names still
+require exactly representable Unicode text and report an explicit error if not.
+The legacy rich parser retains its stricter eager String conversion.
+
+Generated regression fixtures cover both ID widths,1/4workers, individual high
+and low surrogate constants, a4096-unit charset-style table, exact unchanged
+metadata/facts/edges, and continued rejection of malformed encoding and
+unrepresentable referenced names. No production dump bytes are committed.

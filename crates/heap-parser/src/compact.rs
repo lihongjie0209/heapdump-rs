@@ -19,7 +19,7 @@ use crate::reader::Reader;
 use crate::window::SourceWindow;
 use crate::{
     ParseError, align, array_size, check_cancel, decode_utf8, invalid, normalize_class_name,
-    read_value, type_name, type_name_width, type_width,
+    read_value, type_name, type_name_width, type_width, validate_symbol_encoding,
 };
 
 #[derive(Default)]
@@ -149,10 +149,7 @@ fn scan_window_internal(
                     return Err(invalid(offset, "duplicate UTF8 identifier"));
                 }
                 let bytes = source.bytes(end - source.pos())?;
-                if std::str::from_utf8(&bytes).is_err() {
-                    // Validate modified UTF8 without retaining its decoded content.
-                    decode_utf8(&bytes).map_err(|message| invalid(offset, message))?;
-                }
+                validate_symbol_encoding(&bytes).map_err(|message| invalid(offset, message))?;
             }
             2 => {
                 source.u32()?;

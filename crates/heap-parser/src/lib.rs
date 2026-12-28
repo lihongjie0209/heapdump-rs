@@ -1226,9 +1226,25 @@ fn decode_utf8(bytes: &[u8]) -> Result<String, &'static str> {
     if let Ok(value) = std::str::from_utf8(bytes) {
         return Ok(value.to_owned());
     }
-    // HPROF VM symbols may use modified UTF-8: NUL is C0 80 and supplementary
-    // characters are encoded as a pair of UTF-16 surrogate code units.
     let mut units = Vec::new();
+    visit_modified_utf8_units(bytes, |unit| units.push(unit))?;
+    String::from_utf16(&units).map_err(|_| "invalid UTF16 surrogate metadata")
+}
+
+fn validate_symbol_encoding(bytes: &[u8]) -> Result<(), &'static str> {
+    if std::str::from_utf8(bytes).is_ok() {
+        return Ok(());
+    }
+    // Java constants can contain isolated UTF-16 code units (for example,
+    // charset lookup tables). They are legal MUTF8 even when they cannot be
+    // represented as a Rust String. Unreferenced symbols need byte validation,
+    // not Unicode-scalar conversion; their original bytes remain in the source.
+    visit_modified_utf8_units(bytes, |_| {})
+}
+
+fn visit_modified_utf8_units(bytes: &[u8], mut visit: impl FnMut(u16)) -> Result<(), &'static str> {
+    // MUTF8 encodes NUL as C0 80 and UTF-16 units individually. Conversion to
+    // Unicode scalar text is a separate, stricter operation for resolved names.
     let mut i = 0;
     while i < bytes.len() {
         let b = bytes[i];
@@ -1257,8 +1273,8 @@ fn decode_utf8(bytes: &[u8]) -> Result<String, &'static str> {
         } else {
             return Err("invalid UTF8 metadata");
         };
-        units.push(unit);
+        visit(unit);
         i += len;
     }
-    String::from_utf16(&units).map_err(|_| "invalid UTF16 surrogate metadata")
+    Ok(())
 }

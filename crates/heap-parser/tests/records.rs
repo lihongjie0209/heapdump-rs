@@ -406,6 +406,79 @@ fn modified_utf8_names_preserve_null_and_supplementary_characters() {
 }
 
 #[test]
+fn compact_accepts_unused_mutf8_constants_with_unpaired_java_code_units() {
+    use heap_parser::compact::{
+        scan_file_for_native_storage_with_control, scan_native_window_with_control,
+    };
+    for width in [4, 8] {
+        let mut fixture = populated(width);
+        let original = fixture.write();
+        let expected =
+            scan_file_for_native_storage_with_control(original.path(), &|| false).unwrap();
+        let mut table = Vec::new();
+        // A generated charset-style table, not copied from any user's dump.
+        for unit in 0xd000u16..=0xdfff {
+            table.extend([
+                0xe0 | ((unit >> 12) as u8),
+                0x80 | (((unit >> 6) & 0x3f) as u8),
+                0x80 | ((unit & 0x3f) as u8),
+            ]);
+        }
+        for (index, bytes) in [&[0xed, 0xa0, 0x80][..], &[0xed, 0xb0, 0x80][..], &table]
+            .iter()
+            .enumerate()
+        {
+            let mut payload = fixture.id(0xffff_0000 + index as u64);
+            payload.extend_from_slice(bytes);
+            fixture.record(1, &payload);
+        }
+        let file = fixture.write();
+        for workers in [1, 4] {
+            let actual = scan_native_window_with_control(
+                file.path(),
+                0,
+                fixture.data.len() as u64,
+                workers,
+                &|| false,
+            )
+            .unwrap();
+            assert_compact_equal(actual, &expected);
+        }
+    }
+}
+
+#[test]
+fn compact_still_rejects_malformed_unused_mutf8_and_unrepresentable_names() {
+    for bytes in [
+        &[0xed, 0xa0][..],
+        &[0xed, 0x20, 0x80][..],
+        &[0xc1, 0x81][..],
+        &[0x80][..],
+    ] {
+        let mut fixture = populated(8);
+        let offset = fixture.data.len() as u64;
+        let mut payload = fixture.id(0xffff_0000);
+        payload.extend_from_slice(bytes);
+        fixture.record(1, &payload);
+        assert!(
+            matches!(heap_parser::compact::scan_file_with_control(fixture.write().path(), &|| false), Err(ParseError::Invalid { offset: actual, .. }) if actual == offset)
+        );
+    }
+    // Names still require exact Unicode text: do not silently replace a lone
+    // surrogate by U+FFFD or make two different field names compare equal.
+    let mut fixture = Fixture::new(8);
+    let mut payload = fixture.id(101);
+    payload.extend([0xed, 0xa0, 0x80]);
+    fixture.record(1, &payload);
+    let mut heap = fixture.class(10, "example/Node", 0, &[(101, 10)], &[]);
+    heap.extend(fixture.instance(99, 10, &42u32.to_be_bytes()));
+    fixture.record(0x0c, &heap);
+    assert!(
+        matches!(heap_parser::compact::scan_file_with_control(fixture.write().path(), &|| false), Err(ParseError::Invalid { message, .. }) if message == "invalid UTF16 surrogate metadata")
+    );
+}
+
+#[test]
 fn stack_frames_traces_threads_and_ended_threads_are_retained() {
     let mut f = Fixture::new(4);
     for (id, s) in [
