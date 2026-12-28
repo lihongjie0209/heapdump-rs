@@ -556,12 +556,13 @@ fn write_snapshot(
     let mut analysis_warnings = Vec::new();
     let rows: Box<dyn ExactSizeIterator<Item = heap_analyzer::dense::AnalysisRow> + '_> = if staged
     {
-        staged_graph::analyze(
+        staged_graph::analyze_folded(
             mapped,
             graph.roots,
             sizes,
             temporary.parent().unwrap_or(Path::new(".")),
             cancel,
+            primitive,
         )?
     } else {
         graph.out_offsets = vec![0; n + 1];

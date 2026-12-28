@@ -4,6 +4,9 @@ use super::{BUILD_STEP, Column, EdgeStrength, MappedEdge, Result, UNKNOWN, check
 use heap_analyzer::{AnalysisError, dense::AnalysisRow, streaming::Preorder};
 use std::path::Path;
 
+mod fold;
+pub(super) use fold::analyze_folded;
+
 fn analysis_error(error: AnalysisError) -> crate::SnapshotError {
     match error {
         AnalysisError::Cancelled => crate::SnapshotError::Cancelled,
@@ -64,14 +67,32 @@ fn csr(
 pub(super) fn analyze(
     mut edges: Column<MappedEdge>,
     roots: Vec<u32>,
-    mut sizes: Column<u64>,
+    sizes: Column<u64>,
     dir: &Path,
     cancel: &dyn Fn() -> bool,
 ) -> Result<Box<dyn ExactSizeIterator<Item = AnalysisRow>>> {
-    let order = {
-        let (offsets, targets) = csr(&mut edges, sizes.len(), |a, b| Some((a, b)), cancel)?;
-        Preorder::traverse(&offsets, &targets, &roots, cancel).map_err(analysis_error)?
-    };
+    let order = preorder(&mut edges, sizes.len(), &roots, cancel)?;
+    finish(edges, roots, sizes, dir, cancel, order)
+}
+
+fn preorder(
+    edges: &mut Column<MappedEdge>,
+    count: usize,
+    roots: &[u32],
+    cancel: &dyn Fn() -> bool,
+) -> Result<Preorder> {
+    let (offsets, targets) = csr(edges, count, |a, b| Some((a, b)), cancel)?;
+    Preorder::traverse(&offsets, &targets, roots, cancel).map_err(analysis_error)
+}
+
+fn finish(
+    mut edges: Column<MappedEdge>,
+    roots: Vec<u32>,
+    mut sizes: Column<u64>,
+    dir: &Path,
+    cancel: &dyn Fn() -> bool,
+    order: Preorder,
+) -> Result<Box<dyn ExactSizeIterator<Item = AnalysisRow>>> {
     check(cancel)?;
     let mut input = Column::new(Some(dir), 0);
     {
@@ -134,6 +155,8 @@ mod tests {
         for round in 0..128 {
             let n = round % 33;
             let mut graph = DenseGraph::default();
+            let mut projected = Column::new(Some(&dir), 3);
+            let mut shallow = Column::new(Some(&dir), 2);
             let mut edges = Column::new(Some(&dir), 3);
             let mut sizes = Column::new(Some(&dir), 2);
             let mut incoming = vec![Vec::new(); n];
@@ -141,6 +164,7 @@ mod tests {
             for i in 0..n {
                 let size = u64::from(random() % 5) * 8;
                 sizes.push(size)?;
+                shallow.push(size)?;
                 graph.shallow_sizes.push(size);
                 if round % 4 != 0 && (i == 0 || random() % 3 == 0) {
                     graph.roots.extend([i as u32, i as u32]);
@@ -161,6 +185,11 @@ mod tests {
                     } else {
                         EdgeStrength::Strong
                     };
+                    projected.push(MappedEdge {
+                        source,
+                        target,
+                        strength,
+                    })?;
                     edges.push(MappedEdge {
                         source,
                         target,
@@ -180,8 +209,103 @@ mod tests {
             }
             let staged =
                 analyze(edges, graph.roots.clone(), sizes, &dir, &|| false)?.collect::<Vec<_>>();
+            let flags = (0..n).map(|_| random() % 2 == 0).collect();
+            let folded = analyze_folded(
+                projected,
+                graph.roots.clone(),
+                shallow,
+                &dir,
+                &|| false,
+                flags,
+            )?
+            .collect::<Vec<_>>();
+            assert_eq!(folded, staged, "folded round {round}");
             let resident = heap_analyzer::dense::import_rows(graph, &|| false)?.collect::<Vec<_>>();
             assert_eq!(staged, resident, "round {round}");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn folding_preserves_class_cycles_late_roots_and_parallel_owners() -> Result<()> {
+        let dir = std::env::temp_dir();
+        // 0 -> 1 -> class 2 -> 3 -> 4 -> class 2. Only 1 can dominate
+        // the class. Array 5 has two parallel references from the same
+        // owner, 6 has two different owners, 7 has an unreachable owner.
+        let base = [
+            (0, 1),
+            (1, 2),
+            (2, 3),
+            (3, 4),
+            (4, 2),
+            (3, 5),
+            (3, 5),
+            (3, 6),
+            (0, 6),
+            (8, 7),
+            (7, 2),
+        ];
+        for extra in [None, Some((5, 2)), Some((0, 2)), Some((0, 4)), Some((0, 9))] {
+            for roots in [vec![0], vec![0, 2], vec![0, 1, 1], vec![0, 3], vec![]] {
+                let mut edges = Column::new(Some(&dir), 0);
+                let mut sizes = Column::new(Some(&dir), 0);
+                let mut original = Column::new(Some(&dir), 0);
+                let mut shallow = Column::new(Some(&dir), 0);
+                for (source, target) in
+                    base.into_iter()
+                        .chain(extra)
+                        .chain([(9, 2), (UNKNOWN, 4), (5, UNKNOWN)])
+                {
+                    let edge = MappedEdge {
+                        source,
+                        target,
+                        strength: EdgeStrength::Strong,
+                    };
+                    edges.push(edge)?;
+                    original.push(edge)?;
+                }
+                for size in [1, 0, 3, 4, 5, 1u64 << 34, 7, u64::MAX, 8, 9] {
+                    sizes.push(size)?;
+                    shallow.push(size)?;
+                }
+                let expected =
+                    analyze(original, roots.clone(), shallow, &dir, &|| false)?.collect::<Vec<_>>();
+                let flags = vec![
+                    false, true, false, false, true, true, true, true, false, true,
+                ];
+                let actual = analyze_folded(edges, roots.clone(), sizes, &dir, &|| false, flags)?
+                    .collect::<Vec<_>>();
+                assert_eq!(actual, expected, "extra {extra:?} roots {roots:?}");
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn folded_overflow_depends_on_owner_reachability() -> Result<()> {
+        let dir = std::env::temp_dir();
+        for roots in [vec![], vec![0]] {
+            let mut edges = Column::new(None, 10);
+            let mut sizes = Column::new(None, 10);
+            edges.push(MappedEdge {
+                source: 0,
+                target: 1,
+                strength: EdgeStrength::Strong,
+            })?;
+            sizes.push(u64::MAX)?;
+            sizes.push(1)?;
+            let reached = !roots.is_empty();
+            let rows = analyze_folded(edges, roots, sizes, &dir, &|| false, vec![false, true]);
+            if reached {
+                assert!(matches!(
+                    rows,
+                    Err(crate::SnapshotError::Analysis(AnalysisError::SizeOverflow(
+                        _
+                    )))
+                ));
+            } else {
+                assert_eq!(rows?.collect::<Vec<_>>(), [(None, None); 2]);
+            }
         }
         Ok(())
     }

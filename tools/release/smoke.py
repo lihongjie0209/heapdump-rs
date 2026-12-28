@@ -64,7 +64,7 @@ def main():
         isolated = root/'isolated'; isolated.mkdir()
         moved = isolated/'snapshot.heap'; shutil.move(str(database), moved)
         catalog = root/'empty-catalog'
-        assert moved.read_bytes()[:8] == b'RHEAP002'
+        assert moved.read_bytes()[:8] == b'RHEAP003'
         info = run(catalog, 'info', moved)
         assert int(info['snapshot_count']) == 1
         assert int(run(catalog, 'summary', moved)['object_count']) == 2

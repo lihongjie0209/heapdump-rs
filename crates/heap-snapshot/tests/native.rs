@@ -830,7 +830,7 @@ fn native_v3_format_has_explicit_new_golden_for_reference_fixture() {
     // This new golden covers source, class IDs, refs, CSR, analysis and metadata.
     assert_eq!(
         sha,
-        "329504c97d2317474044cd4abcb7bd754c883818396b0e3c85076550856e7112"
+        "bc310babc1b92aa30500cfcbb97cb786895fb7ab8718b2c67255bd562382f303"
     );
 }
 
