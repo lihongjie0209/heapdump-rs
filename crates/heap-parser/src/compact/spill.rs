@@ -231,14 +231,17 @@ impl<T: Copy + Serialize + DeserializeOwned> SortedRuns<T> {
             heads.push(head);
             inputs.push(input);
         }
+        // Leave the winning input out of the heap while it stays ahead.
+        // Most consecutive identifiers come from the same spill file.
+        let mut winner = heap.pop();
+        let mut bound = heap.peek().map_or(u64::MAX, |Reverse((key, _))| *key);
         let mut previous = None;
         let mut failed = false;
         Ok(std::iter::from_fn(move || {
             if failed {
                 return None;
             }
-            let mut top = heap.peek_mut()?;
-            let Reverse((key, i)) = *top;
+            let Reverse((key, i)) = winner?;
             if previous == Some(key) {
                 failed = true;
                 return Some(Err(invalid(0, "duplicate object identifier")));
@@ -248,14 +251,23 @@ impl<T: Copy + Serialize + DeserializeOwned> SortedRuns<T> {
             match inputs[i].next() {
                 Some(Ok(next)) => {
                     heads[i] = next;
-                    *top = Reverse((address(&next), i));
+                    let next_key = address(&next);
+                    let mut candidate = Reverse((next_key, i));
+                    if next_key > bound {
+                        if let Some(mut other) = heap.peek_mut() {
+                            std::mem::swap(&mut *other, &mut candidate);
+                        }
+                        bound = heap.peek().map_or(u64::MAX, |Reverse((key, _))| *key);
+                    }
+                    winner = Some(candidate);
                 }
                 Some(Err(error)) => {
                     failed = true;
                     return Some(Err(ParseError::Io(error)));
                 }
                 None => {
-                    std::collections::binary_heap::PeekMut::pop(top);
+                    winner = heap.pop();
+                    bound = heap.peek().map_or(u64::MAX, |Reverse((key, _))| *key);
                 }
             }
             Some(Ok(item))
@@ -282,6 +294,77 @@ fn merge(runs: Vec<Objects>, dir: &Path, cancel: &dyn Fn() -> bool) -> Result<Ob
     Ok(output)
 }
 
+fn sort_batch(
+    batch: &mut [ImportObjectFact],
+    parallel: Option<&ParallelControl<'_>>,
+    cancel: &dyn Fn() -> bool,
+) -> Result<(), ParseError> {
+    if let Some(p) = parallel {
+        crate::address_sort::sort_objects_parallel(batch, p.workers, p.cancelled)?;
+    } else {
+        crate::address_sort::sort_objects(batch, cancel)?;
+    }
+    if batch.windows(2).any(|w| w[0].address == w[1].address) {
+        return Err(invalid(0, "duplicate object identifier"));
+    }
+    Ok(())
+}
+
+// Bound the heap independently of the batch size. Fragmented inputs fall back
+// to the existing in-place sort instead of allocating one cursor per object.
+const MAX_RUNS: usize = 4096;
+
+fn spill_batch(
+    batch: &mut [ImportObjectFact],
+    dir: &Path,
+    parallel: Option<&ParallelControl<'_>>,
+    cancel: &dyn Fn() -> bool,
+) -> Result<Objects, ParseError> {
+    let mut runs = BinaryHeap::new();
+    let mut start = 0;
+    for i in 1..batch.len() {
+        if i.is_multiple_of(4096) {
+            check_cancel(cancel)?;
+        }
+        if batch[i].address < batch[i - 1].address {
+            runs.push(Reverse((batch[start].address, start, i)));
+            if runs.len() == MAX_RUNS {
+                sort_batch(batch, parallel, cancel)?;
+                runs.clear();
+                start = 0;
+                break;
+            }
+            start = i;
+        }
+    }
+    let mut output = Column::new(Some(dir), 0);
+    if !batch.is_empty() {
+        runs.push(Reverse((batch[start].address, start, batch.len())));
+        let mut previous = None;
+        while let Some(Reverse((_, mut pos, end))) = runs.pop() {
+            // Drain a contiguous prefix without touching the heap per row.
+            let bound = runs.peek().map_or(u64::MAX, |Reverse((key, _, _))| *key);
+            while pos < end && batch[pos].address <= bound {
+                if output.len().is_multiple_of(4096) {
+                    check_cancel(cancel)?;
+                }
+                let item = batch[pos];
+                if previous == Some(item.address) {
+                    return Err(invalid(0, "duplicate object identifier"));
+                }
+                previous = Some(item.address);
+                output.push(item)?;
+                pos += 1;
+            }
+            if pos < end {
+                runs.push(Reverse((batch[pos].address, pos, end)));
+            }
+        }
+    }
+    output.seal()?;
+    Ok(output)
+}
+
 pub(super) fn resolve<R: Read + Seek>(
     source: &mut Reader<R>,
     context: &ResolveContext<'_>,
@@ -290,21 +373,16 @@ pub(super) fn resolve<R: Read + Seek>(
     parallel: Option<&ParallelControl<'_>>,
     cancel: &dyn Fn() -> bool,
 ) -> Result<Objects, ParseError> {
-    let mut process = |batch: &mut [ImportObjectFact]| -> Result<(), ParseError> {
+    let mut process = |batch: &mut [ImportObjectFact]| {
         if let Some(p) = parallel {
-            resolve_objects_parallel(source, context, batch, edges, p)?;
-            crate::address_sort::sort_objects_parallel(batch, p.workers, p.cancelled)?;
+            resolve_objects_parallel(source, context, batch, edges, p)
         } else {
-            resolve_objects(source, context, batch, edges, cancel)?;
-            crate::address_sort::sort_objects(batch, cancel)?;
+            resolve_objects(source, context, batch, edges, cancel)
         }
-        if batch.windows(2).any(|w| w[0].address == w[1].address) {
-            return Err(invalid(0, "duplicate object identifier"));
-        }
-        Ok(())
     };
     if !objects.is_spilled() {
         process(&mut objects.memory)?;
+        sort_batch(&mut objects.memory, parallel, cancel)?;
         return Ok(objects);
     }
     let dir = objects
@@ -332,14 +410,8 @@ pub(super) fn resolve<R: Read + Seek>(
             batch.push(item?);
         }
         process(&mut batch)?;
-        let mut run = Column::new(Some(&dir), 0);
-        for (i, item) in batch.into_iter().enumerate() {
-            if i.is_multiple_of(4096) {
-                check_cancel(cancel)?;
-            }
-            run.push(item)?;
-        }
-        run.seal()?;
+        let mut run = spill_batch(&mut batch, &dir, parallel, cancel)?;
+        drop(batch);
         for level in 0.. {
             if levels.len() == level {
                 levels.push(Vec::new());
@@ -379,6 +451,73 @@ pub(super) fn resolve<R: Read + Seek>(
 mod tests {
     use super::*;
     use std::io::{SeekFrom, Write};
+
+    fn fact(address: u64) -> ImportObjectFact {
+        ObjectFact {
+            address,
+            class_address: Some(address ^ 42),
+            record_offset: address.rotate_left(7),
+            payload_offset: address,
+            payload_len: 8,
+            array_len: None,
+            kind: ObjectKind::Instance,
+            primitive_type: None,
+            shallow_size: 24,
+        }
+        .into()
+    }
+
+    #[test]
+    fn natural_runs_and_fragmented_batches_merge_complete_records() -> Result<(), ParseError> {
+        let dir = tempfile::tempdir()?;
+        let mut runs = Vec::new();
+        let mut expected = Vec::new();
+        for addresses in [
+            vec![0, 1, 2, 3, 9, u64::MAX],
+            vec![12, 14, 4, 7, 8, 5, 6, 10, 11, 13],
+            (15..15 + MAX_RUNS as u64 + 1).rev().collect(),
+        ] {
+            let mut batch = addresses.into_iter().map(fact).collect::<Vec<_>>();
+            expected.extend_from_slice(&batch);
+            runs.push(spill_batch(&mut batch, dir.path(), None, &|| false)?);
+        }
+        expected.sort_unstable_by_key(|item| item.address);
+        let mut merged = sorted_runs(runs);
+        for _ in 0..2 {
+            assert_eq!(merged.iter()?.collect::<Result<Vec<_>, _>>()?, expected);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn duplicate_identifiers_fail_within_and_across_runs() -> Result<(), ParseError> {
+        let dir = tempfile::tempdir()?;
+        for addresses in [[0, 1, 1], [2, 1, 2]] {
+            let result = spill_batch(&mut addresses.map(fact), dir.path(), None, &|| false);
+            assert!(matches!(result, Err(ParseError::Invalid { .. })));
+        }
+        let mut merged = sorted_runs(vec![
+            Column::memory(vec![fact(1), fact(u64::MAX)]),
+            Column::memory(vec![fact(2), fact(u64::MAX)]),
+        ]);
+        let mut iter = merged.iter()?;
+        assert!(matches!(iter.nth(3), Some(Err(ParseError::Invalid { .. }))));
+        assert!(iter.next().is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn cancellation_interrupts_long_winning_prefix() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let mut batch = (1..5000).chain([0]).map(fact).collect::<Vec<_>>();
+        let polls = std::cell::Cell::new(0);
+        let result = spill_batch(&mut batch, dir.path(), None, &|| {
+            polls.set(polls.get() + 1);
+            polls.get() == 3
+        });
+        assert!(matches!(result, Err(ParseError::Cancelled)));
+        Ok(())
+    }
 
     #[test]
     fn compressed_spill_rewinds_and_detects_damaged_blocks() -> io::Result<()> {
