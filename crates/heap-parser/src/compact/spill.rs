@@ -497,6 +497,99 @@ impl BatchTimes {
     }
 }
 
+fn read_batch(
+    input: &mut impl Iterator<Item = io::Result<ImportObjectFact>>,
+    limit: usize,
+    cancel: &dyn Fn() -> bool,
+) -> Result<Vec<ImportObjectFact>, ParseError> {
+    let mut batch = Vec::with_capacity(limit);
+    for item in input.take(limit) {
+        if batch.len().is_multiple_of(4096) {
+            check_cancel(cancel)?;
+        }
+        batch.push(item?);
+    }
+    Ok(batch)
+}
+
+// One batch ahead and one behind, with no unbounded queues. Only the caller
+// emits edges and merges runs. Join older work before returning newer errors.
+#[allow(clippy::too_many_arguments)]
+fn pipeline_runs(
+    input: &mut (impl Iterator<Item = io::Result<ImportObjectFact>> + Send),
+    limit: usize,
+    count: usize,
+    dir: &Path,
+    control: &ParallelControl<'_>,
+    timings: &mut BatchTimes,
+    mut process: impl FnMut(&mut [ImportObjectFact]) -> Result<(), ParseError>,
+    mut accept: impl FnMut(usize, Objects) -> Result<(), ParseError>,
+) -> Result<(), ParseError> {
+    let cancel = control.cancelled;
+    let timed = timings.enabled;
+    let read = |input: &mut _| {
+        let start = timed.then(Instant::now);
+        let batch = read_batch(input, limit, cancel);
+        (batch, elapsed(start))
+    };
+    let mut current = read(input);
+    let mut previous = None;
+    for number in 1..=count {
+        let (batch, time) = current;
+        timings.read += time;
+        let (sorted, processed, next) = std::thread::scope(|scope| {
+            let writer = previous
+                .take()
+                .map(|mut batch: Vec<ImportObjectFact>| {
+                    std::thread::Builder::new().spawn_scoped(scope, move || {
+                        let start = timed.then(Instant::now);
+                        let run = spill_batch(&mut batch, dir, None, cancel)?;
+                        Ok::<_, ParseError>((run, elapsed(start)))
+                    })
+                })
+                .transpose()?;
+            let reader = (number < count)
+                .then(|| std::thread::Builder::new().spawn_scoped(scope, || read(input)));
+            let start = timings.start();
+            let processed = batch.and_then(|mut batch| {
+                process(&mut batch)?;
+                Ok(batch)
+            });
+            timings.process += elapsed(start);
+            let sorted = writer
+                .map(|w| {
+                    w.join().map_err(|_| ParseError::WorkerPanicked {
+                        worker: control.workers - 1,
+                    })?
+                })
+                .transpose();
+            let next = reader
+                .map(|r| {
+                    r?.join().map_err(|_| ParseError::WorkerPanicked {
+                        worker: control.workers - 2,
+                    })
+                })
+                .transpose();
+            Ok::<_, ParseError>((sorted?, processed, next))
+        })?;
+        if let Some((run, t)) = sorted {
+            timings.sort += t;
+            accept(number - 1, run)?;
+        }
+        let mut batch = processed?;
+        if let Some(next) = next? {
+            current = next;
+            previous = Some(batch);
+        } else {
+            let start = timings.start();
+            let run = spill_batch(&mut batch, dir, Some(control), cancel)?;
+            timings.sort += elapsed(start);
+            return accept(number, run);
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn resolve<R: Read + Seek>(
     source: &mut Reader<R>,
     context: &ResolveContext<'_>,
@@ -505,8 +598,21 @@ pub(super) fn resolve<R: Read + Seek>(
     parallel: Option<&ParallelControl<'_>>,
     cancel: &dyn Fn() -> bool,
 ) -> Result<Objects, ParseError> {
+    // Two workers can overlap reading and sorting with the instance decoders.
+    // Keep small, resident and low-worker imports on the sequential run path.
+    let pipeline = parallel.filter(|p| {
+        p.workers >= 4
+            && objects.is_spilled()
+            && objects.len() > objects.limit
+            && objects.limit <= 1 << 20
+    });
+    let decoders = pipeline.map(|p| ParallelControl {
+        workers: p.workers - 2,
+        window: p.window,
+        cancelled: p.cancelled,
+    });
     let mut process = |batch: &mut [ImportObjectFact]| {
-        if let Some(p) = parallel {
+        if let Some(p) = decoders.as_ref().or(parallel) {
             resolve_objects_parallel(source, context, batch, edges, p)
         } else {
             resolve_objects(source, context, batch, edges, cancel)
@@ -534,23 +640,7 @@ pub(super) fn resolve<R: Read + Seek>(
     let mut levels: Vec<Vec<Objects>> = Vec::new();
     let mut input = objects.iter()?;
     let mut timings = BatchTimes::new();
-    for run_number in 1..=run_count {
-        let started = timings.start();
-        let mut batch = Vec::with_capacity(limit);
-        for item in input.by_ref().take(limit) {
-            if batch.len().is_multiple_of(4096) {
-                check_cancel(cancel)?;
-            }
-            batch.push(item?);
-        }
-        timings.read += elapsed(started);
-        let started = timings.start();
-        process(&mut batch)?;
-        timings.process += elapsed(started);
-        let started = timings.start();
-        let mut run = spill_batch(&mut batch, &dir, parallel, cancel)?;
-        timings.sort += elapsed(started);
-        drop(batch);
+    let mut accept = |run_number: usize, mut run: Objects| -> Result<(), ParseError> {
         for level in 0.. {
             if levels.len() == level {
                 levels.push(Vec::new());
@@ -560,6 +650,33 @@ pub(super) fn resolve<R: Read + Seek>(
                 break;
             }
             run = merge(std::mem::take(&mut levels[level]), &dir, cancel)?;
+        }
+        Ok(())
+    };
+    if let Some(p) = pipeline {
+        pipeline_runs(
+            &mut input,
+            limit,
+            run_count,
+            &dir,
+            p,
+            &mut timings,
+            &mut process,
+            &mut accept,
+        )?;
+    } else {
+        for run_number in 1..=run_count {
+            let started = timings.start();
+            let mut batch = read_batch(&mut input, limit, cancel)?;
+            timings.read += elapsed(started);
+            let started = timings.start();
+            process(&mut batch)?;
+            timings.process += elapsed(started);
+            let started = timings.start();
+            let run = spill_batch(&mut batch, &dir, parallel, cancel)?;
+            timings.sort += elapsed(started);
+            drop(batch);
+            accept(run_number, run)?;
         }
     }
     timings.report();

@@ -50,6 +50,59 @@ impl SourceStamp {
     }
 }
 
+// For large copies the coordinator reads and writes while one worker hashes
+// the preceding block. Only two buffers exist. The worker always receives
+// exactly the bytes already written, in order, including short reads.
+fn copy_overlapped(
+    input: &mut impl Read,
+    output: &mut impl Write,
+    cancel: &dyn Fn() -> bool,
+) -> Result<(u64, Sha256)> {
+    use std::sync::mpsc::sync_channel;
+    const BLOCK: usize = 1024 * 1024;
+    std::thread::scope(|scope| {
+        let (send, blocks) = sync_channel::<(Vec<u8>, usize)>(1);
+        let (recycle, buffers) = sync_channel(2);
+        let worker = std::thread::Builder::new()
+            .name("heap-copy-sha256".into())
+            .spawn_scoped(scope, move || {
+                let mut hash = Sha256::new();
+                for (buf, len) in blocks {
+                    hash.update(&buf[..len]);
+                    if recycle.send(buf).is_err() {
+                        break;
+                    }
+                }
+                hash
+            })?;
+        let result = (|| {
+            let mut initial = (0..2).map(|_| vec![0u8; BLOCK]);
+            let mut copied = 0u64;
+            loop {
+                check(cancel)?;
+                let mut buf = match initial.next() {
+                    Some(b) => b,
+                    None => buffers.recv().map_err(|_| invalid("hash worker stopped"))?,
+                };
+                let len = input.read(&mut buf)?;
+                if len == 0 {
+                    break;
+                }
+                output.write_all(&buf[..len])?;
+                copied = copied
+                    .checked_add(len as u64)
+                    .ok_or_else(|| invalid("source size overflow"))?;
+                send.send((buf, len))
+                    .map_err(|_| invalid("hash worker stopped"))?;
+            }
+            Ok::<_, crate::SnapshotError>(copied)
+        })();
+        drop(send);
+        let hash = worker.join().map_err(|_| invalid("hash worker panicked"))?;
+        Ok((result?, hash))
+    })
+}
+
 /// A private native container with one verified embedded source copy.
 /// Dropping an unfinished builder removes its partial file.
 pub struct SnapshotBuilder {
@@ -116,21 +169,26 @@ impl SnapshotBuilder {
         let mut output = BufWriter::with_capacity(1024 * 1024, output);
         output.write_all(&[0; HEADER_SIZE as usize])?;
         let mut timer = PhaseTimer::start();
-        let mut digest = Sha256::new();
-        let mut buffer = [0u8; 65536];
-        let mut copied = 0u64;
-        loop {
-            check(cancel)?;
-            let count = input.read(&mut buffer)?;
-            if count == 0 {
-                break;
+        let (copied, digest) = if source_size >= 64 * 1024 * 1024 {
+            copy_overlapped(&mut input, &mut output, cancel)?
+        } else {
+            let mut digest = Sha256::new();
+            let mut buffer = [0u8; 65536];
+            let mut copied = 0u64;
+            loop {
+                check(cancel)?;
+                let count = input.read(&mut buffer)?;
+                if count == 0 {
+                    break;
+                }
+                output.write_all(&buffer[..count])?;
+                digest.update(&buffer[..count]);
+                copied = copied
+                    .checked_add(count as u64)
+                    .ok_or_else(|| invalid("source size overflow"))?;
             }
-            output.write_all(&buffer[..count])?;
-            digest.update(&buffer[..count]);
-            copied = copied
-                .checked_add(count as u64)
-                .ok_or_else(|| invalid("source size overflow"))?;
-        }
+            (copied, digest)
+        };
         if copied != source_size {
             return Err(invalid("source changed while copying"));
         }
@@ -1427,6 +1485,29 @@ mod staged_tests {
             }
             assert!(!partial.exists());
         }
+    }
+    #[test]
+    fn overlapped_copy_preserves_tail_and_joins_on_failure() {
+        let bytes: Vec<u8> = (0..3 * 1024 * 1024 + 117)
+            .map(|i| (i % 251) as u8)
+            .collect();
+        let mut out = Vec::new();
+        let (count, hash) = copy_overlapped(&mut bytes.as_slice(), &mut out, &|| false).unwrap();
+        assert_eq!(count as usize, bytes.len());
+        assert_eq!(out, bytes);
+        assert_eq!(hash.finalize(), Sha256::digest(&bytes));
+        let calls = Cell::new(0);
+        let result = copy_overlapped(&mut bytes.as_slice(), &mut std::io::sink(), &|| {
+            calls.set(calls.get() + 1);
+            calls.get() == 3
+        });
+        assert!(matches!(result, Err(crate::SnapshotError::Cancelled)));
+        let result = copy_overlapped(
+            &mut bytes.as_slice(),
+            &mut [0u8; 16].as_mut_slice(),
+            &|| false,
+        );
+        assert!(matches!(result, Err(crate::SnapshotError::Io(_))));
     }
     #[test]
     fn stage_drop_cancel_and_source_mutation_remove_unpublished_files() {

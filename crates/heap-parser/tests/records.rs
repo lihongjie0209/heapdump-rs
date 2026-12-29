@@ -2377,6 +2377,33 @@ fn external_runs_match_resident_order_for_segmented_and_parallel_snapshots() {
 }
 
 #[test]
+fn pipelined_spill_reports_earliest_batch_and_releases_scratch() {
+    use heap_parser::compact::scan_for_writer_with_limit;
+    let dir = tempfile::tempdir().unwrap();
+    for invalid in [&[0, 7, 12][..], &[7, 12][..], &[12][..]] {
+        let fixture = parallel_fixture(8, 14, invalid);
+        let file = fixture.write();
+        let run = |workers| {
+            scan_for_writer_with_limit(
+                file.path(),
+                0,
+                fixture.data.len() as u64,
+                workers,
+                dir.path(),
+                4,
+                &|| false,
+            )
+            .err()
+            .unwrap()
+            .to_string()
+        };
+        let expected = run(1);
+        assert!(expected.contains("boolean"));
+        assert_eq!(run(4), expected);
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+}
+#[test]
 fn spilled_runs_detect_cross_run_duplicates_and_scratch_failures() {
     use heap_parser::compact::scan_for_writer_with_limit;
     let mut f = Fixture::new(8);
