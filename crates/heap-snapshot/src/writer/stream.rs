@@ -12,7 +12,7 @@ pub(super) fn write<T, const WIDTH: usize>(
     mut index: impl FnMut(usize, T) -> Result<()>,
 ) -> Result<BlockSection>
 where
-    T: Copy + Send + serde::Serialize + serde::de::DeserializeOwned,
+    T: Copy + Send + Sync + serde::Serialize + serde::de::DeserializeOwned,
 {
     let mut encoder = Encoder::new(file.stream_position()?);
     if !column.is_spilled() || column.len() < 16 * BUILD_STEP {
@@ -27,6 +27,9 @@ where
         return encoder.finish(file);
     }
 
+    // Prime the merge readers on the importing thread. Their initial
+    // allocations can reuse space released by the parser.
+    let mut rows = column.iter()?;
     std::thread::scope(|scope| {
         // The entire pipeline owns at most four buffers. Disconnects break
         // the cycle on cancellation, worker failure or a short input.
@@ -52,7 +55,6 @@ where
         let reader = std::thread::Builder::new()
             .name("heap-block-reader".into())
             .spawn_scoped(scope, move || -> Result<()> {
-                let mut rows = column.iter()?;
                 while let Ok(mut batch) = pool.recv() {
                     for row in rows.by_ref().take(BUILD_STEP) {
                         batch.push(row?);

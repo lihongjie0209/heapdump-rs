@@ -72,14 +72,14 @@ impl<T: Copy + Serialize + DeserializeOwned> Column<T> {
             ..Self::new(None, usize::MAX)
         }
     }
-    fn spill(&mut self) -> io::Result<()> {
+    fn spill(&mut self, block_size: BlockSize) -> io::Result<()> {
         if !self.is_spilled()
             && let Some(dir) = &self.dir
         {
             // Compress only private spill data. Block checksums detect corruption
             // before any field from a damaged block reaches the index builder.
             let frame = FrameInfo::new()
-                .block_size(BlockSize::Max256KB)
+                .block_size(block_size)
                 .block_checksums(true);
             let mut file = Box::new(BufWriter::with_capacity(
                 64 * 1024,
@@ -108,7 +108,7 @@ impl<T: Copy + Serialize + DeserializeOwned> Column<T> {
             ));
         }
         if self.count == self.limit {
-            self.spill()?;
+            self.spill(BlockSize::Max256KB)?;
         }
         if let Some(file) = &mut self.writer {
             if let Some(codec) = &self.codec {
@@ -374,8 +374,16 @@ fn sorted_runs(runs: Vec<Objects>) -> SortedRuns<ImportObjectFact> {
     }
 }
 
-fn merge(runs: Vec<Objects>, dir: &Path, cancel: &dyn Fn() -> bool) -> Result<Objects, ParseError> {
+// A merge may keep 128 decoders live. A packed object block already
+// fills 64 KiB, so bound each run's LZ4 frame blocks to that size.
+fn run_output(dir: &Path) -> io::Result<Objects> {
     let mut output = Objects::packed(Some(dir), 0);
+    output.spill(BlockSize::Max64KB)?;
+    Ok(output)
+}
+
+fn merge(runs: Vec<Objects>, dir: &Path, cancel: &dyn Fn() -> bool) -> Result<Objects, ParseError> {
+    let mut output = run_output(dir)?;
     for item in sorted_runs(runs).iter()? {
         if output.len().is_multiple_of(4096) {
             check_cancel(cancel)?;
@@ -429,7 +437,7 @@ fn spill_batch(
             start = i;
         }
     }
-    let mut output = Objects::packed(Some(dir), 0);
+    let mut output = run_output(dir)?;
     if !batch.is_empty() {
         runs.push(Reverse((batch[start].address, start, batch.len())));
         let mut previous = None;
