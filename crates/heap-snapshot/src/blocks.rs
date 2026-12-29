@@ -10,7 +10,7 @@ use twox_hash::XxHash64;
 pub(crate) const ROWS: usize = 512;
 const CHECKSUM: usize = 8;
 
-#[derive(Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct BlockSection {
     pub offset: u64,
     pub count: u64,

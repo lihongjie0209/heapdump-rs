@@ -286,6 +286,7 @@ impl SnapshotBuilder {
                 offset: HEADER_SIZE,
                 count: source_size,
                 width: 1,
+                blocks: None,
             },
             snapshots: Vec::new(),
         };
@@ -603,13 +604,7 @@ fn write_snapshot(
         return Err(invalid("class bucket underflow"));
     }
     object_time.mark("class-scatter");
-    let class_objects = section(file, known, 4)?;
-    for (index, id) in class_ids.iter().enumerate() {
-        if index % BUILD_STEP == 0 {
-            check(cancel)?;
-        }
-        file.write_all(&id.to_le_bytes())?;
-    }
+    let class_objects = write_numbers(file, &class_ids, cancel)?;
     drop(class_ids);
     drop(class_cursors);
     drop(class_lookup);
@@ -778,7 +773,8 @@ fn write_snapshot(
             "{missing_roots} missing root object(s) excluded from analysis"
         ));
     }
-    let analysis_section = section(file, n as u64, ANALYSIS_SIZE)?;
+    let mut analysis_section = section(file, n as u64, ANALYSIS_SIZE)?;
+    let mut packed = (n >= PACK_MIN).then(|| Encoder::new(analysis_section.offset));
     for (i, (parent, retained)) in rows.enumerate() {
         if i % BUILD_STEP == 0 {
             check(cancel)?;
@@ -787,7 +783,14 @@ fn write_snapshot(
         b[..4].copy_from_slice(&parent.unwrap_or(u32::MAX).to_le_bytes());
         b[4] = u8::from(retained.is_some());
         b[8..16].copy_from_slice(&retained.unwrap_or(0).to_le_bytes());
-        file.write_all(&b)?;
+        if let Some(encoder) = packed.as_mut() {
+            encoder.push(file, &b)?;
+        } else {
+            file.write_all(&b)?;
+        }
+    }
+    if let Some(encoder) = packed {
+        analysis_section.blocks = Some(encoder.finish(file)?);
     }
     timing.mark("write-analysis");
     let mut histogram: Vec<HistogramRow> = histogram
@@ -859,6 +862,7 @@ fn section(file: &mut BufWriter<File>, count: u64, width: u64) -> Result<Section
         offset: file.stream_position()?,
         count,
         width,
+        blocks: None,
     };
     section.end()?;
     Ok(section)
@@ -948,12 +952,27 @@ fn write_edge_body<T: IndexWord>(
     write_numbers(file, &indices, cancel)
 }
 
+const PACK_MIN: usize = 4096;
 fn write_numbers<T: IndexWord>(
     file: &mut BufWriter<File>,
     values: &[T],
     cancel: &dyn Fn() -> bool,
 ) -> Result<Section> {
-    let section = section(file, values.len() as u64, size_of::<T>() as u64)?;
+    let mut section = section(file, values.len() as u64, size_of::<T>() as u64)?;
+    if section.width == 4 && values.len() >= PACK_MIN {
+        let mut encoder = Encoder::new(section.offset);
+        // Pair adjacent IDs before delta encoding. Zero padding in the last
+        // word is outside the logical count and never exposed to callers.
+        for (i, pair) in values.chunks(2).enumerate() {
+            if i.is_multiple_of(BUILD_STEP) {
+                check(cancel)?;
+            }
+            let word = pair[0].into() | (pair.get(1).copied().unwrap_or_default().into() << 32);
+            encoder.push(file, &word.to_le_bytes())?;
+        }
+        section.blocks = Some(encoder.finish(file)?);
+        return Ok(section);
+    }
     for (i, v) in values.iter().enumerate() {
         if i % 65536 == 0 {
             check(cancel)?;

@@ -3,8 +3,8 @@ use crate::{Result, SnapshotFileMetadata, invalid};
 use heap_model::{Header, HistogramRow, compact::*};
 use serde::{Deserialize, Serialize};
 
-pub(crate) const VERSION: u32 = 4;
-pub(crate) const MAGIC: &[u8; 8] = b"RHEAP004";
+pub(crate) const VERSION: u32 = 5;
+pub(crate) const MAGIC: &[u8; 8] = b"RHEAP005";
 // Compact incoming slots below LIST_TAG are singleton edge IDs. Higher
 // values point into the list body, except u32::MAX which denotes no edges.
 pub(crate) const LIST_TAG: u32 = 1 << 31;
@@ -21,6 +21,9 @@ pub(crate) struct Section {
     pub offset: u64,
     pub count: u64,
     pub width: u64,
+    // Packed u32 indexes store pairs per word. Analysis rows use two words.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blocks: Option<BlockSection>,
 }
 impl Section {
     pub fn len(&self) -> Result<u64> {
@@ -29,11 +32,26 @@ impl Section {
             .ok_or_else(|| invalid("section size overflow"))
     }
     pub fn end(&self) -> Result<u64> {
+        if let Some(b) = &self.blocks {
+            let (rows, width) = match self.width {
+                4 => (self.count.div_ceil(2), 8),
+                ANALYSIS_SIZE => (self.count, ANALYSIS_SIZE),
+                _ => return Err(invalid("invalid packed section width")),
+            };
+            if b.offset != self.offset || b.count != rows {
+                return Err(invalid("inconsistent packed section"));
+            }
+            b.validate(width)?;
+            return Ok(b.end());
+        }
         self.offset
             .checked_add(self.len()?)
             .ok_or_else(|| invalid("section end overflow"))
     }
     pub fn at(&self, index: u64) -> Result<u64> {
+        if self.blocks.is_some() {
+            return Err(invalid("packed section requires block lookup"));
+        }
         if index >= self.count {
             return Err(invalid("index outside section"));
         }

@@ -572,15 +572,14 @@ fn cancellation_at_every_build_checkpoint_never_publishes_partial_file() {
     }
 }
 
-#[test]
-fn graph_and_analysis_control_cancel_before_and_during_dense_work() {
+fn chain_fixture(count: u64) -> Fixture {
     let mut f = fixture();
     let mut bytes = b"JAVA PROFILE 1.0.2\0".to_vec();
     bytes.extend(8u32.to_be_bytes());
     bytes.extend(0u64.to_be_bytes());
     let mut objects = Vec::new();
     let mut edges = Vec::new();
-    for address in 1..=10000u64 {
+    for address in 1..=count {
         let record = bytes.len() as u64;
         bytes.push(0x21);
         bytes.extend(address.to_be_bytes());
@@ -622,6 +621,82 @@ fn graph_and_analysis_control_cancel_before_and_during_dense_work() {
     snapshot.metadata.layouts.insert(900, vec![]);
     snapshot.metadata.roots.truncate(1);
     snapshot.metadata.roots[0].object_id = 1;
+    f
+}
+
+#[test]
+fn packed_pages_cross_pair_block_and_scan_boundaries() {
+    let f = chain_fixture(65539);
+    let file =
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap();
+    let view = file.snapshot(0).unwrap();
+    assert_eq!(
+        view.class_objects(900, 1021, 8).unwrap(),
+        (1021..1029).collect::<Vec<_>>()
+    );
+    assert_eq!(view.class_objects(900, 65538, 4).unwrap(), vec![65538]);
+    for id in [0, 511, 512, 1023, 1024, 65535, 65536, 65538] {
+        assert_eq!(
+            view.references(id, true, 0, 2, true).unwrap().len(),
+            usize::from(id != 0)
+        );
+        assert_eq!(
+            view.references(id, false, 0, 2, true).unwrap().len(),
+            usize::from(id != 65538)
+        );
+    }
+    let mut n = 0;
+    view.visit_analysis(&|| false, |id, parent, size| {
+        assert_eq!(id, n);
+        assert_eq!(parent, id.checked_sub(1));
+        assert_eq!(size, Some((65539 - id as u64) * 16));
+        if id % 512 == 0 || id == 65538 {
+            assert_eq!(view.analysis_row(id).unwrap(), (parent, size));
+        }
+        n += 1;
+    })
+    .unwrap();
+    assert_eq!(n, 65539);
+    assert!(view.analysis_row(n).is_err());
+}
+
+#[test]
+fn packed_sections_reject_corrupt_directory_and_data() {
+    let f = chain_fixture(4097);
+    drop(
+        SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap(),
+    );
+    let bytes = fs::read(&f.destination).unwrap();
+    let start = u64::from_le_bytes(bytes[16..24].try_into().unwrap()) as usize;
+    let toc: serde_json::Value = serde_json::from_slice(&bytes[start..bytes.len() - 64]).unwrap();
+    for key in ["analysis", "class_objects", "in_offsets", "out_offsets"] {
+        fs::write(&f.destination, &bytes).unwrap();
+        mutate_directory(&f.destination, |toc| {
+            toc["snapshots"][0][key]["blocks"]["count"] = serde_json::json!(0)
+        });
+        assert!(SnapshotFile::open(&f.destination).is_err());
+        let mut damaged = bytes.clone();
+        let off = toc["snapshots"][0][key]["blocks"]["offset"]
+            .as_u64()
+            .unwrap() as usize;
+        damaged[off + 8] ^= 1;
+        fs::write(&f.destination, damaged).unwrap();
+        let file = SnapshotFile::open(&f.destination).unwrap();
+        let view = file.snapshot(0).unwrap();
+        match key {
+            "analysis" => {
+                assert!(view.analysis_row(0).is_err());
+                assert!(view.visit_analysis(&|| false, |_, _, _| {}).is_err());
+            }
+            "class_objects" => assert!(view.class_objects(900, 0, 1).is_err()),
+            _ => assert!(view.references(1, key == "in_offsets", 0, 1, true).is_err()),
+        }
+    }
+}
+
+#[test]
+fn graph_and_analysis_control_cancel_before_and_during_dense_work() {
+    let f = chain_fixture(10000);
     let file =
         SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap();
     let view = file.snapshot(0).unwrap();
@@ -818,19 +893,19 @@ fn field_labels_preserve_declaring_classes_for_hidden_and_static_fields() {
 }
 
 #[test]
-fn native_v4_format_has_explicit_new_golden_for_reference_fixture() {
+fn native_v5_format_has_explicit_new_golden_for_reference_fixture() {
     let f = fixture();
     drop(
         SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap(),
     );
     let bytes = fs::read(&f.destination).unwrap();
     let sha = format!("{:x}", Sha256::digest(&bytes));
-    // V4 supports source runs and inline incoming edges.
+    // V5 uses the new header, footer and metadata version even on small raw sections.
     // V1 golden a503a319...479ce26 remains historical, not compatibility.
     // This new golden covers source, class IDs, refs, CSR, analysis and metadata.
     assert_eq!(
         sha,
-        "e70375c7a3b73048439672dbeec5165427243c1d6261ebda05bb867107ff619c"
+        "7661dda51ad04e546f594445e2839fd3ff74638453db4783d15aab2fa0082909"
     );
 }
 
@@ -1028,7 +1103,7 @@ fn v4_class_pages_match_independent_full_scan_for_instances_arrays_and_metaclass
     f.dump.snapshots.push(second);
     let file =
         SnapshotFile::create(&f.destination, &f.source, &f.sha, f.dump.clone(), &|| false).unwrap();
-    assert_eq!(file.metadata().schema_version, 4);
+    assert_eq!(file.metadata().schema_version, 5);
     fs::remove_file(&f.source).unwrap();
     for snapshot in 0..2 {
         let view = file.snapshot(snapshot).unwrap();
@@ -1075,7 +1150,7 @@ fn v4_class_pages_match_independent_full_scan_for_instances_arrays_and_metaclass
         2
     );
     let bytes = fs::read(&f.destination).unwrap();
-    assert_eq!(&bytes[..8], b"RHEAP004");
+    assert_eq!(&bytes[..8], b"RHEAP005");
     let mut old = bytes;
     old[..8].copy_from_slice(b"RHEAP001");
     old[8..12].copy_from_slice(&1u32.to_le_bytes());
@@ -1237,7 +1312,7 @@ fn deferred_target_diagnostic_is_byte_exact_with_prevalidated_warnings() {
     assert_eq!(
         fs::read(&baseline).unwrap(),
         fs::read(&f.destination).unwrap(),
-        "runtime pending marker must not change V4 bytes"
+        "runtime pending marker must not change V5 bytes"
     );
     assert_eq!(
         second.snapshot(0).unwrap().metadata().warnings,

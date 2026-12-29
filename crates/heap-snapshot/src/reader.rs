@@ -77,11 +77,14 @@ impl SnapshotFile {
         }
         let mut head = [0; 64];
         file.read_exact(&mut head)?;
-        if &head[..8] != MAGIC {
+        if &head[..8] != MAGIC && &head[..8] != b"RHEAP004" {
             return Err(invalid("not a native heap snapshot"));
         }
         let version = u32_at(&head, 8);
-        if version != VERSION {
+        if !matches!(
+            (&head[..8], version),
+            (b"RHEAP004", 4) | (b"RHEAP005", VERSION)
+        ) {
             return Err(SnapshotError::UnsupportedVersion(version));
         }
         if u64_at(&head, 48) != 1 {
@@ -90,7 +93,7 @@ impl SnapshotFile {
         file.seek(SeekFrom::End(-64))?;
         let mut foot = [0; 64];
         file.read_exact(&mut foot)?;
-        if &foot[..8] != FOOTER || u32_at(&foot, 8) != VERSION {
+        if &foot[..8] != FOOTER || u32_at(&foot, 8) != version {
             return Err(invalid("missing completion footer"));
         }
         let offset = u64_at(&head, 16);
@@ -110,7 +113,7 @@ impl SnapshotFile {
             return Err(invalid("directory checksum mismatch"));
         }
         let directory: Directory = serde_json::from_slice(&bytes)?;
-        if directory.metadata.schema_version != VERSION
+        if directory.metadata.schema_version != version
             || directory.metadata.snapshot_count != directory.snapshots.len()
         {
             return Err(invalid("inconsistent directory metadata"));
@@ -194,6 +197,9 @@ impl SnapshotFile {
                 intervals.push((section.offset, section.end()));
             }
             for sec in s.sections() {
+                if version == 4 && sec.blocks.is_some() {
+                    return Err(invalid("packed index in legacy snapshot"));
+                }
                 intervals.push((sec.offset, sec.end()?));
             }
         }
@@ -257,7 +263,7 @@ impl SnapshotFile {
         &self,
         section: &BlockSection,
         id: u64,
-        decode: fn(&[u8]) -> Result<T>,
+        decode: impl Fn(&[u8]) -> Result<T>,
     ) -> Result<T> {
         let bytes = self.block::<WIDTH>(section, id)?;
         let start = (id % blocks::ROWS as u64) as usize * WIDTH;
@@ -287,6 +293,28 @@ impl SnapshotFile {
         }
         Ok(records)
     }
+    fn index_bytes(&self, section: &Section, start: u64, count: usize) -> Result<Vec<u8>> {
+        if start > section.count || count as u64 > section.count - start {
+            return Err(invalid("index page outside section"));
+        }
+        let len = count
+            .checked_mul(section.width as usize)
+            .ok_or_else(|| invalid("index page size overflow"))?;
+        let Some(b) = &section.blocks else {
+            return self.read_at(section.at(start)?, len);
+        };
+        let mut result = Vec::with_capacity(len);
+        let mut id = start;
+        while result.len() < len {
+            let block = self.block::<8>(b, id / 2)?;
+            let offset = (id % (2 * blocks::ROWS as u64)) as usize * 4;
+            let take = (len - result.len()).min(block.len() - offset);
+            result.extend_from_slice(&block[offset..offset + take]);
+            id += (take / 4) as u64;
+        }
+        Ok(result)
+    }
+
     pub(crate) fn read_at(&self, offset: u64, len: usize) -> Result<Vec<u8>> {
         self.read_end(offset, len)?;
         let mut output = Vec::with_capacity(len);
@@ -299,6 +327,16 @@ impl SnapshotFile {
             output[written..written + bytes.len()].copy_from_slice(bytes);
             written += bytes.len();
         })
+    }
+    fn read_sequential(&self, offset: u64, output: &mut [u8]) -> Result<()> {
+        self.read_end(offset, output.len())?;
+        let mut io = self
+            .io
+            .lock()
+            .map_err(|_| invalid("snapshot reader poisoned"))?;
+        io.file.seek(SeekFrom::Start(offset))?;
+        io.file.read_exact(output)?;
+        Ok(())
     }
     fn read_end(&self, offset: u64, len: usize) -> Result<u64> {
         let end = offset
@@ -388,9 +426,10 @@ impl<'a> SnapshotView<'a> {
             .checked_add(length as u64)
             .and_then(|end| end.checked_add(u64::from(start + (length as u64) < count)))
             .ok_or_else(|| invalid("class page end overflow"))?;
-        let data = self.file.read_at(
-            self.dir().class_objects.at(read_start)?,
-            (read_end - read_start) as usize * 4,
+        let data = self.file.index_bytes(
+            &self.dir().class_objects,
+            read_start,
+            (read_end - read_start) as usize,
         )?;
         let mut previous = None;
         let mut ids = Vec::with_capacity(length);
@@ -469,9 +508,7 @@ impl<'a> SnapshotView<'a> {
             .record::<{ EDGE_SIZE as usize }, _>(&self.dir().edges, id, decode_edge)
     }
     fn number(&self, section: &Section, id: u64) -> Result<u64> {
-        Ok(Self::word(
-            &self.file.read_at(section.at(id)?, section.width as usize)?,
-        ))
+        Ok(Self::word(&self.file.index_bytes(section, id, 1)?))
     }
     fn word(bytes: &[u8]) -> u64 {
         if bytes.len() == 4 {
@@ -577,9 +614,7 @@ impl<'a> SnapshotView<'a> {
             let Some(body) = body else {
                 return self.edges(first, count);
             };
-            let ordinals = self
-                .file
-                .read_at(body.at(first)?, count * body.width as usize)?;
+            let ordinals = self.file.index_bytes(body, first, count)?;
             return ordinals
                 .chunks_exact(body.width as usize)
                 .map(|bytes| self.edge(Self::word(bytes)))
@@ -749,6 +784,11 @@ impl<'a> SnapshotView<'a> {
 
     /// Read one persisted strong-reference row by dense ID.
     pub fn analysis_row(&self, id: u32) -> Result<(Option<u32>, Option<u64>)> {
+        if let Some(section) = &self.dir().analysis.blocks {
+            return self
+                .file
+                .record::<16, _>(section, u64::from(id), |bytes| self.decode_analysis(bytes));
+        }
         let mut bytes = [0; ANALYSIS_SIZE as usize];
         self.file
             .read_at_into(self.dir().analysis.at(u64::from(id))?, &mut bytes)?;
@@ -772,18 +812,25 @@ impl<'a> SnapshotView<'a> {
         let mut bytes = vec![0; ROWS.min(self.object_count()) * width];
         for start in (0..self.object_count()).step_by(ROWS) {
             check(cancelled)?;
-            let offset = self.dir().analysis.at(start as u64)?;
-            let block = &mut bytes[..(self.object_count() - start).min(ROWS) * width];
-            self.file.read_end(offset, block.len())?;
-            {
-                // One sequential scan should not evict cached random-access pages.
-                let mut io = self
-                    .file
-                    .io
-                    .lock()
-                    .map_err(|_| invalid("snapshot reader poisoned"))?;
-                io.file.seek(SeekFrom::Start(offset))?;
-                io.file.read_exact(block)?;
+            let section = &self.dir().analysis;
+            let count = (self.object_count() - start).min(ROWS);
+            let block = &mut bytes[..count * width];
+            if let Some(packed) = &section.blocks {
+                // One contiguous read per page. Decoding and callbacks run
+                // outside the lock without evicting cached point lookups.
+                let (begin, _, _) = packed.locate(start as u64)?;
+                let (last, len, _) = packed.locate((start + count - 1) as u64)?;
+                let mut compressed = vec![0; (last - begin) as usize + len];
+                self.file.read_sequential(begin, &mut compressed)?;
+                for (i, chunk) in block.chunks_mut(blocks::ROWS * width).enumerate() {
+                    let (offset, len, rows) = packed.locate((start + i * blocks::ROWS) as u64)?;
+                    let pos = (offset - begin) as usize;
+                    let decoded = blocks::decode::<16>(offset, &compressed[pos..pos + len], rows)?;
+                    chunk.copy_from_slice(&decoded);
+                }
+            } else {
+                self.file
+                    .read_sequential(section.at(start as u64)?, block)?;
             }
             for (index, row) in block.chunks_exact(width).enumerate() {
                 let (parent, retained) = self.decode_analysis(row)?;
@@ -991,6 +1038,7 @@ mod buffer_tests {
                     offset: 0,
                     count: bytes.len() as u64,
                     width: 1,
+                    blocks: None,
                 },
                 snapshots: Vec::new(),
             },

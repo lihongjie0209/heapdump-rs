@@ -127,7 +127,7 @@ fn import_reopen_query_arrays_without_source_or_runtime_environment() {
     assert_eq!(imported["reused"], false);
     let native_path = imported["dump"]["database_path"].as_str().unwrap();
     assert!(native_path.ends_with(".heap"));
-    assert_eq!(&fs::read(native_path).unwrap()[..8], b"RHEAP004");
+    assert_eq!(&fs::read(native_path).unwrap()[..8], b"RHEAP005");
     let listed = h.ok(&["list"]);
     assert_eq!(listed["items"].as_array().unwrap().len(), 1);
     fs::remove_file(&h.source).unwrap();
