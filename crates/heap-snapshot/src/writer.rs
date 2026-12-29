@@ -487,6 +487,7 @@ fn write_snapshot(
     let mut histogram = BTreeMap::<(Option<u64>, Option<u8>, u8), (u64, u64, usize)>::new();
     let mut unknown_count = 0u64;
     let mut previous = None;
+    let mut object_time = PhaseTimer::start();
     let mut object_blocks = Encoder::new(file.stream_position()?);
     for (index, object) in objects.iter()?.enumerate() {
         let object = object?;
@@ -552,6 +553,7 @@ fn write_snapshot(
     if file.get_ref().metadata()?.len() != object_section.end() {
         return Err(invalid("object section length changed during import"));
     }
+    object_time.mark("object-stream");
     let mut class_buckets = Vec::new();
     let mut class_lookup = vec![usize::MAX; histogram.len()];
     let mut known = 0u64;
@@ -599,6 +601,7 @@ fn write_snapshot(
     {
         return Err(invalid("class bucket underflow"));
     }
+    object_time.mark("class-scatter");
     let class_objects = section(file, known, 4)?;
     for (index, id) in class_ids.iter().enumerate() {
         if index % BUILD_STEP == 0 {
@@ -609,6 +612,7 @@ fn write_snapshot(
     drop(class_ids);
     drop(class_cursors);
     drop(class_lookup);
+    object_time.mark("class-write");
     let ids = ranks.finish(cancel)?;
     timing.mark("objects");
     let mut edge_blocks = Encoder::new(file.stream_position()?);
