@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the actual packaged executable without Java or a source dump."""
+"""Exercise the actual packaged executable in quick and portable modes without Java."""
 import argparse
 import json
 import os
@@ -52,6 +52,12 @@ def main():
         imported = run(root/'catalog', 'import', source, '--output', database, '--name', 'smoke')
         assert imported['reused'] is False
         assert run(root/'catalog', 'import', source)['reused'] is True
+        assert database.read_bytes()[:8] == b'RHEAP006'
+        assert run(root/'catalog', 'info', database)['storage_mode'] == 'quick-index'
+        quick = run(root/'catalog', 'query', database, '--oql', 'SELECT n.number AS number FROM example.Node n')
+        assert quick['items'] == [{'number': '42'}], quick
+        database = root/'portable.heap'
+        assert run(root/'catalog', 'import', source, '--output', database, '--standalone')['reused'] is False
         for index, flags in enumerate([
             ['--copy-first', '--parse-threads', '2'],
             ['--parallel-import', '--parse-threads', '2'],
@@ -64,7 +70,7 @@ def main():
         isolated = root/'isolated'; isolated.mkdir()
         moved = isolated/'snapshot.heap'; shutil.move(str(database), moved)
         catalog = root/'empty-catalog'
-        assert moved.read_bytes()[:8] == b'RHEAP004'
+        assert moved.read_bytes()[:8] == b'RHEAP005'
         info = run(catalog, 'info', moved)
         assert int(info['snapshot_count']) == 1
         assert int(run(catalog, 'summary', moved)['object_count']) == 2

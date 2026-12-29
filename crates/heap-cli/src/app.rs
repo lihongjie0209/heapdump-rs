@@ -1,4 +1,4 @@
-//! Command orchestration: import is explicit, every subsequent query opens only a database.
+//! Command orchestration: import is explicit, quick indexes retain a binding to the original HPROF.
 use std::fs::{self, File};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -88,7 +88,8 @@ pub fn run(cli: &Cli, cancelled: &Arc<AtomicBool>) -> Result<Outcome> {
             let database = Database::open(&path).map_err(store_error)?;
             let m = database.metadata().map_err(store_error)?;
             json!({"database_path":path,"schema_version":m.schema_version,
-                "source_name":m.source_name,"source_sha256":m.source_sha256,
+                "source_name":m.source_name,"source_sha256":m.external.is_none().then_some(&m.source_sha256),
+                "storage_mode":if m.external.is_some(){"quick-index"}else{"standalone"},"external":m.external,
                 "source_size":m.source_size.to_string(),"snapshot_count":m.snapshot_count})
         }
         Command::Register { database, name } => register(&directory, database, name.as_deref())?,
@@ -340,12 +341,20 @@ fn import(
     quiet: bool,
     cancelled: &AtomicBool,
 ) -> Result<Value> {
-    if !args.parallel_import {
+    if args.copy_first {
         return import_copy_first(directory, args, quiet, cancelled);
     }
     let source = args.source.canonicalize()?;
     if !quiet {
-        eprintln!("Hashing {}", source.display());
+        eprintln!(
+            "{} {}",
+            if args.parallel_import {
+                "Hashing"
+            } else {
+                "Sampling"
+            },
+            source.display()
+        );
     }
     let fresh_large = if args.parallel_import {
         let source_size = fs::metadata(&source)?.len();
@@ -357,7 +366,14 @@ fn import(
     } else {
         false
     };
-    let (hash, size, prepared) = if fresh_large {
+    let external = if args.parallel_import {
+        None
+    } else {
+        Some(heap_snapshot::ExternalSource::capture(&source).map_err(store_error)?)
+    };
+    let (hash, size, prepared) = if let Some(binding) = &external {
+        (binding.fingerprint().to_owned(), binding.size(), None)
+    } else if fresh_large {
         let (hash, size, dump) = prepare_fresh_import(&source, cancelled, args.parse_threads)?;
         (hash, size, Some(dump))
     } else {
@@ -366,18 +382,23 @@ fn import(
     };
     let (id, name, destination, previous) = {
         let catalog = LockedCatalog::open(directory)?;
-        let existing = catalog.by_hash(&hash).cloned();
+        let existing = catalog
+            .by_hash(&hash)
+            .or_else(|| {
+                if args.force && external.is_some() {
+                    catalog
+                        .entries()
+                        .iter()
+                        .find(|e| e.external.as_ref().is_some_and(|b| b.path() == source))
+                } else {
+                    None
+                }
+            })
+            .cloned();
         if !args.force
             && let Some(entry) = &existing
         {
-            validate_reuse(entry, args)?;
-            // Validate schema and metadata before advertising a successful reuse.
-            let db = Database::open(&entry.database_path).map_err(store_error)?;
-            if db.metadata().map_err(store_error)?.source_sha256 != hash {
-                return Err(CliError::conflict(
-                    "catalog fingerprint differs from database",
-                ));
-            }
+            validate_index_reuse(entry, args, &external, &hash)?;
             return Ok(json!({"reused":true,"dump":entry}));
         }
         let id = existing
@@ -411,17 +432,25 @@ fn import(
         if !args.force {
             return Err(CliError::conflict("output exists; use --force to rebuild"));
         }
-        Database::open(&destination).map_err(|_| {
+        heap_snapshot::SnapshotFile::inspect(&destination).map_err(|_| {
             CliError::conflict("refusing to replace a file that is not a valid heap database")
         })?;
     }
     let temporary =
         TemporaryDatabase(destination.with_file_name(format!(".import-{}.heap", Uuid::new_v4())));
     if !quiet {
-        eprintln!("Indexing HPROF into a self-contained native snapshot");
+        if external.is_some() {
+            eprintln!("Building quick index; keep the original HPROF unchanged at this path");
+        } else {
+            eprintln!("Indexing HPROF into a self-contained native snapshot");
+        }
     }
     let control = || cancelled.load(Ordering::Relaxed);
-    let created = if let Some(dump) = prepared {
+    let created = if let Some(binding) = &external {
+        let builder = heap_snapshot::SnapshotBuilder::quick(&temporary.0, binding, &control)
+            .map_err(store_error)?;
+        Database::finish_staged(builder, args.parse_threads, &control)
+    } else if let Some(dump) = prepared {
         Database::create_from_dump(&temporary.0, &source, &hash, dump, &control)
     } else {
         Database::create(&temporary.0, &source, &hash, args.parse_threads, &control)
@@ -438,15 +467,19 @@ fn import(
         return Err(CliError::cancelled());
     }
     // Confirm source stability: hashing a changed file must never label mixed parsed/payload data ready.
-    let (final_hash, final_size) = hash_source(&source, cancelled)?;
-    if final_hash != hash || final_size != size {
-        return Err(CliError::conflict("source changed during import"));
+    if let Some(binding) = &external {
+        binding.check_stamp().map_err(store_error)?;
+    } else {
+        let (final_hash, final_size) = hash_source(&source, cancelled)?;
+        if final_hash != hash || final_size != size {
+            return Err(CliError::conflict("source changed during import"));
+        }
     }
     let mut catalog = LockedCatalog::open(directory)?;
     if !args.force
         && let Some(entry) = catalog.by_hash(&hash)
     {
-        validate_reuse(entry, args)?;
+        validate_index_reuse(entry, args, &external, &hash)?;
         return Ok(json!({"reused":true,"dump":entry}));
     }
     catalog.ensure_name(&name, previous.as_ref().map(|e| e.id.as_str()))?;
@@ -471,7 +504,12 @@ fn import(
             .unwrap_or_default()
             .to_string_lossy()
             .into_owned(),
-        source_sha256: hash,
+        source_sha256: if external.is_some() {
+            String::new()
+        } else {
+            hash
+        },
+        external,
         source_size: size,
         created_at: timestamp(),
     };
@@ -579,7 +617,7 @@ fn import_copy_first(
         if !args.force {
             return Err(CliError::conflict("output exists; use --force to rebuild"));
         }
-        Database::open(&destination).map_err(|_| {
+        heap_snapshot::SnapshotFile::inspect(&destination).map_err(|_| {
             CliError::conflict("refusing to replace a file that is not a valid heap database")
         })?;
     }
@@ -655,6 +693,7 @@ fn import_copy_first(
             .unwrap_or_default()
             .to_string_lossy()
             .into_owned(),
+        external: None,
         source_sha256: hash,
         source_size: size,
         created_at: timestamp(),
@@ -701,6 +740,7 @@ fn register(directory: &Path, path: &Path, name: Option<&str>) -> Result<Value> 
             .unwrap_or_else(|| format!("{}-{}", meta.source_name, &id[..8])),
         database_path: path,
         source_name: meta.source_name,
+        external: meta.external,
         source_sha256: meta.source_sha256,
         source_size: meta.source_size,
         created_at: timestamp(),
@@ -714,8 +754,7 @@ fn remove(directory: &Path, selector: &str, delete: bool) -> Result<Value> {
     let entry = catalog.resolve(selector)?.clone();
     let quarantine = if delete && entry.database_path.exists() {
         // Validate the registered file before honoring explicit database deletion.
-        let database = Database::open(&entry.database_path).map_err(store_error)?;
-        drop(database);
+        heap_snapshot::SnapshotFile::inspect(&entry.database_path).map_err(store_error)?;
         let quarantine = adjacent_temporary(&entry.database_path, "delete");
         fs::rename(&entry.database_path, &quarantine)?;
         Some(quarantine)
@@ -747,6 +786,28 @@ fn remove(directory: &Path, selector: &str, delete: bool) -> Result<Value> {
 
 fn store_error(error: impl std::fmt::Display) -> CliError {
     CliError::new("STORAGE_ERROR", error.to_string(), 1)
+}
+
+fn validate_index_reuse(
+    entry: &Entry,
+    args: &ImportArgs,
+    external: &Option<heap_snapshot::ExternalSource>,
+    hash: &str,
+) -> Result<()> {
+    validate_reuse(entry, args)?;
+    let meta = Database::open(&entry.database_path)
+        .map_err(store_error)?
+        .metadata()
+        .map_err(store_error)?;
+    if &meta.external != external
+        || &entry.external != external
+        || (external.is_none() && meta.source_sha256 != hash)
+    {
+        return Err(CliError::conflict(
+            "catalog fingerprint differs from database",
+        ));
+    }
+    Ok(())
 }
 
 fn validate_reuse(entry: &Entry, args: &ImportArgs) -> Result<()> {

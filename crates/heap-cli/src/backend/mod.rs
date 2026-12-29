@@ -37,6 +37,7 @@ pub struct Metadata {
     pub schema_version: u32,
     pub source_name: String,
     pub source_sha256: String,
+    pub external: Option<heap_snapshot::ExternalSource>,
     pub source_size: u64,
     pub snapshot_count: usize,
 }
@@ -98,7 +99,7 @@ impl Database {
             builder.raw_offset(),
             builder.source_size(),
             workers,
-            builder.raw_path().parent().unwrap_or(Path::new(".")),
+            builder.scratch_dir(),
             cancelled,
         )?;
         Ok(Self(builder.finish_native(dump, cancelled)?))
@@ -110,6 +111,7 @@ impl Database {
             schema_version: m.schema_version,
             source_name: m.source_name.clone(),
             source_sha256: m.source_sha256.clone(),
+            external: m.external.clone(),
             source_size: m.source_size,
             snapshot_count: m.snapshot_count,
         })

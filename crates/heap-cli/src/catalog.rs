@@ -17,6 +17,9 @@ pub struct Entry {
     pub name: String,
     pub database_path: PathBuf,
     pub source_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub external: Option<heap_snapshot::ExternalSource>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub source_sha256: String,
     #[serde(with = "heap_model::u64_string")]
     pub source_size: u64,
@@ -98,10 +101,13 @@ impl LockedCatalog {
     }
 
     pub fn by_hash(&self, hash: &str) -> Option<&Entry> {
-        self.state
-            .entries
-            .iter()
-            .find(|e| e.source_sha256 == hash && e.database_path.is_file())
+        self.state.entries.iter().find(|e| {
+            e.external.as_ref().map_or(
+                e.source_sha256.as_str(),
+                heap_snapshot::ExternalSource::fingerprint,
+            ) == hash
+                && e.database_path.is_file()
+        })
     }
 
     pub fn ensure_name(&self, name: &str, replacing_id: Option<&str>) -> Result<()> {
@@ -193,6 +199,7 @@ mod tests {
             name: name.to_owned(),
             database_path: "dump.duckdb".into(),
             source_name: "dump.hprof".into(),
+            external: None,
             source_sha256: "hash".into(),
             source_size: u64::MAX,
             created_at: timestamp(),

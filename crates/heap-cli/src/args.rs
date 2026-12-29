@@ -28,7 +28,7 @@ pub struct Cli {
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
-    /// Parse once into an independent database and register it locally.
+    /// Build a quick index tied to the original HPROF. Use --standalone for a portable file.
     Import(ImportArgs),
     /// Show imported dumps, including missing database files.
     List {
@@ -39,7 +39,7 @@ pub enum Command {
     Info {
         dump: String,
     },
-    /// Register a previously created database without its original HPROF.
+    /// Register a database. Quick indexes require their original HPROF.
     Register {
         database: PathBuf,
         #[arg(long)]
@@ -101,7 +101,8 @@ pub struct ImportArgs {
     #[arg(
         long,
         conflicts_with = "parallel_import",
-        help = "Explicitly select the default: copy and hash, then parse the controlled private snapshot"
+        visible_alias = "standalone",
+        help = "Embed the HPROF and compute full SHA-256. Default quick index requires the unchanged original file"
     )]
     pub copy_first: bool,
     #[arg(long, default_value_t = 1, value_parser = parse_thread_count, help = "Parser worker budget (1..32), including large-table sorting; framing and class metadata stay ordered")]

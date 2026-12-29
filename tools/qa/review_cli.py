@@ -78,7 +78,11 @@ def main():
     code, _ = run(corrupt, 'info', database)
     checks['standalone_database_works_without_valid_catalog'] = {'pass': code == 0}
     with (work / 'huge.hprof').open('wb') as f:
-        f.truncate(512 * 1024 * 1024)
+        # A sparse object array keeps both parsing and copying cancellable.
+        count = 64 * 1024 * 1024
+        f.write(b'JAVA PROFILE 1.0.2\0' + struct.pack('>IQ', 8, 0))
+        f.write(struct.pack('>BIIBQIIQ', 0x0c, 0, 25 + 8 * count, 0x22, 1, 0, count, 2))
+        f.truncate(f.tell() + count * 8)
     process = subprocess.Popen([str(binary), '--catalog-dir', str(cat), '--format', 'json', 'import',
                                 str(work / 'huge.hprof'), '--output', str(database), '--force'],
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -104,7 +108,7 @@ int renameat(int afd,const char*a,int bfd,const char*b){if(fail(b)){errno=EACCES
         env['LD_PRELOAD'] = str(library)
         old = digest(database)
         catalog_before = (cat / 'catalog.json').read_bytes()
-        code, result = run(cat, 'import', work / 'b.hprof', '--force', env=env)
+        code, result = run(cat, 'import', work / 'a.hprof', '--force', env=env)
         checks['failed_catalog_publication_restores_old_database'] = {
             'pass': code != 0 and digest(database) == old and (cat / 'catalog.json').read_bytes() == catalog_before,
             'exit': code, 'response': result}

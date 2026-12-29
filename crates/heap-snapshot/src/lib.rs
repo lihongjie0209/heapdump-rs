@@ -1,19 +1,24 @@
-//! Immutable, self-contained heap snapshots with paged fixed-width native indexes.
+//! Immutable heap snapshots with paged fixed-width native indexes.
 //! Dense identifiers are private snapshot-local positions, not HPROF addresses.
 mod blocks;
 mod format;
 mod reader;
+mod source;
+pub use source::ExternalSource;
 mod writer;
 
 pub use reader::{MAX_PAGE_ITEMS, ObjectHandle, SnapshotFile, SnapshotView};
 use serde::{Deserialize, Serialize};
 pub use writer::SnapshotBuilder;
 
-/// Metadata shared by all snapshots in one self-contained file.
+/// Metadata shared by all snapshots in one index.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SnapshotFileMetadata {
     pub schema_version: u32,
     pub source_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub external: Option<ExternalSource>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub source_sha256: String,
     pub source_size: u64,
     pub snapshot_count: usize,

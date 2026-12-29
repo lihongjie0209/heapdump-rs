@@ -116,7 +116,13 @@ impl Harness {
         value["data"].clone()
     }
     fn import(&self) -> Value {
-        self.ok(&["import", self.source.to_str().unwrap(), "--name", "prod"])
+        self.ok(&[
+            "import",
+            self.source.to_str().unwrap(),
+            "--name",
+            "prod",
+            "--standalone",
+        ])
     }
 }
 
@@ -605,6 +611,8 @@ fn experimental_parallel_import_matches_serial_bytes_and_reopens_without_source(
             .arg(output);
         if index == 1 {
             command.arg("--parallel-import");
+        } else {
+            command.arg("--standalone");
         }
         let response = command.output().unwrap();
         assert!(
@@ -656,10 +664,10 @@ fn copy_first_and_parallel_decoding_preserve_complete_native_files() {
     let source = dir.path().join("source.hprof");
     fixture(&source);
     let modes: &[(&str, &[&str])] = &[
-        ("default", &[]),
+        ("standalone", &["--standalone"]),
         ("hash-first", &["--parallel-import"]),
-        ("workers2", &["--parse-threads", "2"]),
-        ("workers4", &["--parse-threads", "4"]),
+        ("workers2", &["--standalone", "--parse-threads", "2"]),
+        ("workers4", &["--standalone", "--parse-threads", "4"]),
         ("copy", &["--copy-first"]),
         ("copy2", &["--copy-first", "--parse-threads", "2"]),
         ("copy4", &["--copy-first", "--parse-threads", "4"]),
@@ -688,7 +696,7 @@ fn copy_first_and_parallel_decoding_preserve_complete_native_files() {
         );
         let value: Value = serde_json::from_slice(&output.stdout).unwrap();
         assert_eq!(value["data"]["reused"], false);
-        if *label == "default" {
+        if *label == "standalone" {
             assert!(
                 String::from_utf8_lossy(&output.stderr)
                     .contains("Copying and hashing controlled source")
@@ -823,4 +831,49 @@ fn preview_matches_persisted_histogram_without_opening_catalog() {
         page,
         h.ok(&["histogram", "prod", "--offset", "1", "--limit", "1"])
     );
+}
+
+#[test]
+fn default_index_reopens_reuses_and_rejects_stale_sources() {
+    let h = Harness::new();
+    let src = h.source.to_str().unwrap();
+    let args = ["import", src, "--name", "quick", "--parse-threads", "2"];
+    let first = h.ok(&args);
+    let db = first["dump"]["database_path"].as_str().unwrap();
+    assert_eq!(&fs::read(db).unwrap()[..8], b"RHEAP006");
+    assert_eq!(first["reused"], false);
+    assert_eq!(h.ok(&args)["reused"], true);
+    let info = h.ok(&["info", "quick"]);
+    assert_eq!(info["storage_mode"], "quick-index");
+    assert!(info["source_sha256"].is_null());
+    assert!(
+        info["external"]["fingerprint"]
+            .as_str()
+            .unwrap()
+            .starts_with("sample-xxh64-v1:")
+    );
+    h.import();
+    for (command, id) in [("fields", NODE), ("array", ARRAY)] {
+        let id = id.to_string();
+        assert_eq!(
+            h.ok(&[command, db, "--id", &id]),
+            h.ok(&[command, "prod", "--id", &id])
+        );
+    }
+    let other = h.source.with_extension("copy");
+    fs::copy(&h.source, &other).unwrap();
+    assert_eq!(h.ok(&["import", other.to_str().unwrap()])["reused"], false);
+    let mut replacement = fs::read(&h.source).unwrap();
+    replacement[24] ^= 1; // change only the HPROF timestamp
+    fs::write(&h.source, replacement).unwrap();
+    assert!(!h.command(&["summary", db]).status.success());
+    let rebuilt = h.ok(&["import", src, "--name", "quick", "--force"]);
+    assert_eq!(rebuilt["dump"]["id"], first["dump"]["id"]);
+    assert_eq!(rebuilt["reused"], false);
+    h.ok(&["summary", db]);
+    fs::remove_file(&h.source).unwrap();
+    assert!(!h.command(&["info", db]).status.success());
+    h.ok(&["remove", "quick", "--delete-database"]);
+    assert!(!Path::new(db).exists());
+    h.ok(&["summary", "prod"]);
 }

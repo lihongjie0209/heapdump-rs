@@ -19,9 +19,10 @@ struct CachedFile {
     pages: VecDeque<(u64, Vec<u8>)>,
     blocks: VecDeque<(u64, Arc<Vec<u8>>)>,
 }
-/// An immutable self-contained native index file. Opening reads only the directory.
+/// An immutable native index. Quick indexes also verify and pin the source file.
 pub struct SnapshotFile {
     io: Mutex<CachedFile>,
+    source: Option<Mutex<CachedFile>>,
     len: u64,
     pub(crate) directory: Directory,
 }
@@ -70,6 +71,23 @@ impl ObjectHandle<'_> {
 }
 impl SnapshotFile {
     pub fn open(path: &Path) -> Result<Self> {
+        let mut snapshot = Self::read_index(path)?;
+        if let Some(binding) = &snapshot.metadata().external {
+            snapshot.source = Some(Mutex::new(CachedFile {
+                file: binding.reopen()?,
+                pages: VecDeque::new(),
+                blocks: VecDeque::new(),
+            }));
+        }
+        Ok(snapshot)
+    }
+
+    /// Validate the index container alone for removal or replacement of stale indexes.
+    pub fn inspect(path: &Path) -> Result<SnapshotFileMetadata> {
+        Ok(Self::read_index(path)?.directory.metadata)
+    }
+
+    fn read_index(path: &Path) -> Result<Self> {
         let mut file = File::open(path)?;
         let len = file.metadata()?.len();
         if len < HEADER_SIZE + FOOTER_SIZE {
@@ -77,13 +95,13 @@ impl SnapshotFile {
         }
         let mut head = [0; 64];
         file.read_exact(&mut head)?;
-        if &head[..8] != MAGIC && &head[..8] != b"RHEAP004" {
+        if &head[..8] != MAGIC && &head[..8] != QUICK_MAGIC && &head[..8] != b"RHEAP004" {
             return Err(invalid("not a native heap snapshot"));
         }
         let version = u32_at(&head, 8);
         if !matches!(
             (&head[..8], version),
-            (b"RHEAP004", 4) | (b"RHEAP005", VERSION)
+            (b"RHEAP004", 4) | (b"RHEAP005", VERSION) | (b"RHEAP006", QUICK_VERSION)
         ) {
             return Err(SnapshotError::UnsupportedVersion(version));
         }
@@ -118,15 +136,26 @@ impl SnapshotFile {
         {
             return Err(invalid("inconsistent directory metadata"));
         }
-        if directory.raw.offset != HEADER_SIZE
+        let quick = version == QUICK_VERSION;
+        if quick != directory.metadata.external.is_some()
+            || directory.metadata.external.as_ref().is_some_and(|b| {
+                b.size() != directory.metadata.source_size
+                    || !directory.metadata.source_sha256.is_empty()
+            })
+            || directory.raw.blocks.is_some()
+            || directory.raw.offset != if quick { 0 } else { HEADER_SIZE }
             || directory.raw.width != 1
             || directory.raw.count != directory.metadata.source_size
             || u64_at(&head, 32) != directory.raw.offset
             || u64_at(&head, 40) != directory.raw.count
         {
-            return Err(invalid("invalid embedded source section"));
+            return Err(invalid("invalid source section"));
         }
-        let mut intervals = vec![(directory.raw.offset, directory.raw.end()?)];
+        let mut intervals = if quick {
+            Vec::new()
+        } else {
+            vec![(directory.raw.offset, directory.raw.end()?)]
+        };
         for s in &directory.snapshots {
             let n = s.objects.count;
             if n >= u64::from(u32::MAX)
@@ -212,6 +241,7 @@ impl SnapshotFile {
             end = finish;
         }
         Ok(Self {
+            source: None,
             io: Mutex::new(CachedFile {
                 file,
                 pages: VecDeque::new(),
@@ -349,10 +379,33 @@ impl SnapshotFile {
     }
     // Share validation and LRU behavior without allocating an intermediate Vec
     // for callers that already own their destination buffer.
-    fn copy_at(&self, offset: u64, len: usize, mut copy: impl FnMut(&[u8])) -> Result<()> {
+    fn copy_at(&self, offset: u64, len: usize, copy: impl FnMut(&[u8])) -> Result<()> {
         let end = self.read_end(offset, len)?;
-        let mut io = self
-            .io
+        Self::copy_pages(&self.io, self.len, offset, end, copy)
+    }
+    fn read_payload(&self, offset: u64, out: &mut [u8]) -> Result<()> {
+        let Some(source) = &self.source else {
+            return self.read_at_into(offset, out);
+        };
+        let len = self.directory.raw.count;
+        let end = offset
+            .checked_add(out.len() as u64)
+            .filter(|&end| end <= len)
+            .ok_or_else(|| invalid("outside HPROF"))?;
+        let mut written = 0;
+        Self::copy_pages(source, len, offset, end, |bytes| {
+            out[written..written + bytes.len()].copy_from_slice(bytes);
+            written += bytes.len();
+        })
+    }
+    fn copy_pages(
+        cache: &Mutex<CachedFile>,
+        file_len: u64,
+        offset: u64,
+        end: u64,
+        mut copy: impl FnMut(&[u8]),
+    ) -> Result<()> {
+        let mut io = cache
             .lock()
             .map_err(|_| invalid("snapshot reader poisoned"))?;
         let mut pos = offset;
@@ -366,7 +419,7 @@ impl SnapshotFile {
                     .remove(index)
                     .ok_or_else(|| invalid("page cache inconsistency"))?
             } else {
-                let mut bytes = vec![0; PAGE.min(self.len - page) as usize];
+                let mut bytes = vec![0; PAGE.min(file_len - page) as usize];
                 io.file.seek(SeekFrom::Start(page))?;
                 io.file.read_exact(&mut bytes)?;
                 (page, bytes)
@@ -989,7 +1042,7 @@ impl Read for SectionReader<'_> {
             .checked_add(self.pos)
             .ok_or_else(|| io::Error::other("source offset overflow"))?;
         self.file
-            .read_at_into(offset, &mut buf[..count])
+            .read_payload(offset, &mut buf[..count])
             .map_err(io::Error::other)?;
         self.pos += count as u64;
         Ok(count)
@@ -1033,6 +1086,7 @@ mod buffer_tests {
             .unwrap();
         file.write_all(&bytes).unwrap();
         let snapshot = SnapshotFile {
+            source: None,
             io: Mutex::new(CachedFile {
                 file,
                 pages: VecDeque::new(),
@@ -1042,6 +1096,7 @@ mod buffer_tests {
             directory: Directory {
                 metadata: SnapshotFileMetadata {
                     schema_version: VERSION,
+                    external: None,
                     source_name: "buffer-test".into(),
                     source_sha256: String::new(),
                     source_size: bytes.len() as u64,

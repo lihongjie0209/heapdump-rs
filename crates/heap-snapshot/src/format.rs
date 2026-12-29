@@ -4,6 +4,8 @@ use heap_model::{Header, HistogramRow, compact::*};
 use serde::{Deserialize, Serialize};
 
 pub(crate) const VERSION: u32 = 5;
+pub(crate) const QUICK_VERSION: u32 = 6;
+pub(crate) const QUICK_MAGIC: &[u8; 8] = b"RHEAP006";
 pub(crate) const MAGIC: &[u8; 8] = b"RHEAP005";
 // Compact incoming slots below LIST_TAG are singleton edge IDs. Higher
 // values point into the list body, except u32::MAX which denotes no edges.

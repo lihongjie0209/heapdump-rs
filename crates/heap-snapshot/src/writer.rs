@@ -25,32 +25,7 @@ impl Drop for Cleanup {
         }
     }
 }
-#[derive(PartialEq, Eq)]
-struct SourceStamp {
-    len: u64,
-    modified: std::time::SystemTime,
-    #[cfg(unix)]
-    identity: (u64, u64, i64, i64),
-}
-impl SourceStamp {
-    fn read(metadata: &fs::Metadata) -> Result<Self> {
-        Ok(Self {
-            len: metadata.len(),
-            modified: metadata.modified()?,
-            #[cfg(unix)]
-            identity: {
-                use std::os::unix::fs::MetadataExt;
-                (
-                    metadata.dev(),
-                    metadata.ino(),
-                    metadata.ctime(),
-                    metadata.ctime_nsec(),
-                )
-            },
-        })
-    }
-}
-
+use crate::{ExternalSource, source::SourceStamp};
 // For large copies the coordinator reads and writes while one worker hashes
 // the preceding block. Only two buffers exist. The worker always receives
 // exactly the bytes already written, in order, including short reads.
@@ -104,7 +79,7 @@ fn copy_overlapped(
     })
 }
 
-/// A private native container with one verified embedded source copy.
+/// A private native container with an external or embedded HPROF.
 /// Dropping an unfinished builder removes its partial file.
 pub struct SnapshotBuilder {
     destination: PathBuf,
@@ -115,11 +90,23 @@ pub struct SnapshotBuilder {
     source_sha256: String,
     source_size: u64,
     raw_stamp: SourceStamp,
+    external: Option<ExternalSource>,
 }
 impl SnapshotBuilder {
     /// Copy and hash the source once into a private sibling of the destination.
     /// The source may be removed after this returns; subsequent parsing uses `raw_path`.
     pub fn stage(path: &Path, source: &Path, cancel: &dyn Fn() -> bool) -> Result<Self> {
+        Self::stage_impl(path, source, cancel, None)
+    }
+    pub fn quick(path: &Path, binding: &ExternalSource, cancel: &dyn Fn() -> bool) -> Result<Self> {
+        Self::stage_impl(path, binding.path(), cancel, Some(binding.clone()))
+    }
+    fn stage_impl(
+        path: &Path,
+        source: &Path,
+        cancel: &dyn Fn() -> bool,
+        external: Option<ExternalSource>,
+    ) -> Result<Self> {
         check(cancel)?;
         if path.exists() {
             return Err(invalid("destination already exists"));
@@ -170,30 +157,35 @@ impl SnapshotBuilder {
         let mut output = BufWriter::with_capacity(1024 * 1024, output);
         output.write_all(&[0; HEADER_SIZE as usize])?;
         let mut timer = PhaseTimer::start();
-        let (copied, digest) = if source_size >= 64 * 1024 * 1024 {
-            copy_overlapped(&mut input, &mut output, cancel)?
+        let actual = if let Some(binding) = &external {
+            binding.check_stamp()?;
+            String::new()
         } else {
-            let mut digest = Sha256::new();
-            let mut buffer = [0u8; 65536];
-            let mut copied = 0u64;
-            loop {
-                check(cancel)?;
-                let count = input.read(&mut buffer)?;
-                if count == 0 {
-                    break;
+            let (copied, digest) = if source_size >= 64 * 1024 * 1024 {
+                copy_overlapped(&mut input, &mut output, cancel)?
+            } else {
+                let mut digest = Sha256::new();
+                let mut buffer = [0u8; 65536];
+                let mut copied = 0u64;
+                loop {
+                    check(cancel)?;
+                    let count = input.read(&mut buffer)?;
+                    if count == 0 {
+                        break;
+                    }
+                    output.write_all(&buffer[..count])?;
+                    digest.update(&buffer[..count]);
+                    copied = copied
+                        .checked_add(count as u64)
+                        .ok_or_else(|| invalid("source size overflow"))?;
                 }
-                output.write_all(&buffer[..count])?;
-                digest.update(&buffer[..count]);
-                copied = copied
-                    .checked_add(count as u64)
-                    .ok_or_else(|| invalid("source size overflow"))?;
+                (copied, digest)
+            };
+            if copied != source_size {
+                return Err(invalid("source changed while copying"));
             }
-            (copied, digest)
+            format!("{:x}", digest.finalize())
         };
-        if copied != source_size {
-            return Err(invalid("source changed while copying"));
-        }
-        let actual = format!("{:x}", digest.finalize());
         if SourceStamp::read(&input.metadata()?)? != before
             || SourceStamp::read(&fs::metadata(source)?)? != before
         {
@@ -201,7 +193,9 @@ impl SnapshotBuilder {
         }
         output.flush()?;
         check(cancel)?;
-        timer.mark("copy-hash");
+        if external.is_none() {
+            timer.mark("copy-hash");
+        }
         let raw_stamp = SourceStamp::read(&output.get_ref().metadata()?)?;
         if SourceStamp::read(&fs::metadata(&temp)?)? != raw_stamp {
             return Err(invalid("private raw section changed while staging"));
@@ -218,22 +212,32 @@ impl SnapshotBuilder {
             source_sha256: actual,
             source_size,
             raw_stamp,
+            external,
         })
     }
 
-    /// Private container path. Its raw section is immutable until `finish` consumes this builder.
+    /// HPROF input for the parser, embedded or external.
     pub fn raw_path(&self) -> &Path {
-        &self.temporary
+        self.external
+            .as_ref()
+            .map_or(&self.temporary, ExternalSource::path)
     }
-    /// Physical offset of the embedded original HPROF.
+    pub fn scratch_dir(&self) -> &Path {
+        self.temporary.parent().unwrap_or(Path::new("."))
+    }
+    /// Start of the HPROF in raw_path().
     pub fn raw_offset(&self) -> u64 {
-        HEADER_SIZE
+        if self.external.is_some() {
+            0
+        } else {
+            HEADER_SIZE
+        }
     }
-    /// Complete copied source length in bytes.
+    /// Complete source length in bytes.
     pub fn source_size(&self) -> u64 {
         self.source_size
     }
-    /// SHA-256 of precisely the bytes copied into the private raw section.
+    /// SHA-256 of the embedded bytes, empty for a quick index.
     pub fn source_sha256(&self) -> &str {
         &self.source_sha256
     }
@@ -259,6 +263,7 @@ impl SnapshotBuilder {
             source_sha256: actual,
             source_size,
             raw_stamp,
+            external,
         } = self;
         let _cleanup = cleanup;
         let mut output = output;
@@ -269,11 +274,17 @@ impl SnapshotBuilder {
             return Err(invalid("private raw section changed before indexing"));
         }
         // Never seek through or rewrite the embedded source bytes while appending indexes.
-        if output.stream_position()? != HEADER_SIZE + source_size {
+        let quick = external.is_some();
+        let version = if quick { QUICK_VERSION } else { VERSION };
+        if let Some(binding) = &external {
+            binding.check_stamp()?;
+        }
+        if output.stream_position()? != HEADER_SIZE + if quick { 0 } else { source_size } {
             return Err(invalid("private raw section length changed"));
         }
         let metadata = SnapshotFileMetadata {
-            schema_version: VERSION,
+            schema_version: version,
+            external,
             source_name,
             source_sha256: actual,
             source_size,
@@ -283,7 +294,7 @@ impl SnapshotBuilder {
             metadata,
             header: dump.header,
             raw: Section {
-                offset: HEADER_SIZE,
+                offset: if quick { 0 } else { HEADER_SIZE },
                 count: source_size,
                 width: 1,
                 blocks: None,
@@ -309,17 +320,17 @@ impl SnapshotBuilder {
         output.write_all(&toc)?;
         let mut footer = [0; 64];
         footer[..8].copy_from_slice(FOOTER);
-        footer[8..12].copy_from_slice(&VERSION.to_le_bytes());
+        footer[8..12].copy_from_slice(&version.to_le_bytes());
         footer[16..24].copy_from_slice(&toc_offset.to_le_bytes());
         footer[24..32].copy_from_slice(&(toc.len() as u64).to_le_bytes());
         footer[32..64].copy_from_slice(&Sha256::digest(&toc));
         output.write_all(&footer)?;
         let mut header = [0; 64];
-        header[..8].copy_from_slice(MAGIC);
-        header[8..12].copy_from_slice(&VERSION.to_le_bytes());
+        header[..8].copy_from_slice(if quick { QUICK_MAGIC } else { MAGIC });
+        header[8..12].copy_from_slice(&version.to_le_bytes());
         header[16..24].copy_from_slice(&toc_offset.to_le_bytes());
         header[24..32].copy_from_slice(&(toc.len() as u64).to_le_bytes());
-        header[32..40].copy_from_slice(&HEADER_SIZE.to_le_bytes());
+        header[32..40].copy_from_slice(&directory.raw.offset.to_le_bytes());
         header[40..48].copy_from_slice(&source_size.to_le_bytes());
         header[48..56].copy_from_slice(&1u64.to_le_bytes());
         output.seek(SeekFrom::Start(0))?;

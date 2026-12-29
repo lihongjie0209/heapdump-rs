@@ -1,6 +1,6 @@
 # Rust JVM Heap Analyzer
 
-当前实现：参考 MAT 的稠密对象 ID、双向引用索引和按需对象读取，使用纯 Rust 原生快照存储。每个 dump 一个自包含 `.heap` 文件，导入一次后可删除原始 dump，重开继续查询。默认构建不含 DuckDB，不需要 Java/Python/Node。Web/HTTP/React 延后；不兼容旧实验数据库格式。
+当前开发版默认创建快速索引。每份 dump 对应一个 .heap 文件，**请保留原始 HPROF，保持内容和路径不变**。要获得可单独迁移的快照，使用 `heapdump import app.hprof --standalone`。纯 Rust 二进制，无需 Java、Python、Node 或 DuckDB。
 
 预编译程序：[GitHub Releases](https://github.com/lihongjie0209/heapdump-rs/releases)。当前版本为0.1.1，提供Linux x86_64/ARM64、macOS Apple Silicon及Windows x86_64。下载对应压缩包并核对SHA256SUMS，解压后直接运行heapdump（Windows为heapdump.exe）。
 
