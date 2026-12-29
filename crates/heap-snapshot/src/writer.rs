@@ -1,6 +1,7 @@
 use crate::blocks::Encoder;
 mod adjacency;
 mod staged_graph;
+mod stream;
 
 use crate::{Result, SnapshotFile, SnapshotFileMetadata, check, format::*, invalid};
 use heap_model::{HistogramRow, compact::*};
@@ -488,65 +489,65 @@ fn write_snapshot(
     let mut unknown_count = 0u64;
     let mut previous = None;
     let mut object_time = PhaseTimer::start();
-    let mut object_blocks = Encoder::new(file.stream_position()?);
-    for (index, object) in objects.iter()?.enumerate() {
-        let object = object?;
-        if index % BUILD_STEP == 0 {
-            check(cancel)?;
-        }
-        if object.address == 0 || previous.is_some_and(|p| p >= object.address) {
-            return Err(invalid("duplicate or null object address"));
-        }
-        previous = Some(object.address);
-        if object.class_address() == Some(0) {
-            return Err(invalid("null class address must be None"));
-        }
-        if object.record_offset >= source_size
-            || object
-                .payload_offset
-                .checked_add(object.payload_len)
-                .is_none_or(|end| end > source_size)
-        {
-            return Err(invalid("object payload lies outside source"));
-        }
-        object_blocks.push(file, &encode_object(&object.to_fact()))?;
-        let unknown = object.class_address().is_none();
-        if unknown {
-            unknown_count += 1;
-        }
-        let kind = if unknown {
-            match object.kind {
-                ObjectKind::Class => 1,
-                ObjectKind::Instance => 2,
-                ObjectKind::ObjectArray => 3,
-                ObjectKind::PrimitiveArray => 4,
+    let object_section = stream::write(
+        file,
+        &mut objects,
+        cancel,
+        |object| encode_object(&object.to_fact()),
+        |_, object| {
+            if object.address == 0 || previous.is_some_and(|p| p >= object.address) {
+                return Err(invalid("duplicate or null object address"));
             }
-        } else {
-            0
-        };
-        ranks.push(object.address);
-        if staged {
-            sizes.push(object.shallow_size)?;
-        } else {
-            graph.addresses.push(object.address);
-            graph.shallow_sizes.push(object.shallow_size);
-        }
-        let ordinal = histogram.len();
-        let entry = histogram
-            .entry((
-                object.class_address(),
-                if unknown { object.primitive_type } else { None },
-                kind,
-            ))
-            .or_insert((0, 0, ordinal));
-        membership.push(if unknown { UNKNOWN } else { entry.2 as u32 })?;
-        entry.0 += 1;
-        entry.1 = entry
-            .1
-            .checked_add(object.shallow_size)
-            .ok_or_else(|| invalid("histogram size overflow"))?;
-    }
-    let object_section = object_blocks.finish(file)?;
+            previous = Some(object.address);
+            if object.class_address() == Some(0) {
+                return Err(invalid("null class address must be None"));
+            }
+            if object.record_offset >= source_size
+                || object
+                    .payload_offset
+                    .checked_add(object.payload_len)
+                    .is_none_or(|end| end > source_size)
+            {
+                return Err(invalid("object payload lies outside source"));
+            }
+            let unknown = object.class_address().is_none();
+            if unknown {
+                unknown_count += 1;
+            }
+            let kind = if unknown {
+                match object.kind {
+                    ObjectKind::Class => 1,
+                    ObjectKind::Instance => 2,
+                    ObjectKind::ObjectArray => 3,
+                    ObjectKind::PrimitiveArray => 4,
+                }
+            } else {
+                0
+            };
+            ranks.push(object.address);
+            if staged {
+                sizes.push(object.shallow_size)?;
+            } else {
+                graph.addresses.push(object.address);
+                graph.shallow_sizes.push(object.shallow_size);
+            }
+            let ordinal = histogram.len();
+            let entry = histogram
+                .entry((
+                    object.class_address(),
+                    if unknown { object.primitive_type } else { None },
+                    kind,
+                ))
+                .or_insert((0, 0, ordinal));
+            membership.push(if unknown { UNKNOWN } else { entry.2 as u32 })?;
+            entry.0 += 1;
+            entry.1 = entry
+                .1
+                .checked_add(object.shallow_size)
+                .ok_or_else(|| invalid("histogram size overflow"))?;
+            Ok(())
+        },
+    )?;
     drop(objects);
     file.flush()?;
     check(cancel)?;
@@ -615,7 +616,6 @@ fn write_snapshot(
     object_time.mark("class-write");
     let ids = ranks.finish(cancel)?;
     timing.mark("objects");
-    let mut edge_blocks = Encoder::new(file.stream_position()?);
     let mut mapped = mapped_column(
         temporary.parent(),
         if edges.len() > 1 << 22 { 0 } else { 1 << 22 },
@@ -625,39 +625,40 @@ fn write_snapshot(
     let mut dangling = 0u64;
     let mut missing_targets = 0usize;
     let mut last_source: Option<(u64, u32)> = None;
-    for (index, edge) in edges.iter()?.enumerate() {
-        let edge = edge?;
-        if index % BUILD_STEP == 0 {
-            check(cancel)?;
-        }
-        edge_blocks.push(file, &encode_edge(&edge.to_fact()))?;
-        let source = match last_source {
-            Some((address, id)) if address == edge.source => id,
-            _ => {
-                let id = ids.get(edge.source).unwrap_or(UNKNOWN);
-                if let Some(active) = &mut runs
-                    && !active.begin(index, id)
-                {
-                    runs = None;
+    let edge_section = stream::write(
+        file,
+        &mut edges,
+        cancel,
+        |edge| encode_edge(&edge.to_fact()),
+        |index, edge| {
+            let source = match last_source {
+                Some((address, id)) if address == edge.source => id,
+                _ => {
+                    let id = ids.get(edge.source).unwrap_or(UNKNOWN);
+                    if let Some(active) = &mut runs
+                        && !active.begin(index, id)
+                    {
+                        runs = None;
+                    }
+                    last_source = Some((edge.source, id));
+                    id
                 }
-                last_source = Some((edge.source, id));
-                id
+            };
+            let target = ids.get(edge.target).unwrap_or(UNKNOWN);
+            if deferred_reference_warning.is_some() && target == UNKNOWN {
+                missing_targets += 1;
             }
-        };
-        let target = ids.get(edge.target).unwrap_or(UNKNOWN);
-        if deferred_reference_warning.is_some() && target == UNKNOWN {
-            missing_targets += 1;
-        }
-        if source == UNKNOWN || target == UNKNOWN {
-            dangling += 1;
-        }
-        mapped.push(MappedEdge {
-            source,
-            target,
-            strength: edge.strength,
-        })?;
-    }
-    let edge_section = edge_blocks.finish(file)?;
+            if source == UNKNOWN || target == UNKNOWN {
+                dangling += 1;
+            }
+            mapped.push(MappedEdge {
+                source,
+                target,
+                strength: edge.strength,
+            })?;
+            Ok(())
+        },
+    )?;
     drop(edges);
     if let Some(index) = deferred_reference_warning
         && missing_targets != 0
@@ -1337,6 +1338,79 @@ mod staged_tests {
             let _ = fs::remove_dir_all(&self.0);
         }
     }
+    fn stream_input(dir: &Path, n: usize) -> Result<Column<u64>> {
+        let mut c = Column::new(Some(dir), 0);
+        for i in 0..n {
+            c.push(i as u64)?;
+        }
+        Ok(c)
+    }
+
+    #[test]
+    fn streamed_batches_match_serial_sections_with_and_without_tail() -> Result<()> {
+        let (dir, _, _) = fixture();
+        for n in [16 * BUILD_STEP, 17 * BUILD_STEP + 7] {
+            let path = dir.0.join("out");
+            let mut parallel = stream_input(&dir.0, n)?;
+            let mut serial = Column::new(None, n);
+            for i in 0..n {
+                serial.push(i as u64)?;
+            }
+            let run = |column: &mut Column<u64>| -> Result<_> {
+                let mut file = BufWriter::new(File::create(&path)?);
+                let mut seen = 0;
+                let section = stream::write(
+                    &mut file,
+                    column,
+                    &|| false,
+                    |v| v.to_le_bytes(),
+                    |i, v| {
+                        assert_eq!((i, v), (seen, seen as u64));
+                        seen += 1;
+                        Ok(())
+                    },
+                )?;
+                file.flush()?;
+                assert_eq!(seen, n);
+                Ok((serde_json::to_vec(&section)?, fs::read(&path)?))
+            };
+            assert_eq!(run(&mut serial)?, run(&mut parallel)?);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn streamed_batches_join_on_cancel_index_error_and_write_failure() -> Result<()> {
+        let (dir, source, _) = fixture();
+        let mut rows = stream_input(&dir.0, 20 * BUILD_STEP)?;
+        let mut out = BufWriter::new(File::create(dir.0.join("out"))?);
+        let calls = Cell::new(0);
+        let cancel = || {
+            calls.set(calls.get() + 1);
+            calls.get() >= 3
+        };
+        let encode = |v: &u64| v.to_le_bytes();
+        assert!(matches!(
+            stream::write(&mut out, &mut rows, &cancel, encode, |_, _| Ok(())),
+            Err(crate::SnapshotError::Cancelled)
+        ));
+        let result = stream::write(&mut out, &mut rows, &|| false, encode, |i, _| {
+            if i == BUILD_STEP + 2 {
+                return Err(invalid("rejected row"));
+            }
+            Ok(())
+        });
+        assert!(
+            matches!(result,Err(crate::SnapshotError::Invalid(ref msg)) if msg=="rejected row")
+        );
+        let mut readonly = BufWriter::with_capacity(1, File::open(source)?);
+        assert!(matches!(
+            stream::write(&mut readonly, &mut rows, &|| false, encode, |_, _| Ok(())),
+            Err(crate::SnapshotError::Io(_))
+        ));
+        Ok(())
+    }
+
     fn fixture() -> (Directory, PathBuf, Vec<u8>) {
         let directory = Directory(std::env::temp_dir().join(format!(
             "heap-stage-{}-{}",
