@@ -62,13 +62,10 @@ pub(super) fn incoming(
     let mut singles = 0usize;
     let mut lists = 0usize;
     let mut known = 0usize;
-    for (index, edge) in mapped.iter()?.enumerate() {
-        if index.is_multiple_of(BUILD_STEP) {
-            check(cancel)?;
-        }
-        let target = edge?.target;
+    scan_mapped(mapped, cancel, |index, edge| {
+        let target = edge.target;
         if target == UNKNOWN {
-            continue;
+            return Ok(());
         }
         known += 1;
         let slot = &mut slots[target as usize];
@@ -82,7 +79,8 @@ pub(super) fn incoming(
         } else {
             *slot += 1;
         }
-    }
+        Ok(())
+    })?;
     if lists > singles {
         // A degree word per list would cost more than the singleton savings.
         // Recover shifted counts in place without rereading mapped edges.
@@ -137,18 +135,16 @@ pub(super) fn incoming(
             let end = cursors.get(i + 1).copied().unwrap_or(next as u32);
             body[start as usize] = end - start - 1;
         }
-        for (index, edge) in mapped.iter()?.enumerate() {
-            if index.is_multiple_of(BUILD_STEP) {
-                check(cancel)?;
-            }
-            let target = edge?.target;
+        scan_mapped(mapped, cancel, |index, edge| {
+            let target = edge.target;
             if target != UNKNOWN
                 && let Some(slot) = selected.get(target as usize)
             {
                 cursors[slot] += 1;
                 body[cursors[slot] as usize] = index as u32;
             }
-        }
+            Ok(())
+        })?;
     }
     Ok((true, offsets, write_numbers(file, &body, cancel)?))
 }

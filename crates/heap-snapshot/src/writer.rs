@@ -339,6 +339,51 @@ struct MappedEdge {
     target: u32,
     strength: EdgeStrength,
 }
+// The target needs one extra state for a dangling reference. With at most
+// 2^31-1 objects, target+1 fits in 31 bits (UNKNOWN wraps to zero). Keep
+// source in the low half so consecutive records usually have tiny deltas.
+const NARROW_OBJECT_LIMIT: usize = i32::MAX as usize;
+fn mapped_column(dir: Option<&Path>, limit: usize, objects: usize) -> Column<MappedEdge> {
+    if objects <= NARROW_OBJECT_LIMIT {
+        Column::packed::<1>(dir, limit)
+    } else {
+        Column::packed::<2>(dir, limit)
+    }
+}
+fn scan_mapped(
+    mapped: &mut Column<MappedEdge>,
+    cancel: &dyn Fn() -> bool,
+    mut visit: impl FnMut(usize, MappedEdge) -> Result<()>,
+) -> Result<()> {
+    mapped.try_for_each_block(|start, block| {
+        check(cancel)?;
+        for (i, &e) in block.iter().enumerate() {
+            visit(start + i, e)?;
+        }
+        Ok(())
+    })
+}
+impl heap_parser::compact::spill::SpillWords<1> for MappedEdge {
+    fn words(self) -> [u64; 1] {
+        let target = self.target.wrapping_add(1);
+        debug_assert!(target <= i32::MAX as u32);
+        [u64::from(self.source)
+            | (u64::from(target) << 32)
+            | (u64::from(self.strength == EdgeStrength::Weak) << 63)]
+    }
+
+    fn from_words([word]: [u64; 1]) -> std::io::Result<Self> {
+        Ok(Self {
+            source: word as u32,
+            target: ((word >> 32) as u32 & i32::MAX as u32).wrapping_sub(1),
+            strength: if word >> 63 == 0 {
+                EdgeStrength::Strong
+            } else {
+                EdgeStrength::Weak
+            },
+        })
+    }
+}
 impl heap_parser::compact::spill::SpillWords<2> for MappedEdge {
     fn words(self) -> [u64; 2] {
         [
@@ -528,9 +573,10 @@ fn write_snapshot(
     let ids = ranks.finish(cancel)?;
     timing.mark("objects");
     let mut edge_blocks = Encoder::new(file.stream_position()?);
-    let mut mapped = Column::packed(
+    let mut mapped = mapped_column(
         temporary.parent(),
         if edges.len() > 1 << 22 { 0 } else { 1 << 22 },
+        n,
     );
     let mut runs = adjacency::Runs::new(n, edges.len());
     let mut dangling = 0u64;
@@ -876,7 +922,60 @@ fn write_numbers<T: IndexWord>(
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
-    use super::MappedEdge;
+    use super::{EdgeStrength, MappedEdge, NARROW_OBJECT_LIMIT, UNKNOWN, mapped_column};
+    #[test]
+    fn mapped_spill_crosses_width_limit_and_rewinds() -> std::io::Result<()> {
+        let dir = std::env::temp_dir();
+        for n in [
+            NARROW_OBJECT_LIMIT,
+            NARROW_OBJECT_LIMIT + 1,
+            u32::MAX as usize - 1,
+        ] {
+            let mut column = mapped_column(Some(&dir), 0, n);
+            let ids = [0, UNKNOWN, n as u32 - 1, 1];
+            let expected = (0..2051)
+                .map(|i| MappedEdge {
+                    source: ids[i % 4],
+                    target: ids[(i / 4) % 4],
+                    strength: if i % 32 < 16 {
+                        EdgeStrength::Strong
+                    } else {
+                        EdgeStrength::Weak
+                    },
+                })
+                .collect::<Vec<_>>();
+            for &e in &expected {
+                column.push(e)?;
+            }
+            assert!(column.is_spilled());
+            let stopped = column.try_for_each_block(|start, _| {
+                if start > 0 {
+                    return Err(std::io::Error::other("stop"));
+                }
+                Ok(())
+            });
+            assert_eq!(stopped.unwrap_err().to_string(), "stop");
+            let mut scanned = Vec::new();
+            column.try_for_each_block(|start, block| {
+                assert_eq!(start, scanned.len());
+                scanned.extend_from_slice(block);
+                Ok::<_, std::io::Error>(())
+            })?;
+            for actual in [
+                scanned,
+                column.iter()?.collect::<std::io::Result<Vec<_>>>()?,
+            ] {
+                assert_eq!(actual.len(), expected.len());
+                for (a, b) in actual.iter().zip(&expected) {
+                    assert_eq!(
+                        (a.source, a.target, a.strength),
+                        (b.source, b.target, b.strength)
+                    );
+                }
+            }
+        }
+        Ok(())
+    }
     #[test]
     fn mapped_endpoints_stay_within_twelve_bytes_per_raw_edge() {
         // This construction-only buffer replaces raw EdgeFact values before CSR

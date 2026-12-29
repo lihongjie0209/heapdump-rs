@@ -28,15 +28,13 @@ pub(crate) fn analyze_folded(
         poll(i, cancel)?;
         parent[root as usize] = UNKNOWN;
     }
-    for (i, item) in edges.iter()?.enumerate() {
-        poll(i, cancel)?;
-        let e = item?;
+    crate::writer::scan_mapped(&mut edges, cancel, |_, e| {
         if e.strength != EdgeStrength::Strong
             || e.source == UNKNOWN
             || e.target == UNKNOWN
             || e.source == e.target
         {
-            continue;
+            return Ok(());
         }
         let p = &mut parent[e.target as usize];
         if *p == DEAD {
@@ -44,7 +42,8 @@ pub(crate) fn analyze_folded(
         } else if *p != e.source {
             *p = UNKNOWN;
         }
-    }
+        Ok(())
+    })?;
     if parent.iter().all(|&p| p == UNKNOWN) {
         drop(parent);
         return analyze(edges, roots, sizes, dir, cancel);
@@ -161,26 +160,24 @@ fn project<const RECORD_ORIGINS: bool>(
 ) -> Result<Projection> {
     let dense = resolve(parent, index, cancel)?;
     let roots = roots.iter().map(|&r| index[r as usize]).collect::<Vec<_>>();
-    let mut compact = Column::packed(Some(dir), 1 << 16);
+    let mut compact = crate::writer::mapped_column(Some(dir), 1 << 16, dense.len());
     let mut origins = Column::new(Some(dir), 1 << 16);
     // Common class edges collapse to the same pair. Eviction can only
     // emit a duplicate, never lose an edge.
     let slots = dense.len().clamp(1, 1 << 21).next_power_of_two();
     let mut cache = vec![u64::MAX; slots];
-    for (i, item) in edges.iter()?.enumerate() {
-        poll(i, cancel)?;
-        let e = item?;
+    crate::writer::scan_mapped(edges, cancel, |_, e| {
         if e.strength != EdgeStrength::Strong
             || e.source == UNKNOWN
             || e.target == UNKNOWN
             || !parent.core(e.target as usize)
         {
-            continue;
+            return Ok(());
         }
         let source = index[e.source as usize];
         let target = index[e.target as usize];
         if source == DEAD || source == target {
-            continue;
+            return Ok(());
         }
         let pair = (u64::from(source) << 32) | u64::from(target);
         let slot = (source.wrapping_mul(0x9e3779b9) ^ target) as usize & (slots - 1);
@@ -195,7 +192,8 @@ fn project<const RECORD_ORIGINS: bool>(
                 origins.push(e.source)?;
             }
         }
-    }
+        Ok(())
+    })?;
     drop(cache);
     let order = preorder(&mut compact, dense.len(), &roots, cancel)?;
     Ok(Projection {

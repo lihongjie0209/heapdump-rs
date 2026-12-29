@@ -18,6 +18,14 @@ use blocks::{Codec, ROWS};
 
 type ScratchWriter = BufWriter<FrameEncoder<File>>;
 
+fn scratch_reader(file: &mut File) -> io::Result<impl Read + '_> {
+    file.rewind()?;
+    Ok(BufReader::with_capacity(
+        64 * 1024,
+        FrameDecoder::new(BufReader::with_capacity(64 * 1024, file)),
+    ))
+}
+
 /// Sequential import column. Appending stops before the first read.
 pub struct Column<T> {
     pub(super) memory: Vec<T>,
@@ -141,6 +149,52 @@ impl<T: Copy + Serialize + DeserializeOwned> Column<T> {
         }
         Ok(())
     }
+    /// Scan in bounded blocks, amortizing iterator dispatch and error checks
+    /// across all rows decoded by the packed codec. Each scan starts at zero.
+    pub fn try_for_each_block<E: From<io::Error>>(
+        &mut self,
+        mut visit: impl FnMut(usize, &[T]) -> Result<(), E>,
+    ) -> Result<(), E> {
+        self.seal()?;
+        if self.merge.is_none() {
+            if let Some(file) = self.file.as_mut() {
+                if let Some(codec) = &self.codec {
+                    let mut input = scratch_reader(file)?;
+                    let mut block = Vec::with_capacity(ROWS);
+                    for start in (0..self.count).step_by(ROWS) {
+                        let len = ROWS.min(self.count - start);
+                        block.clear();
+                        (codec.read)(&mut input, &mut block, len)?;
+                        if block.len() != len {
+                            return Err(io::Error::other("incomplete scratch block").into());
+                        }
+                        visit(start, &block)?;
+                    }
+                    return Ok(());
+                }
+            } else {
+                for (i, block) in self.memory.chunks(ROWS).enumerate() {
+                    visit(i * ROWS, block)?;
+                }
+                return Ok(());
+            }
+        }
+        // External merges and scalar codecs retain their normal ordering.
+        let mut block = Vec::with_capacity(ROWS);
+        let mut start = 0;
+        for row in self.iter()? {
+            block.push(row?);
+            if block.len() == ROWS {
+                visit(start, &block)?;
+                start += block.len();
+                block.clear();
+            }
+        }
+        if !block.is_empty() {
+            visit(start, &block)?;
+        }
+        Ok(())
+    }
     pub fn iter(&mut self) -> io::Result<impl Iterator<Item = io::Result<T>> + '_> {
         self.seal()?;
         let mut merged = self
@@ -170,15 +224,7 @@ impl<T: Copy + Serialize + DeserializeOwned> Column<T> {
         count: usize,
         codec: Option<&'a Codec<T>>,
     ) -> io::Result<impl Iterator<Item = io::Result<T>> + 'a> {
-        let mut reader = if let Some(file) = file {
-            file.rewind()?;
-            Some(BufReader::with_capacity(
-                64 * 1024,
-                FrameDecoder::new(BufReader::with_capacity(64 * 1024, file)),
-            ))
-        } else {
-            None
-        };
+        let mut reader = file.as_mut().map(scratch_reader).transpose()?;
         let mut block = Vec::new();
         Ok((0..count).map(move |i| match (&mut reader, codec) {
             (Some(input), Some(codec)) => {
@@ -513,6 +559,27 @@ mod tests {
         .into()
     }
 
+    #[test]
+    fn block_scan_preserves_scalar_and_resident_order() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        for limit in [0, usize::MAX] {
+            let mut c = Column::new(Some(dir.path()), limit);
+            for i in 0..(ROWS * 2 + 1) {
+                c.push(i as u32)?;
+            }
+            let mut n = 0;
+            c.try_for_each_block(|start, block| {
+                assert_eq!(start, n);
+                for &item in block {
+                    assert_eq!(item, n as u32);
+                    n += 1;
+                }
+                Ok::<_, io::Error>(())
+            })?;
+            assert_eq!(n, c.len());
+        }
+        Ok(())
+    }
     #[test]
     fn natural_runs_and_fragmented_batches_merge_complete_records() -> Result<(), ParseError> {
         let dir = tempfile::tempdir()?;
