@@ -16,6 +16,7 @@ pub(crate) fn analyze_folded(
     cancel: &dyn Fn() -> bool,
 ) -> Result<Box<dyn ExactSizeIterator<Item = AnalysisRow>>> {
     check(cancel)?;
+    let mut stages = crate::writer::PhaseTimer::start();
     let n = sizes.len();
     if n >= UNKNOWN as usize {
         return Err(invalid("invalid dense graph size"));
@@ -49,13 +50,17 @@ pub(crate) fn analyze_folded(
         return analyze(edges, roots, sizes, dir, cancel);
     }
 
+    stages.mark("classify");
     let mut parent = Links::pack(parent, cancel)?;
+    stages.mark("pack");
     let mut index = vec![UNKNOWN; n];
     let mut graph = project::<true>(&mut edges, &parent, &mut index, &roots, dir, cancel)?;
+    stages.mark("project");
     if graph.restore_paths(&mut parent, cancel)? {
         drop(graph);
         graph = project::<false>(&mut edges, &parent, &mut index, &roots, dir, cancel)?;
     }
+    stages.mark("restore-project");
     drop((edges, roots, graph.origins));
     let numbers = graph.order.numbers();
     for (i, id) in index.iter_mut().enumerate() {
@@ -79,7 +84,12 @@ pub(crate) fn analyze_folded(
         }
     }
     drop(graph.dense);
-    accumulate(Links::pack(parent, cancel)?, sizes, cancel)
+    stages.mark("lt-restore");
+    let links = Links::pack(parent, cancel)?;
+    stages.mark("repack");
+    let result = accumulate(links, sizes, cancel);
+    stages.mark("accumulate");
+    result
 }
 
 #[inline]

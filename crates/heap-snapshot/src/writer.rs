@@ -1,6 +1,29 @@
 use crate::blocks::Encoder;
 mod adjacency;
 mod staged_graph;
+
+/// Optional coarse wall timings. Never include heap contents in diagnostics.
+struct PhaseTimer(Option<std::time::Instant>);
+impl PhaseTimer {
+    fn start() -> Self {
+        Self(
+            (std::env::var_os("HEAPDUMP_TRACE_BUILD").as_deref()
+                == Some(std::ffi::OsStr::new("1")))
+            .then(std::time::Instant::now),
+        )
+    }
+    fn mark(&mut self, phase: &str) {
+        if let Some(start) = &mut self.0 {
+            use std::io::Write;
+            let _ = writeln!(
+                std::io::stderr().lock(),
+                "heap-build {phase} {:.6}",
+                start.elapsed().as_secs_f64()
+            );
+            *start = std::time::Instant::now();
+        }
+    }
+}
 use crate::{Result, SnapshotFile, SnapshotFileMetadata, check, format::*, invalid};
 use heap_model::{HistogramRow, compact::*};
 use heap_parser::compact::spill::{Column, NativeDump, NativeSnapshot};
@@ -369,6 +392,7 @@ fn write_snapshot(
     }
     check(cancel)?;
 
+    let mut timing = PhaseTimer::start();
     let staged =
         (objects.is_spilled() || edges.len() > 1 << 22) && u32::try_from(edges.len()).is_ok();
     let mut graph = DenseGraph::default();
@@ -502,6 +526,7 @@ fn write_snapshot(
     drop(class_cursors);
     drop(class_lookup);
     let ids = ranks.finish(cancel)?;
+    timing.mark("objects");
     let mut edge_blocks = Encoder::new(file.stream_position()?);
     let mut mapped = Column::packed(
         temporary.parent(),
@@ -568,6 +593,7 @@ fn write_snapshot(
         }
     }
     drop(ids);
+    timing.mark("map");
     let out_runs = runs.is_some();
     let (out_offsets, out_body) = if let Some(runs) = runs {
         runs.write(file, cancel)?
@@ -576,7 +602,9 @@ fn write_snapshot(
     } else {
         write_direction::<u64>(file, &mut mapped, n, |e| e.source, cancel)?
     };
+    timing.mark("outgoing");
     let (in_inline, in_offsets, in_body) = adjacency::incoming(file, &mut mapped, n, cancel)?;
+    timing.mark("incoming");
     let mut analysis_warnings = Vec::new();
     let rows: Box<dyn ExactSizeIterator<Item = heap_analyzer::dense::AnalysisRow> + '_> = if staged
     {
@@ -648,6 +676,7 @@ fn write_snapshot(
             })?,
         )
     };
+    timing.mark("analysis");
     if rows.len() != n {
         return Err(invalid("analysis row count mismatch"));
     }
@@ -670,6 +699,7 @@ fn write_snapshot(
         b[8..16].copy_from_slice(&retained.unwrap_or(0).to_le_bytes());
         file.write_all(&b)?;
     }
+    timing.mark("write-analysis");
     let mut histogram: Vec<HistogramRow> = histogram
         .into_iter()
         .map(|((class, primitive, kind), (count, shallow_size, _))| {
