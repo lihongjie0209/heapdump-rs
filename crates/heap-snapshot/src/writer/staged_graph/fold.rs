@@ -162,6 +162,12 @@ fn project<const RECORD_ORIGINS: bool>(
     let roots = roots.iter().map(|&r| index[r as usize]).collect::<Vec<_>>();
     let mut compact = crate::writer::mapped_column(Some(dir), 1 << 16, dense.len());
     let mut origins = Column::new(Some(dir), 1 << 16);
+    // Projection emits at most one edge per input. The staged path is
+    // bounded by u32::MAX input edges, including all parallel references.
+    if edges.len() > u32::MAX as usize {
+        return Err(invalid("narrow CSR edge overflow"));
+    }
+    let mut degrees = vec![0u32; dense.len() + 1];
     // Common class edges collapse to the same pair. Eviction can only
     // emit a duplicate, never lose an edge.
     let slots = dense.len().clamp(1, 1 << 21).next_power_of_two();
@@ -183,6 +189,7 @@ fn project<const RECORD_ORIGINS: bool>(
         let slot = (source.wrapping_mul(0x9e3779b9) ^ target) as usize & (slots - 1);
         if cache[slot] != pair {
             cache[slot] = pair;
+            degrees[source as usize + 1] += 1;
             compact.push(MappedEdge {
                 source,
                 target,
@@ -195,7 +202,15 @@ fn project<const RECORD_ORIGINS: bool>(
         Ok(())
     })?;
     drop(cache);
-    let order = preorder(&mut compact, dense.len(), &roots, cancel)?;
+    // Count only emitted pairs, after filtering and cache deduplication.
+    // This avoids decompressing the projected graph just to count it.
+    let (offsets, targets) = fill_csr(
+        &mut compact,
+        degrees,
+        |e| Some((e.source, e.target)),
+        cancel,
+    )?;
+    let order = Preorder::traverse(&offsets, &targets, &roots, cancel).map_err(analysis_error)?;
     Ok(Projection {
         edges: compact,
         origins,
@@ -374,6 +389,36 @@ mod tests {
             analyze_folded(edges, roots.to_vec(), shallow, &dir, &|| false)?.collect::<Vec<_>>();
         assert_eq!(actual, expected);
         Ok(actual)
+    }
+
+    #[test]
+    fn projected_counts_match_spilled_edges_after_filtering_and_deduplication() -> Result<()> {
+        let dir = std::env::temp_dir();
+        let n = (1 << 16) + 11;
+        let mut edges = crate::writer::mapped_column(Some(&dir), 0, n);
+        for target in 1..n as u32 {
+            for (source, strength) in [
+                (0, EdgeStrength::Strong),
+                (0, EdgeStrength::Strong),
+                (target, EdgeStrength::Strong),
+                (1, EdgeStrength::Weak),
+                (UNKNOWN, EdgeStrength::Strong),
+            ] {
+                edges.push(MappedEdge {
+                    source,
+                    target,
+                    strength,
+                })?;
+            }
+        }
+        let parent = Links::pack(vec![UNKNOWN; n], &|| false)?;
+        let mut index = vec![UNKNOWN; n];
+        let projection = project::<true>(&mut edges, &parent, &mut index, &[0], &dir, &|| false)?;
+        assert!(projection.edges.is_spilled());
+        assert_eq!(projection.edges.len(), n - 1);
+        assert_eq!(projection.origins.len(), n - 1);
+        assert!(projection.order.numbers().iter().all(|&number| number != 0));
+        Ok(())
     }
 
     #[test]

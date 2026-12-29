@@ -1,6 +1,8 @@
 //! Only one CSR direction is live at a time. The LT pass needs predecessor
 //! rows in descending DFS order exactly once, so it can read them sequentially.
-use super::{BUILD_STEP, Column, EdgeStrength, MappedEdge, Result, UNKNOWN, check, invalid};
+use super::{
+    BUILD_STEP, Column, EdgeStrength, MappedEdge, Result, UNKNOWN, check, invalid, scan_mapped,
+};
 use heap_analyzer::{AnalysisError, dense::AnalysisRow, streaming::Preorder};
 use std::path::Path;
 
@@ -34,14 +36,22 @@ fn csr(
         }
     };
     let mut offsets = vec![0u32; count + 1];
-    for (i, item) in edges.iter()?.enumerate() {
-        if i.is_multiple_of(BUILD_STEP) {
-            check(cancel)?;
-        }
-        if let Some((node, _)) = pairs(item?) {
+    scan_mapped(edges, cancel, |_, edge| {
+        if let Some((node, _)) = pairs(edge) {
             offsets[node as usize + 1] += 1;
         }
-    }
+        Ok(())
+    })?;
+    fill_csr(edges, offsets, pairs, cancel)
+}
+
+fn fill_csr(
+    edges: &mut Column<MappedEdge>,
+    mut offsets: Vec<u32>,
+    pairs: impl Fn(MappedEdge) -> Option<(u32, u32)>,
+    cancel: &dyn Fn() -> bool,
+) -> Result<(Vec<u32>, Vec<u32>)> {
+    let count = offsets.len() - 1;
     for i in 0..count {
         if i.is_multiple_of(BUILD_STEP) {
             check(cancel)?;
@@ -49,16 +59,14 @@ fn csr(
         offsets[i + 1] += offsets[i];
     }
     let mut body = vec![0u32; offsets[count] as usize];
-    for (i, item) in edges.iter()?.enumerate() {
-        if i.is_multiple_of(BUILD_STEP) {
-            check(cancel)?;
-        }
-        if let Some((node, other)) = pairs(item?) {
+    scan_mapped(edges, cancel, |_, edge| {
+        if let Some((node, other)) = pairs(edge) {
             let cursor = &mut offsets[node as usize];
             body[*cursor as usize] = other;
             *cursor += 1;
         }
-    }
+        Ok(())
+    })?;
     offsets.rotate_right(1);
     offsets[0] = 0;
     Ok((offsets, body))
