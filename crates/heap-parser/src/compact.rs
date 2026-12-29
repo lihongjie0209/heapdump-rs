@@ -2,7 +2,7 @@
 //!
 //! Import facts use original addresses; a downstream index builder assigns dense IDs.
 //! UTF8 payloads are not retained: symbol offsets are resolved only for metadata names.
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::{Read, Seek};
 use std::path::Path;
 
@@ -774,7 +774,7 @@ fn resolve_snapshot<R: Read + Seek>(
     if class_meta.is_none() {
         metadata.warnings.push("java.lang.Class metadata is absent; class objects have unknown metaclass identity, not their represented class".to_owned());
     }
-    let mut sizes = BTreeMap::new();
+    let mut plans = HashMap::with_capacity(raw.metadata.len());
     for (&address, class) in &raw.metadata {
         check_cancel(cancelled)?;
         let mut fields = Vec::new();
@@ -797,15 +797,8 @@ fn resolve_snapshot<R: Read + Seek>(
             }
             current = parent.super_address;
         }
-        let size = fields.iter().try_fold(12u64, |sum, field| {
-            sum.checked_add(if field.type_tag == 2 {
-                4
-            } else {
-                type_width(field.type_tag, header.id_size)?
-            })
-            .ok_or_else(|| invalid(class.offset, "instance size overflow"))
-        })?;
-        sizes.insert(address, align(size, 8)?);
+        let plan = InstancePlan::compile(&fields, &metadata, header.id_size, class.offset)?;
+        plans.insert(address, plan);
         metadata.layouts.insert(address, fields);
         edge(
             &mut raw.edges,
@@ -861,26 +854,11 @@ fn resolve_snapshot<R: Read + Seek>(
             .find(|class| class.name == name)
             .map(|class| class.id);
     }
-    let edge_bounds: BTreeMap<_, _> = metadata
-        .layouts
-        .iter()
-        .map(|(&class, layout)| {
-            (
-                class,
-                layout
-                    .iter()
-                    .filter(|field| field.type_tag == 2)
-                    .count()
-                    .saturating_add(1),
-            )
-        })
-        .collect();
     let context = ResolveContext {
-        edge_bounds: &edge_bounds,
-        metadata: &metadata,
+        plans: &plans,
         classes: &raw.metadata,
         class_meta,
-        sizes: &sizes,
+
         primitive_classes: &primitive_classes,
         id_size: header.id_size,
     };
@@ -969,12 +947,77 @@ struct ParallelControl<'a> {
     cancelled: &'a (dyn Fn() -> bool + Sync),
 }
 
+// Flatten inherited layouts once. Only references and validated booleans
+// need payload reads. All fields still contribute to both size calculations.
+struct InstancePlan {
+    payload_len: u64,
+    shallow_size: u64,
+    edge_bound: usize,
+    reads: Vec<FieldRead>,
+}
+struct FieldRead {
+    offset: u64,
+    kind: ReadKind,
+}
+enum ReadKind {
+    Boolean,
+    Reference(u32, EdgeStrength),
+}
+
+impl InstancePlan {
+    fn compile(
+        layout: &[FieldLayout],
+        metadata: &SnapshotMetadata,
+        id_size: u32,
+        at: u64,
+    ) -> Result<Self, ParseError> {
+        let mut payload_len = 0u64;
+        let mut shallow = 12u64;
+        let mut reads = Vec::new();
+        let mut edge_bound = 1; // class edge
+        for (slot, field) in layout.iter().enumerate() {
+            let width = type_width(field.type_tag, id_size)?;
+            let offset = payload_len;
+            payload_len = payload_len
+                .checked_add(width)
+                .ok_or_else(|| invalid(at, "field size overflow"))?;
+            shallow = shallow
+                .checked_add(if field.type_tag == 2 { 4 } else { width })
+                .ok_or_else(|| invalid(at, "instance size overflow"))?;
+            let kind = match field.type_tag {
+                2 => {
+                    let weak = field.name == "referent"
+                        && metadata.classes[&field.declaring_class].name
+                            == "java.lang.ref.Reference";
+                    edge_bound += 1;
+                    ReadKind::Reference(
+                        u32::try_from(slot).map_err(|_| invalid(at, "too many instance fields"))?,
+                        if weak {
+                            EdgeStrength::Weak
+                        } else {
+                            EdgeStrength::Strong
+                        },
+                    )
+                }
+                4 => ReadKind::Boolean,
+                _ => continue,
+            };
+            reads.push(FieldRead { offset, kind });
+        }
+        Ok(Self {
+            payload_len,
+            shallow_size: align(shallow, 8)?,
+            edge_bound,
+            reads,
+        })
+    }
+}
+
 struct ResolveContext<'a> {
-    edge_bounds: &'a BTreeMap<u64, usize>,
-    metadata: &'a SnapshotMetadata,
+    plans: &'a HashMap<u64, InstancePlan>,
     classes: &'a BTreeMap<u64, RawClass>,
     class_meta: Option<u64>,
-    sizes: &'a BTreeMap<u64, u64>,
+
     primitive_classes: &'a [Option<u64>; 12],
     id_size: u32,
 }
@@ -1003,51 +1046,46 @@ fn resolve_objects<R: Read + Seek>(
                 let class = object
                     .class_address()
                     .ok_or_else(|| invalid(object.record_offset, "instance has no class"))?;
-                let layout = context.metadata.layouts.get(&class).ok_or_else(|| {
+                let plan = context.plans.get(&class).ok_or_else(|| {
                     invalid(object.record_offset, format!("missing class 0x{class:x}"))
                 })?;
-                object.shallow_size = context.sizes[&class];
-                let expected = layout.iter().try_fold(0u64, |sum, field| {
-                    sum.checked_add(type_width(field.type_tag, context.id_size)?)
-                        .ok_or_else(|| invalid(object.record_offset, "field size overflow"))
-                })?;
-                if expected != object.payload_len {
+                object.shallow_size = plan.shallow_size;
+                if plan.payload_len != object.payload_len {
                     return Err(invalid(
                         object.record_offset,
                         "instance field payload length does not match class layout",
                     ));
                 }
-                source.reset_limit();
-                source.seek(object.payload_offset)?;
-                source.set_limit(object.payload_offset + object.payload_len)?;
-                for (slot, field) in layout.iter().enumerate() {
-                    if field.type_tag == 2 {
-                        let target = source.id(context.id_size)?;
-                        let weak = field.name == "referent"
-                            && context.metadata.classes[&field.declaring_class].name
-                                == "java.lang.ref.Reference";
-                        edge(
-                            edges,
-                            object.address,
-                            target,
-                            ReferenceSite::InstanceField(u32::try_from(slot).map_err(|_| {
-                                invalid(object.record_offset, "too many instance fields")
-                            })?),
-                            if weak {
-                                EdgeStrength::Weak
-                            } else {
-                                EdgeStrength::Strong
-                            },
-                        )?;
-                    } else if field.type_tag == 4 {
-                        if source.u8()? > 1 {
-                            return Err(invalid(
-                                source.pos() - 1,
-                                "boolean value is neither 0 nor 1",
-                            ));
+                let end = object
+                    .payload_offset
+                    .checked_add(plan.payload_len)
+                    .filter(|&end| end <= source.len())
+                    .ok_or_else(|| {
+                        invalid(object.record_offset, "record extends past file boundary")
+                    })?;
+                if !plan.reads.is_empty() {
+                    source.reset_limit();
+                    source.seek(object.payload_offset + plan.reads[0].offset)?;
+                    source.set_limit(end)?;
+                    for read in &plan.reads {
+                        let at = object.payload_offset + read.offset;
+                        if source.pos() != at {
+                            source.seek(at)?;
                         }
-                    } else {
-                        source.skip(type_width(field.type_tag, context.id_size)?)?;
+                        match read.kind {
+                            ReadKind::Reference(slot, strength) => edge(
+                                edges,
+                                object.address,
+                                source.id(context.id_size)?,
+                                ReferenceSite::InstanceField(slot),
+                                strength,
+                            )?,
+                            ReadKind::Boolean => {
+                                if source.u8()? > 1 {
+                                    return Err(invalid(at, "boolean value is neither 0 nor 1"));
+                                }
+                            }
+                        }
                     }
                 }
                 edge(
@@ -1086,8 +1124,8 @@ fn object_edge_bound(object: &ImportObjectFact, context: &ResolveContext<'_>) ->
     match object.kind {
         ObjectKind::Instance => object
             .class_address()
-            .and_then(|class| context.edge_bounds.get(&class))
-            .copied()
+            .and_then(|class| context.plans.get(&class))
+            .map(|plan| plan.edge_bound)
             .unwrap_or(1),
         ObjectKind::PrimitiveArray => 1,
         ObjectKind::Class | ObjectKind::ObjectArray => 0,
@@ -1165,9 +1203,7 @@ fn resolve_objects_parallel<R: Read + Seek>(
                             .1
                             .recv()
                             .map_err(|_| ParseError::WorkerPanicked { worker })?;
-                        for edge in result? {
-                            edges.push(edge)?;
-                        }
+                        edges.append_batch(&result?)?;
                     }
                     continue;
                 }

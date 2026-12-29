@@ -2545,3 +2545,58 @@ fn multi_level_merge_keeps_short_last_run_and_full_width_addresses() {
         );
     }
 }
+
+#[test]
+fn compiled_layout_preserves_field_ordinals_after_skipped_scalars_and_inheritance() {
+    use heap_model::compact::{EdgeStrength, ReferenceSite};
+    for width in [4, 8] {
+        let mut f = Fixture::new(width);
+        f.string(101, "long");
+        f.string(102, "referent");
+        f.string(103, "flag");
+        f.string(104, "next");
+        let mut heap = f.class(
+            10,
+            "java/lang/ref/Reference",
+            0,
+            &[(101, 11), (102, 2)],
+            &[],
+        );
+        heap.extend(f.class(
+            11,
+            "example/Node",
+            10,
+            &[(101, 11), (104, 2), (103, 4)],
+            &[],
+        ));
+        let mut payload = vec![0xff; 8];
+        payload.extend(f.id(21));
+        payload.push(1);
+        payload.extend([0xff; 8]);
+        payload.extend(f.id(22));
+        heap.extend(f.instance(20, 11, &payload));
+        f.record(0xc, &heap);
+        let dump =
+            heap_parser::compact::scan_file_with_control(f.write().path(), &|| false).unwrap();
+        let actual: Vec<_> = dump.snapshots[0]
+            .edges
+            .iter()
+            .filter(|e| e.source == 20)
+            .map(|e| (e.target, e.site(), e.strength))
+            .collect();
+        assert_eq!(
+            actual,
+            [
+                (21, ReferenceSite::InstanceField(1), EdgeStrength::Strong),
+                (22, ReferenceSite::InstanceField(4), EdgeStrength::Weak),
+                (11, ReferenceSite::Class, EdgeStrength::Strong)
+            ]
+        );
+        let obj = dump.snapshots[0]
+            .objects
+            .iter()
+            .find(|o| o.address == 20)
+            .unwrap();
+        assert_eq!(obj.shallow_size, 40);
+    }
+}

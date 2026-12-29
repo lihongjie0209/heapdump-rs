@@ -126,6 +126,52 @@ impl<T: Copy + Serialize + DeserializeOwned> Column<T> {
         self.count += 1;
         Ok(())
     }
+    // Ordered decoder results can go straight to the packed scratch codec.
+    // Only the boundary blocks need copying into the partial block buffer.
+    pub(super) fn append_batch(&mut self, mut rows: &[T]) -> io::Result<()> {
+        if self.sealed {
+            return Err(io::Error::other(
+                "cannot append after reading an import column",
+            ));
+        }
+        if self.writer.is_none() {
+            let take = if self.dir.is_none() {
+                rows.len()
+            } else {
+                rows.len().min(self.limit - self.count)
+            };
+            self.memory.extend_from_slice(&rows[..take]);
+            self.count += take;
+            rows = &rows[take..];
+            if rows.is_empty() {
+                return Ok(());
+            }
+            self.spill(BlockSize::Max256KB)?;
+        }
+        let (Some(writer), Some(codec)) = (&mut self.writer, &self.codec) else {
+            for &row in rows {
+                self.push(row)?;
+            }
+            return Ok(());
+        };
+        let added = rows.len();
+        if !self.memory.is_empty() {
+            let take = (ROWS - self.memory.len()).min(rows.len());
+            self.memory.extend_from_slice(&rows[..take]);
+            rows = &rows[take..];
+            if self.memory.len() == ROWS {
+                (codec.write)(writer, &self.memory)?;
+                self.memory.clear();
+            }
+        }
+        let mut chunks = rows.chunks_exact(ROWS);
+        for chunk in &mut chunks {
+            (codec.write)(writer, chunk)?;
+        }
+        self.memory.extend_from_slice(chunks.remainder());
+        self.count += added;
+        Ok(())
+    }
     pub fn len(&self) -> usize {
         self.count
     }
@@ -730,6 +776,24 @@ mod tests {
             shallow_size: 24,
         }
         .into()
+    }
+
+    #[test]
+    fn batch_append_preserves_partial_blocks_and_spill_boundaries() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let rows: Vec<_> = (0..(5 * ROWS + 111) as u64).map(fact).collect();
+        for limit in [0, 1, ROWS - 1, ROWS, ROWS + 1, usize::MAX] {
+            let mut column = Column::packed(Some(dir.path()), limit);
+            column.push(rows[0])?;
+            for batch in rows[1..].chunks(2 * ROWS + 3) {
+                column.append_batch(batch)?;
+            }
+            column.append_batch(&[])?;
+            assert_eq!(column.len(), rows.len());
+            assert_eq!(column.iter()?.collect::<io::Result<Vec<_>>>()?, rows);
+            assert!(column.append_batch(&rows[..1]).is_err());
+        }
+        Ok(())
     }
 
     #[test]
