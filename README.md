@@ -1,8 +1,9 @@
 # Rust JVM Heap Analyzer
 
-当前开发版默认创建快速索引。每份 dump 对应一个 .heap 文件，**请保留原始 HPROF，保持内容和路径不变**。要获得可单独迁移的快照，使用 `heapdump import app.hprof --standalone`。纯 Rust 二进制，无需 Java、Python、Node 或 DuckDB。
+从 0.2.0 起，默认创建快速索引。每份 dump 对应一个 .heap 文件，**请保留原始 HPROF，保持内容和路径不变**。要获得可单独迁移的快照，使用 `heapdump import app.hprof --standalone`。纯 Rust 二进制，无需 Java、Python、Node 或 DuckDB。
+**从 0.1.x 升级** 旧版 RHEAP002 快照请保留对应版本的程序打开。若仍有原始 HPROF，可使用 `heapdump --catalog-dir ./catalog-v2 import app.hprof --name app` 在新目录重建。详见 [0.2.0 发布说明](https://github.com/lihongjie0209/heapdump-rs/releases/tag/v0.2.0)。
 
-预编译程序：[GitHub Releases](https://github.com/lihongjie0209/heapdump-rs/releases)。当前版本为0.1.1，提供Linux x86_64/ARM64、macOS Apple Silicon及Windows x86_64。下载对应压缩包并核对SHA256SUMS，解压后直接运行heapdump（Windows为heapdump.exe）。
+预编译程序：[GitHub Releases](https://github.com/lihongjie0209/heapdump-rs/releases)。当前版本为 0.2.0，提供Linux x86_64/ARM64、macOS Apple Silicon及Windows x86_64。下载对应压缩包并核对SHA256SUMS，解压后直接运行heapdump（Windows为heapdump.exe）。
 
 [CI](https://github.com/lihongjie0209/heapdump-rs/actions/workflows/ci.yml) · [自动发布](https://github.com/lihongjie0209/heapdump-rs/actions/workflows/release.yml) · [公开证据说明](docs/PUBLICATION.md) · [Apache-2.0许可](LICENSE)
 

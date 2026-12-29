@@ -26,7 +26,7 @@ heapdump register ./app.heap --name restored
 heapdump remove restored
 ```
 
-开发版的 `preview` 直接扫描原始 HPROF，可选 `--snapshot`、`--search`、`--limit`、`--offset`。输出沿用 `histogram` 的类名、加载器、计数和浅大小估值。它不会创建快照或登记目录。每次预览都重新扫描，反复查询建议完整导入。预览跳过字段值、重复普通对象 ID、引用目标与未选择快照的堆记录检查，不能代替完整导入校验。请使用已经写完且不会变化的文件。
+`preview` 直接扫描原始 HPROF，可选 `--snapshot`、`--search`、`--limit`、`--offset`。输出沿用 `histogram` 的类名、加载器、计数和浅大小估值。它不会创建快照或登记目录。每次预览都重新扫描，反复查询建议完整导入。预览跳过字段值、重复普通对象 ID、引用目标与未选择快照的堆记录检查，不能代替完整导入校验。请使用已经写完且不会变化的文件。
 
 全局 --catalog-dir PATH 覆盖默认 `$XDG_DATA_HOME/heapdump` 或 `$HOME/.local/share/heapdump`，--format table/json，--quiet。查询接受 dump ID/唯一名称或数据库路径；不依赖当前工作目录。--snapshot N（从0开始，默认0），多 snapshot 必须在结果元数据明确显示所选值。--include-weak 选择包含非强引用的图策略；从已存索引重算，不触发原始 dump 再解析。
 
@@ -62,7 +62,7 @@ JSON 单个完整文档 `{code,message,data}`；64位ID/计数/偏移/字节用�
 
 所有原始地址仍为u64，内部稠密u32只在同一snapshot内有效。缺少真实类身份时不把类对象伪装成自身实例，也不伪造Java类地址；未知类型以None/sentinel及warnings说明。大小仍使用解析器已声明的布局估计。
 
-默认强引用分析在import计算并持久化；include-weak从原生索引只读重算，不依赖外部dump，也不写额外缓存文件。path直接对入引用分页反向BFS，不恢复全量旧Snapshot；达到预算时明确返回不完整状态。
+默认强引用分析在import计算并持久化；include-weak从原生索引只读重算，打开快速索引时仍须验证原始 HPROF，重算不写额外缓存文件。path直接对入引用分页反向BFS，不恢复全量旧Snapshot；达到预算时明确返回不完整状态。
 
 ## 独立查询层
 

@@ -1,8 +1,9 @@
-# Native snapshot container, V5
+# Native heap indexes, V6 and V5
 
-This crate implements immutable heap indexes in Rust. It does not contain a SQL
-engine and does not copy MAT implementation code. A container embeds the complete
-original HPROF, so fields and arrays remain available after removing the source.
+The CLI defaults to a V6 quick index. Keep the original HPROF unchanged at its
+canonical path. Opening the index verifies the file metadata and sampled
+fingerprint before serving field and array reads. Use `import --standalone`
+to create a V5 container that embeds the complete HPROF.
 
 Public addresses are original u64 HPROF addresses. Dense u32 IDs are positions in
 an address-sorted object section, scoped to one snapshot. Unknown Java class
