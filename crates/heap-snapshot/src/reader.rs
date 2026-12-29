@@ -769,16 +769,21 @@ impl<'a> SnapshotView<'a> {
     }
 
     fn decode_analysis(&self, bytes: &[u8]) -> Result<(Option<u32>, Option<u64>)> {
-        let parent = u32_at(bytes, 0);
+        self.analysis_values(u64_at(bytes, 0), u64_at(bytes, 8))
+    }
+
+    #[inline]
+    fn analysis_values(&self, flags: u64, size: u64) -> Result<(Option<u32>, Option<u64>)> {
+        let parent = flags as u32;
         if parent != u32::MAX && parent as usize >= self.object_count() {
             return Err(invalid("invalid dominator id"));
         }
-        if bytes[4] > 1 {
+        if flags >> 32 > 1 {
             return Err(invalid("invalid reachable flag"));
         }
         Ok((
             (parent != u32::MAX).then_some(parent),
-            (bytes[4] != 0).then(|| u64_at(bytes, 8)),
+            (flags >> 32 != 0).then_some(size),
         ))
     }
 
@@ -809,32 +814,45 @@ impl<'a> SnapshotView<'a> {
     ) -> Result<()> {
         const ROWS: usize = 65536;
         let width = ANALYSIS_SIZE as usize;
-        let mut bytes = vec![0; ROWS.min(self.object_count()) * width];
+        let section = &self.dir().analysis;
+        let mut bytes = Vec::new();
+        let mut deltas = [0u8; blocks::ROWS * 16];
         for start in (0..self.object_count()).step_by(ROWS) {
             check(cancelled)?;
-            let section = &self.dir().analysis;
             let count = (self.object_count() - start).min(ROWS);
-            let block = &mut bytes[..count * width];
             if let Some(packed) = &section.blocks {
-                // One contiguous read per page. Decoding and callbacks run
-                // outside the lock without evicting cached point lookups.
+                // Read a full page without evicting cached point lookups. Fuse
+                // both prefix sums with the visit instead of rebuilding rows.
                 let (begin, _, _) = packed.locate(start as u64)?;
                 let (last, len, _) = packed.locate((start + count - 1) as u64)?;
-                let mut compressed = vec![0; (last - begin) as usize + len];
-                self.file.read_sequential(begin, &mut compressed)?;
-                for (i, chunk) in block.chunks_mut(blocks::ROWS * width).enumerate() {
-                    let (offset, len, rows) = packed.locate((start + i * blocks::ROWS) as u64)?;
+                bytes.resize((last - begin) as usize + len, 0);
+                self.file.read_sequential(begin, &mut bytes)?;
+                for first in (start..start + count).step_by(blocks::ROWS) {
+                    let (offset, len, rows) = packed.locate(first as u64)?;
                     let pos = (offset - begin) as usize;
-                    let decoded = blocks::decode::<16>(offset, &compressed[pos..pos + len], rows)?;
-                    chunk.copy_from_slice(&decoded);
+                    let buf = &mut deltas[..rows * width];
+                    blocks::unpack_columns(offset, &bytes[pos..pos + len], buf)?;
+                    let (parents, sizes) = buf.split_at(rows * 8);
+                    let (mut flags, mut size) = (0u64, 0u64);
+                    for (i, (a, b)) in parents
+                        .chunks_exact(8)
+                        .zip(sizes.chunks_exact(8))
+                        .enumerate()
+                    {
+                        flags = flags.wrapping_add(u64_at(a, 0));
+                        size = size.wrapping_add(u64_at(b, 0));
+                        let (parent, retained) = self.analysis_values(flags, size)?;
+                        visit((first + i) as u32, parent, retained);
+                    }
                 }
             } else {
+                bytes.resize(count * width, 0);
                 self.file
-                    .read_sequential(section.at(start as u64)?, block)?;
-            }
-            for (index, row) in block.chunks_exact(width).enumerate() {
-                let (parent, retained) = self.decode_analysis(row)?;
-                visit((start + index) as u32, parent, retained);
+                    .read_sequential(section.at(start as u64)?, &mut bytes)?;
+                for (index, row) in bytes.chunks_exact(width).enumerate() {
+                    let (parent, retained) = self.decode_analysis(row)?;
+                    visit((start + index) as u32, parent, retained);
+                }
             }
         }
         check(cancelled)

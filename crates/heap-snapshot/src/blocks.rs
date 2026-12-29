@@ -134,17 +134,23 @@ impl<const WIDTH: usize> Encoder<WIDTH> {
     }
 }
 
-pub(crate) fn decode<const WIDTH: usize>(start: u64, bytes: &[u8], rows: usize) -> Result<Vec<u8>> {
+pub(crate) fn unpack_columns(start: u64, bytes: &[u8], columns: &mut [u8]) -> Result<()> {
     if bytes.len() <= CHECKSUM || XxHash64::oneshot(start, &bytes[CHECKSUM..]) != u64_at(bytes, 0) {
         return Err(invalid("record block checksum mismatch"));
     }
-    let mut columns = vec![0; rows * WIDTH];
-    let size = block::decompress_into(&bytes[CHECKSUM..], &mut columns)
+    let size = block::decompress_into(&bytes[CHECKSUM..], columns)
         .map_err(|_| invalid("malformed compressed block"))?;
     if size != columns.len() {
         return Err(invalid("incorrect decoded block length"));
     }
-    let mut records = vec![0; size];
+    Ok(())
+}
+
+pub(crate) fn decode<const WIDTH: usize>(start: u64, bytes: &[u8], rows: usize) -> Result<Vec<u8>> {
+    let mut columns = vec![0; rows * WIDTH];
+    unpack_columns(start, bytes, &mut columns)?;
+    let mut records = vec![0; columns.len()];
+
     for i in 0..WIDTH / 8 {
         let mut previous = 0u64;
         for (row, record) in records.chunks_exact_mut(WIDTH).enumerate() {
