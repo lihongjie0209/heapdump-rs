@@ -26,6 +26,30 @@ use crate::{
 };
 use spill::{Column, NativeDump, NativeSnapshot};
 
+/// Optional coarse wall timings. Never include heap contents in diagnostics.
+#[doc(hidden)]
+pub struct PhaseTimer(Option<std::time::Instant>);
+impl PhaseTimer {
+    pub fn start() -> Self {
+        Self(
+            (std::env::var_os("HEAPDUMP_TRACE_BUILD").as_deref()
+                == Some(std::ffi::OsStr::new("1")))
+            .then(std::time::Instant::now),
+        )
+    }
+    pub fn mark(&mut self, phase: &str) {
+        if let Some(start) = &mut self.0 {
+            use std::io::Write;
+            let _ = writeln!(
+                std::io::stderr().lock(),
+                "heap-build {phase} {:.6}",
+                start.elapsed().as_secs_f64()
+            );
+            *start = std::time::Instant::now();
+        }
+    }
+}
+
 #[derive(Default)]
 struct Metadata {
     symbols: BTreeMap<u64, (u64, u64)>,
@@ -197,6 +221,7 @@ fn scan_window_internal(
     limit: usize,
 ) -> Result<NativeDump, ParseError> {
     check_cancel(cancelled)?;
+    let mut timing = PhaseTimer::start();
     let mut source = Reader::new(window.open()?)?;
     // File::open provides an independent OS file offset. File::try_clone would
     // share the offset and let random symbol seeks invalidate the scan buffer.
@@ -330,6 +355,7 @@ fn scan_window_internal(
     if snapshots.is_empty() {
         return Err(invalid(source.pos(), "file contains no heap snapshot"));
     }
+    timing.mark("scan");
     let mut output = Vec::new();
     for raw in snapshots {
         output.push(resolve_snapshot(
@@ -345,6 +371,7 @@ fn scan_window_internal(
             },
         )?);
     }
+    timing.mark("resolve");
     Ok(NativeDump {
         header,
         snapshots: output,

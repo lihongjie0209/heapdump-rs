@@ -457,6 +457,46 @@ fn spill_batch(
     Ok(output)
 }
 
+use std::time::{Duration, Instant};
+struct BatchTimes {
+    enabled: bool,
+    read: Duration,
+    process: Duration,
+    sort: Duration,
+}
+fn elapsed(t: Option<Instant>) -> Duration {
+    t.map_or(Duration::ZERO, |x| x.elapsed())
+}
+impl BatchTimes {
+    fn new() -> Self {
+        Self {
+            enabled: PhaseTimer::start().0.is_some(),
+            read: Duration::ZERO,
+            process: Duration::ZERO,
+            sort: Duration::ZERO,
+        }
+    }
+    fn start(&self) -> Option<Instant> {
+        self.enabled.then(Instant::now)
+    }
+    fn report(&self) {
+        if self.enabled {
+            use std::io::Write;
+            for (phase, t) in [
+                ("batch-read", self.read),
+                ("batch-resolve", self.process),
+                ("batch-sort-write", self.sort),
+            ] {
+                let _ = writeln!(
+                    io::stderr().lock(),
+                    "heap-build {phase} {:.6}",
+                    t.as_secs_f64()
+                );
+            }
+        }
+    }
+}
+
 pub(super) fn resolve<R: Read + Seek>(
     source: &mut Reader<R>,
     context: &ResolveContext<'_>,
@@ -493,7 +533,9 @@ pub(super) fn resolve<R: Read + Seek>(
     };
     let mut levels: Vec<Vec<Objects>> = Vec::new();
     let mut input = objects.iter()?;
+    let mut timings = BatchTimes::new();
     for run_number in 1..=run_count {
+        let started = timings.start();
         let mut batch = Vec::with_capacity(limit);
         for item in input.by_ref().take(limit) {
             if batch.len().is_multiple_of(4096) {
@@ -501,8 +543,13 @@ pub(super) fn resolve<R: Read + Seek>(
             }
             batch.push(item?);
         }
+        timings.read += elapsed(started);
+        let started = timings.start();
         process(&mut batch)?;
+        timings.process += elapsed(started);
+        let started = timings.start();
         let mut run = spill_batch(&mut batch, &dir, parallel, cancel)?;
+        timings.sort += elapsed(started);
         drop(batch);
         for level in 0.. {
             if levels.len() == level {
@@ -515,6 +562,7 @@ pub(super) fn resolve<R: Read + Seek>(
             run = merge(std::mem::take(&mut levels[level]), &dir, cancel)?;
         }
     }
+    timings.report();
     drop(input);
     drop(objects);
     check_cancel(cancel)?;

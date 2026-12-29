@@ -2,30 +2,9 @@ use crate::blocks::Encoder;
 mod adjacency;
 mod staged_graph;
 
-/// Optional coarse wall timings. Never include heap contents in diagnostics.
-struct PhaseTimer(Option<std::time::Instant>);
-impl PhaseTimer {
-    fn start() -> Self {
-        Self(
-            (std::env::var_os("HEAPDUMP_TRACE_BUILD").as_deref()
-                == Some(std::ffi::OsStr::new("1")))
-            .then(std::time::Instant::now),
-        )
-    }
-    fn mark(&mut self, phase: &str) {
-        if let Some(start) = &mut self.0 {
-            use std::io::Write;
-            let _ = writeln!(
-                std::io::stderr().lock(),
-                "heap-build {phase} {:.6}",
-                start.elapsed().as_secs_f64()
-            );
-            *start = std::time::Instant::now();
-        }
-    }
-}
 use crate::{Result, SnapshotFile, SnapshotFileMetadata, check, format::*, invalid};
 use heap_model::{HistogramRow, compact::*};
+use heap_parser::compact::PhaseTimer;
 use heap_parser::compact::spill::{Column, NativeDump, NativeSnapshot};
 use sha2::{Digest, Sha256};
 use std::{
@@ -136,6 +115,7 @@ impl SnapshotBuilder {
         let cleanup = Cleanup(Some(temp.clone()));
         let mut output = BufWriter::with_capacity(1024 * 1024, output);
         output.write_all(&[0; HEADER_SIZE as usize])?;
+        let mut timer = PhaseTimer::start();
         let mut digest = Sha256::new();
         let mut buffer = [0u8; 65536];
         let mut copied = 0u64;
@@ -162,6 +142,7 @@ impl SnapshotBuilder {
         }
         output.flush()?;
         check(cancel)?;
+        timer.mark("copy-hash");
         let raw_stamp = SourceStamp::read(&output.get_ref().metadata()?)?;
         if SourceStamp::read(&fs::metadata(&temp)?)? != raw_stamp {
             return Err(invalid("private raw section changed while staging"));
