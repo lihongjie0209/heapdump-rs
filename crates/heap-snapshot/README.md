@@ -1,4 +1,4 @@
-# Native snapshot container, V4
+# Native snapshot container, V5
 
 This crate implements immutable heap indexes in Rust. It does not contain a SQL
 engine and does not copy MAT implementation code. A container embeds the complete
@@ -20,9 +20,11 @@ xxHash64 checksum. Decoded objects occupy 64 bytes and edges 32 bytes.
 Grouped forward edges use a start ordinal and a run boundary bitmap.
 Incoming edges can use inline singleton ordinals and tagged list pointers.
 Each direction can independently fall back to CSR with four-byte offsets
-and ordinals if the edge count fits u32, otherwise eight bytes. Analysis occupies 16 bytes per object.
-Class membership adds 4 bytes per object with a known class address,
-plus a small per-class directory. Raw edge addresses deliberately preserve dangling references. Parallel
+and ordinals if the edge count fits u32, otherwise eight bytes. Decoded analysis occupies 16 bytes per object.
+Decoded class membership adds 4 bytes per object with a known class address,
+plus a small per-class directory. V5 compresses u32 indexes and analysis
+sections from 4,096 rows upward. Each block holds 512 analysis rows or up to
+1,024 paired u32 values, with a zero-padded last word for odd counts. Raw edge addresses deliberately preserve dangling references. Parallel
 edges, reference origins, strength and input order within adjacency are retained.
 Graph analysis excludes dangling edges and unreachable root markers, and records
 warnings. Strong analysis is persisted; including weak edges recomputes analysis
@@ -48,9 +50,9 @@ shallow sizes. Reference ordinals retain input order in both CSR directions.
 Staged strong analysis contracts unique-predecessor forests, restores DFS
 witness paths to reachable joins and accumulates retained sizes over the
 reconstructed tree. The raw graph remains
-available for queries. See [V4 format](../../docs/NATIVE_FORMAT.md).
+available for queries. See [V5 format](../../docs/NATIVE_FORMAT.md).
 
-The container uses `RHEAP004` and schema 4. Older versions require their
+The writer uses `RHEAP005` and schema 5. The reader also accepts V4. Earlier versions require their
 original reader or a fresh import of the HPROF to a new destination.
 The JSON directory is limited to 256 MiB.
 Object capacity is below u32::MAX. Files are never modified after publication.
@@ -80,7 +82,7 @@ The writer reuses the existing mapped target result across all raw edges,
 including weak/parallel references, preserves the checked parser's exact warning
 text/order and validates the insertion position. Missing sources alone do not
 count as missing targets. Default checked imports and deferred imports with the
-same diagnostic produce identical V4 bytes.
+same diagnostic produce identical V5 bytes.
 
 `object_handle(id)` returns an opaque file/snapshot-bound `ObjectHandle` with one
 validated `ObjectFact`. `fact()` borrows immutable metadata and `field_values()`
