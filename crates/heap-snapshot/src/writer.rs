@@ -341,6 +341,7 @@ impl heap_parser::compact::spill::SpillWords<2> for MappedEdge {
         })
     }
 }
+mod ordinal;
 mod rank;
 const UNKNOWN: u32 = u32::MAX;
 const BUILD_STEP: usize = 4096;
@@ -502,7 +503,10 @@ fn write_snapshot(
     drop(class_lookup);
     let ids = ranks.finish(cancel)?;
     let mut edge_blocks = Encoder::new(file.stream_position()?);
-    let mut mapped = Column::packed(temporary.parent(), 1 << 22);
+    let mut mapped = Column::packed(
+        temporary.parent(),
+        if edges.len() > 1 << 22 { 0 } else { 1 << 22 },
+    );
     let mut runs = adjacency::Runs::new(n, edges.len());
     let mut dangling = 0u64;
     let mut missing_targets = 0usize;

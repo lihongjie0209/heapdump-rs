@@ -106,7 +106,8 @@ pub(super) fn incoming(
     slots.truncate(n);
     // Each list stores [degree, edge IDs...]. Its start fits below LIST_TAG
     // because the entire body is bounded by the number of known edges.
-    let mut body = vec![0u32; known - singles + lists];
+    let mut selected = ordinal::Ordinals::new(n);
+    let mut cursors = Vec::with_capacity(lists);
     let mut next = 0usize;
     for (i, slot) in slots.iter_mut().enumerate() {
         if i.is_multiple_of(BUILD_STEP) {
@@ -114,25 +115,38 @@ pub(super) fn incoming(
         }
         if *slot >= LIST_TAG && *slot != UNKNOWN {
             let degree = *slot - LIST_TAG + 2;
-            body[next] = degree;
+            selected.mark(i);
+            cursors.push(next as u32);
             *slot = LIST_TAG | next as u32;
             next += degree as usize + 1;
         }
     }
     let offsets = write_numbers(file, &slots, cancel)?;
+    drop(slots);
+    // Release all singleton slots before allocating the potentially large
+    // list body. Only multi-edge targets need a mutable write cursor.
+    debug_assert_eq!(next, known - singles + lists);
+    let mut body = vec![0u32; next];
     if lists > 0 {
-        // Reuse serialized pointers as cursors, preserving raw edge order.
+        selected.finish(cancel)?;
+        debug_assert_eq!(selected.len(), lists);
+        for (i, &start) in cursors.iter().enumerate() {
+            if i.is_multiple_of(BUILD_STEP) {
+                check(cancel)?;
+            }
+            let end = cursors.get(i + 1).copied().unwrap_or(next as u32);
+            body[start as usize] = end - start - 1;
+        }
         for (index, edge) in mapped.iter()?.enumerate() {
             if index.is_multiple_of(BUILD_STEP) {
                 check(cancel)?;
             }
             let target = edge?.target;
-            if target != UNKNOWN {
-                let cursor = &mut slots[target as usize];
-                if *cursor >= LIST_TAG {
-                    *cursor += 1;
-                    body[(*cursor - LIST_TAG) as usize] = index as u32;
-                }
+            if target != UNKNOWN
+                && let Some(slot) = selected.get(target as usize)
+            {
+                cursors[slot] += 1;
+                body[cursors[slot] as usize] = index as u32;
             }
         }
     }

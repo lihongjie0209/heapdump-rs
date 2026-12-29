@@ -24,7 +24,7 @@ pub(super) struct AddressIndex {
     direct: Vec<u32>,
     sparse: Vec<u16>,
     masks: Vec<u64>,
-    ranks: Vec<u32>,
+    ranks: Vec<u16>,
 }
 
 impl Builder {
@@ -53,10 +53,11 @@ impl Builder {
             for &low in &self.pending {
                 index.masks[start + (low >> 9) as usize] |= 1 << ((low >> 3) & 63);
             }
-            let mut ordinal = first;
+            // At most 8192 aligned addresses per page.
+            let mut ordinal = 0u16;
             for mask in &index.masks[start..] {
                 index.ranks.push(ordinal);
-                ordinal += mask.count_ones();
+                ordinal += mask.count_ones() as u16;
             }
             start
         } else {
@@ -131,7 +132,8 @@ impl AddressIndex {
         let word = page.offset + (low >> 9) as usize;
         let mask = self.masks[word];
         let bit = 1u64 << ((low >> 3) & 63);
-        (mask & bit != 0).then(|| self.ranks[word] + (mask & (bit - 1)).count_ones())
+        (mask & bit != 0)
+            .then(|| page.first + u32::from(self.ranks[word]) + (mask & (bit - 1)).count_ones())
     }
 
     #[cfg(test)]
@@ -139,7 +141,7 @@ impl AddressIndex {
         self.direct.capacity() * 4
             + self.pages.capacity() * size_of::<Page>()
             + self.masks.capacity() * 8
-            + self.ranks.capacity() * 4
+            + self.ranks.capacity() * 2
             + self.sparse.capacity() * 2
     }
 }

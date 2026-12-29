@@ -3,6 +3,9 @@
 use super::*;
 use std::collections::HashMap;
 
+mod links;
+use links::Links;
+
 const DEAD: u32 = UNKNOWN - 1;
 
 pub(crate) fn analyze_folded(
@@ -46,6 +49,7 @@ pub(crate) fn analyze_folded(
         return analyze(edges, roots, sizes, dir, cancel);
     }
 
+    let mut parent = Links::pack(parent, cancel)?;
     let mut index = vec![UNKNOWN; n];
     let mut graph = project::<true>(&mut edges, &parent, &mut index, &roots, dir, cancel)?;
     if graph.restore_paths(&mut parent, cancel)? {
@@ -54,12 +58,16 @@ pub(crate) fn analyze_folded(
     }
     drop((edges, roots, graph.origins));
     let numbers = graph.order.numbers();
-    for (i, &id) in index.iter().enumerate() {
+    for (i, id) in index.iter_mut().enumerate() {
         poll(i, cancel)?;
-        if id == DEAD || numbers[id as usize] == 0 {
-            parent[i] = DEAD;
-        }
+        *id = if *id == DEAD || numbers[*id as usize] == 0 {
+            DEAD
+        } else {
+            parent.get(i)
+        };
     }
+    drop(parent);
+    let mut parent = index;
     // LT supplies only the core parents. Accumulate sizes once over the
     // reconstructed dominator forest, including the virtual root.
     let zero = (0..graph.dense.len()).map(|_| Ok(0));
@@ -71,7 +79,7 @@ pub(crate) fn analyze_folded(
         }
     }
     drop(graph.dense);
-    accumulate(parent, index, sizes, cancel)
+    accumulate(Links::pack(parent, cancel)?, sizes, cancel)
 }
 
 #[inline]
@@ -93,11 +101,11 @@ struct Projection {
 // Each chain either ends at a core node, lacks any owner, or enters a
 // rootless cycle. Mark the walk DEAD while visiting, then compress the
 // successful walks in a second pass. No recursion or per-path stack.
-fn resolve(parent: &[u32], index: &mut [u32], cancel: &dyn Fn() -> bool) -> Result<Vec<u32>> {
+fn resolve(parent: &Links, index: &mut [u32], cancel: &dyn Fn() -> bool) -> Result<Vec<u32>> {
     let mut dense = Vec::new();
-    for (i, &p) in parent.iter().enumerate() {
+    for (i, item) in index.iter_mut().enumerate() {
         poll(i, cancel)?;
-        index[i] = match p {
+        *item = match parent.get(i) {
             DEAD => DEAD,
             UNKNOWN => {
                 dense.push(i as u32);
@@ -117,7 +125,7 @@ fn resolve(parent: &[u32], index: &mut [u32], cancel: &dyn Fn() -> bool) -> Resu
             poll(steps, cancel)?;
             steps += 1;
             index[v] = DEAD;
-            v = parent[v] as usize;
+            v = parent.get(v) as usize;
         }
         let id = index[v];
         if id != DEAD {
@@ -126,7 +134,7 @@ fn resolve(parent: &[u32], index: &mut [u32], cancel: &dyn Fn() -> bool) -> Resu
                 poll(steps, cancel)?;
                 steps += 1;
                 index[v] = id;
-                v = parent[v] as usize;
+                v = parent.get(v) as usize;
             }
         }
     }
@@ -135,7 +143,7 @@ fn resolve(parent: &[u32], index: &mut [u32], cancel: &dyn Fn() -> bool) -> Resu
 
 fn project<const RECORD_ORIGINS: bool>(
     edges: &mut Column<MappedEdge>,
-    parent: &[u32],
+    parent: &Links,
     index: &mut [u32],
     roots: &[u32],
     dir: &Path,
@@ -155,7 +163,7 @@ fn project<const RECORD_ORIGINS: bool>(
         if e.strength != EdgeStrength::Strong
             || e.source == UNKNOWN
             || e.target == UNKNOWN
-            || parent[e.target as usize] != UNKNOWN
+            || !parent.core(e.target as usize)
         {
             continue;
         }
@@ -196,7 +204,7 @@ impl Projection {
     // ALL remaining folds. Thus none of them can dominate a survivor.
     // Projected paths expand to original walks with the same survivors,
     // so LT on the second projection gives their exact original idoms.
-    fn restore_paths(&mut self, parent: &mut [u32], cancel: &dyn Fn() -> bool) -> Result<bool> {
+    fn restore_paths(&mut self, parent: &mut Links, cancel: &dyn Fn() -> bool) -> Result<bool> {
         let mut kept = vec![false; self.dense.len()];
         for (i, &r) in self.roots.iter().enumerate() {
             poll(i, cancel)?;
@@ -213,11 +221,13 @@ impl Projection {
             let source = numbers[e.source as usize];
             if !kept[target] && source != 0 && source < numbers[target] {
                 kept[target] = true;
-                while parent[v] != UNKNOWN {
+                while !parent.core(v) {
                     poll(steps, cancel)?;
                     steps += 1;
                     changed = true;
-                    v = std::mem::replace(&mut parent[v], UNKNOWN) as usize;
+                    let next = parent.get(v);
+                    parent.promote(v);
+                    v = next as usize;
                 }
             }
         }
@@ -225,15 +235,15 @@ impl Projection {
     }
 }
 
-// Reuse compact indices as narrow sums. Most vertices have small subtrees
-// and few children; reserve wide entries only where needed.
+// Retained sizes are usually small and aligned. Reserve a full-width
+// exception only when a value cannot be represented exactly.
 fn accumulate(
-    parent: Vec<u32>,
-    mut sums: Vec<u32>,
+    parent: Links,
     mut sizes: Column<u64>,
     cancel: &dyn Fn() -> bool,
 ) -> Result<Box<dyn ExactSizeIterator<Item = AnalysisRow>>> {
     let n = parent.len();
+    let mut sums = vec![0u16; n];
     let mut children = vec![0u8; n];
     let mut extra = HashMap::<usize, u32>::new();
     let mut wide = HashMap::new();
@@ -241,15 +251,16 @@ fn accumulate(
     for (i, size) in sizes.iter()?.enumerate() {
         poll(i, cancel)?;
         let size = size?;
-        if parent[i] == DEAD {
+        let link = parent.get(i);
+        if link == DEAD {
             continue;
         }
         total = total
             .checked_add(size)
             .ok_or(AnalysisError::SizeOverflow("retained size"))?;
         store(&mut sums, &mut wide, i, size);
-        if parent[i] != UNKNOWN {
-            let p = parent[i] as usize;
+        if link != UNKNOWN {
+            let p = link as usize;
             if children[p] == u8::MAX {
                 *extra.entry(p).or_default() += 1;
             } else {
@@ -263,15 +274,15 @@ fn accumulate(
     let mut steps = 0;
     for i in 0..n {
         poll(i, cancel)?;
-        if parent[i] == DEAD || children[i] != 0 {
+        if parent.get(i) == DEAD || children[i] != 0 {
             continue;
         }
         let mut v = i;
-        while parent[v] != UNKNOWN {
+        while !parent.core(v) {
             poll(steps, cancel)?;
             steps += 1;
             children[v] = 1;
-            let p = parent[v] as usize;
+            let p = parent.get(v) as usize;
             // Every subtree is bounded by the checked reachable total.
             let sum = value(&sums, &wide, p) + value(&sums, &wide, v);
             store(&mut sums, &mut wide, p, sum);
@@ -289,32 +300,47 @@ fn accumulate(
             v = p;
         }
     }
-    Ok(Box::new((0..n).map(move |i| match parent[i] {
+    Ok(Box::new((0..n).map(move |i| match parent.get(i) {
         DEAD => (None, None),
         p => ((p != UNKNOWN).then_some(p), Some(value(&sums, &wide, i))),
     })))
 }
 
-fn value(sums: &[u32], wide: &HashMap<usize, u64>, i: usize) -> u64 {
+fn value(sums: &[u16], wide: &HashMap<usize, u64>, i: usize) -> u64 {
     match sums[i] {
-        u32::MAX => wide[&i],
-        v => u64::from(v),
+        u16::MAX => wide[&i],
+        v if v < 32768 => u64::from(v),
+        v => 32768 + u64::from(v - 32768) * 8,
     }
 }
-
-fn store(sums: &mut [u32], wide: &mut HashMap<usize, u64>, i: usize, size: u64) {
-    if size >= u64::from(u32::MAX) {
-        sums[i] = u32::MAX;
-        wide.insert(i, size);
+fn store(sums: &mut [u16], wide: &mut HashMap<usize, u64>, i: usize, size: u64) {
+    sums[i] = if size < 32768 {
+        size as u16
+    } else if size.is_multiple_of(8) && size < 32768 + 32767 * 8 {
+        32768 + ((size - 32768) / 8) as u16
     } else {
-        sums[i] = size as u32;
-    }
+        wide.insert(i, size);
+        u16::MAX
+    };
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    #[test]
+    fn exact_size_code_boundaries() {
+        let mut wide = HashMap::new();
+        let mut sums = [0];
+        for size in [0, 32767, 32768, 32769, 294896, 294904, u64::MAX] {
+            store(&mut sums, &mut wide, 0, size);
+            assert_eq!(value(&sums, &wide, 0), size);
+            assert_eq!(
+                sums[0] == u16::MAX,
+                matches!(size, 32769 | 294904 | u64::MAX)
+            );
+        }
+    }
     fn compare(sizes: &[u64], roots: &[u32], pairs: &[(u32, u32)]) -> Result<Vec<AnalysisRow>> {
         let dir = std::env::temp_dir();
         let input = || -> Result<_> {
